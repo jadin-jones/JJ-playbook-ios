@@ -50,9 +50,9 @@ module.exports = {
     linkDays: 7,
     email: {
       subject: "You're invited to the {product}",
-      lead: "You've been invited by the Jadin | Jones Team to join the {product}.",
+      lead: "You've been invited to join the {product}.",
       body: [
-        'In order to access this Product, you must accept the invite below:'
+        'To join, tap the button below:'
       ],
       button: 'Join now',
       afterButton: [
