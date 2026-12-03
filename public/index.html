@@ -7662,6 +7662,16 @@ Or upload a file — text, .vtt, .srt or an MP4
 
 <sc-if value="{{ admin.isChallenges }}" hint-placeholder-val="{{ false }}">
 <div>
+<sc-if value="{{ admin.chal.noOrgs }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:13px;line-height:1.55;color:#7E8D9C;margin:0">Create an organization first. Challenges are posted to one organization at a time.</p>
+</sc-if>
+<sc-if value="{{ admin.chal.hasOrgs }}" hint-placeholder-val="{{ true }}">
+<label style="display:block;font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin-bottom:6px">Organization</label>
+<sc-raw-select value="{{ admin.chal.orgVal }}" sc-camel-on-change="{{ admin.chal.onOrg }}" style="width:100%;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:11px 12px;font-size:13.5px;font-family:inherit;font-weight:700;color:#0C1B2E;margin-bottom:14px">
+<sc-for list="{{ admin.chal.orgOpts }}" as="co" hint-placeholder-count="3">
+<option value="{{ co.value }}" selected="{{ co.sel }}">{{ co.label }}</option>
+</sc-for>
+</sc-raw-select>
 <div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin-bottom:6px">{{ admin.chal.summary }}</div>
 <sc-for list="{{ admin.chal.rows }}" as="chr" hint-placeholder-count="0">
 <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid #EAF1F8">
@@ -7683,7 +7693,8 @@ Or upload a file — text, .vtt, .srt or an MP4
 <button sc-camel-on-click="{{ admin.chal.onCancel }}" style="width:100%;margin-top:7px;background:none;border:none;padding:10px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;cursor:pointer">Cancel</button>
 </sc-if>
 </div>
-<p style="font-size:11.5px;color:#9DAAB8;margin:11px 0 0;line-height:1.55">Challenges reach every Playbook organization (not Twin Thieves). Each answer is also written to the member&rsquo;s HubSpot contact, in pb_challenge_responses.</p>
+<p style="font-size:11.5px;color:#9DAAB8;margin:11px 0 0;line-height:1.55">Only members of the selected organization see these. Each answer is also written to the member&rsquo;s HubSpot contact, in pb_challenge_responses.</p>
+</sc-if>
 </div>
 </sc-if>
 
@@ -12671,23 +12682,58 @@ class Component extends DCLogic {
      What a leader has submitted to the program, read from their HubSpot
      contact by /api/completed-items (which takes the email from the sign-in,
      never from us), and the challenges admins post in Studio.
-     program:challenges  { items:[{ id, title, prompt, createdAt }], at }
-       Global: every Playbook member reads it, only admins write it.
+     challenges:CODE  { items:[{ id, title, prompt, createdAt }], at }
+       Per organization: its members read it, only admins write it (the
+       rules' per-org kinds, like events:CODE). A member sees the challenges
+       of every organization in their members/{email}.orgs.
      A member's answers live in their own record,
        resp.challenges[id] = { answer, answeredAt }
      which is the source of truth. /api/challenge-answer then copies the
      answer to HubSpot; if that fails the answer is still saved here. */
   async loadChallenges(){
-    const rec=await sget('program:challenges').catch(()=>null);
-    const list=(rec&&Array.isArray(rec.items))?rec.items.filter(x=>x&&x.id):[];
+    const s=this.state;
+    let codes=null;
+    // An admin previewing a program sees that program's challenges.
+    if(s.previewMode) codes=s.code?[s.code]:[];
+    else{
+      try{
+        await fbReady(); await authReady();
+        const u=firebase.auth().currentUser, db=fb();
+        const em=String((u&&u.email)||'').trim().toLowerCase();
+        if(em&&db){ const m=await withTimeout(db.collection('members').doc(em).get(),9000);
+          const o=m.exists?m.get('orgs'):null; codes=Array.isArray(o)?o:[]; }
+      }catch(e){ console.warn('challenges: members',e&&e.message); }
+      // Unreadable just now: the program they have open is one of theirs.
+      if(codes===null) codes=s.code?[s.code]:[];
+    }
+    codes=Array.from(new Set(codes.filter(c=>typeof c==='string'&&c)));
+    const recs=await Promise.all(codes.map(c=>sget('challenges:'+c).catch(()=>null)));
+    const list=[];
+    recs.forEach((r,i)=>((r&&Array.isArray(r.items))?r.items:[]).forEach(x=>{
+      if(x&&x.id) list.push(Object.assign({},x,{org:codes[i]})); }));
+    list.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
     this.setState({challenges:list});
     return list; }
-  async saveChallenges(items){
-    const prev=this.state.challenges;
-    this.setState({challenges:items});
-    const ok=await sset('program:challenges',{items:items,at:Date.now()});
-    if(!ok) this.setState({challenges:prev});
-    this.toast(ok?'Saved for every organization':'Could not save that',!ok);
+  // Studio: one organization's challenges at a time, kept in chByOrg[CODE].
+  chOrgs(){ return (this.state.orgList||[]).filter(o=>o&&o.code&&o.product!=='tt'); }
+  chOrgCode(){ const s=this.state, codes=this.chOrgs().map(o=>o.code);
+    if(s.chOrg&&codes.indexOf(s.chOrg)>=0) return s.chOrg;
+    if(s.activeOrg&&codes.indexOf(s.activeOrg)>=0) return s.activeOrg;
+    return codes[0]||''; }
+  async loadOrgChallenges(code){
+    if(!code) return [];
+    const rec=await sget('challenges:'+code).catch(()=>null);
+    const list=(rec&&Array.isArray(rec.items))?rec.items.filter(x=>x&&x.id):[];
+    this.setState({chByOrg:Object.assign({},this.state.chByOrg||{},{[code]:list})});
+    return list; }
+  async saveOrgChallenges(code,items){
+    const prev=(this.state.chByOrg||{})[code];
+    const put=v=>this.setState({chByOrg:Object.assign({},this.state.chByOrg||{},{[code]:v})});
+    put(items);
+    const ok=await sset('challenges:'+code,{items:items,at:Date.now()});
+    if(!ok) put(prev);
+    const o=this.chOrgs().find(x=>x.code===code);
+    this.toast(ok?('Saved for '+((o&&o.name)||code)):'Could not save that',!ok);
     return ok; }
   async loadCompleted(){
     this.loadChallenges().catch(()=>{});
@@ -23941,7 +23987,7 @@ class Component extends DCLogic {
       if(k==='scores') this.loadScores(this.state.scoreOrg||cur);
       if(k==='settings') this.loadActivity(cur);
       if(k==='content'&&cur) this.setContentOrg(cur);
-      if(k==='challenges') this.loadChallenges().catch(()=>{});
+      if(k==='challenges'){ const c=this.chOrgCode(); if(c) this.loadOrgChallenges(c).catch(()=>{}); }
       if(k==='tt') this.ttStudioLoad().catch(()=>{}); };
     const primary=[{k:'orgs',l:'Organizations',g:'orgs'},{k:'content',l:'Master program',g:'program'},
       {k:'coach',l:'Coach knowledge',g:'coach'},{k:'challenges',l:'Challenges',g:'challenges'},{k:'tt',l:'Twin Thieves',g:'tt'}];
@@ -23974,7 +24020,7 @@ class Component extends DCLogic {
         ? 'This organization\u2019s own copy. Edits here reach nobody else.'
         : 'The shared program every organization starts from. Edits here reach all of them.'),
       coach:'What the in-app assistant reads before it answers \u2014 for every organization you run.',
-      challenges:'Questions posed to every Playbook member, answered under Completed Items. Answers are saved to the member\u2019s account and copied to their HubSpot contact.',
+      challenges:'Questions posed to the members of one organization, answered under Completed Items. Answers are saved to the member\u2019s account and copied to their HubSpot contact.',
       settings:'Codes, stores, wording, toggles \u2014 and how this organization is actually using the app.'}[s.adminTab]||'';
     const A={isSettings:s.adminTab==='settings',isScores:s.adminTab==='scores',isOrgs:grp==='orgs'&&!s.activeOrg,isRoster:s.adminTab==='roster'&&!s.selectedLeader,isLeader:s.adminTab==='roster'&&!!s.selectedLeader,isContent:s.adminTab==='content',isCoach:s.adminTab==='coach',isChallenges:s.adminTab==='challenges',
       orgs:[],roster:[],modules:[],leaderAnswers:[],newOrgFields:[]};
@@ -24068,43 +24114,52 @@ class Component extends DCLogic {
       };
     } else A.coach={rows:[],fundOpts:[]};
     if(A.isChallenges){
-      const list=Array.isArray(s.challenges)?s.challenges:[];
+      const orgs=this.chOrgs();
+      const code=this.chOrgCode();
+      const org=orgs.find(o=>o.code===code);
+      const orgName=(org&&org.name)||code;
+      const loaded=!!(s.chByOrg&&Array.isArray(s.chByOrg[code]));
+      const list=loaded?s.chByOrg[code]:[];
       const editing=s.chAdminEdit?list.find(c=>c.id===s.chAdminEdit):null;
       const t=String(s.chTitle||'').trim(), pr=String(s.chPrompt||'').trim();
-      const ready=!!(t&&pr);
+      const ready=!!(code&&t&&pr);
       const clear={chAdminEdit:null,chTitle:'',chPrompt:''};
+      const cur=()=>((this.state.chByOrg||{})[code])||[];
       A.chal={
-        summary:list.length?(list.length+' challenge'+(list.length===1?'':'s')+' posted'):'No challenges posted yet',
+        hasOrgs:orgs.length>0, noOrgs:orgs.length===0,
+        orgVal:code,
+        orgOpts:orgs.map(o=>({value:o.code,label:(o.name||o.code)+' \u00b7 '+o.code,sel:o.code===code})),
+        onOrg:e=>{ const c=e.target.value; this.setState(Object.assign({chOrg:c},clear));
+          if(!(this.state.chByOrg&&this.state.chByOrg[c])) this.loadOrgChallenges(c).catch(()=>{}); },
+        summary:!loaded?'Loading\u2026':(list.length?(list.length+' challenge'+(list.length===1?'':'s')+' posted to '+orgName):('No challenges posted to '+orgName+' yet')),
         rows:list.map(c=>({key:c.id, title:c.title||'Untitled', prompt:c.prompt||'',
           meta:'Posted '+(c.createdAt?new Date(c.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''),
           onEdit:()=>this.setState({chAdminEdit:c.id,chTitle:c.title||'',chPrompt:c.prompt||''}),
-          /* Members stop seeing it; answers already given stay in their
+          /* Its members stop seeing it; answers already given stay in their
              accounts and in HubSpot. */
-          onDel:this.guardHard('remove the challenge \u201c'+(c.title||'untitled')+'\u201d',()=>{
-            const cur=Array.isArray(this.state.challenges)?this.state.challenges:[];
-            this.saveChallenges(cur.filter(x=>x.id!==c.id));
+          onDel:this.guardHard('remove the challenge \u201c'+(c.title||'untitled')+'\u201d from '+orgName,()=>{
+            this.saveOrgChallenges(code,cur().filter(x=>x.id!==c.id));
             if(this.state.chAdminEdit===c.id) this.setState(clear); })})),
-        formLabel:editing?'Edit challenge':'Post a challenge',
+        formLabel:editing?'Edit challenge':('Post a challenge to '+orgName),
         isEditing:!!editing,
         titleVal:s.chTitle||'',
         onTitle:e=>this.setState({chTitle:e.target.value}),
         promptVal:s.chPrompt||'',
         onPrompt:e=>this.setState({chPrompt:e.target.value}),
-        saveLabel:editing?'Save changes':'Post to every member',
+        saveLabel:editing?'Save changes':('Post to '+orgName),
         saveStyle:'width:100%;margin-top:10px;border:none;border-radius:10px;padding:13px;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:.09em;text-transform:uppercase;cursor:pointer;background:'
           +(ready?'#0C2647':'#EAF1F8')+';color:'+(ready?'#FFFFFF':'#9DAAB8'),
-        onSave:()=>{ if(!ready) return;
+        onSave:()=>{ if(!ready||!loaded) return;
           if(t.length>200||pr.length>4000) return this.toast('Keep the title under 200 characters and the prompt under 4,000',true);
           this.guard(editing?'edit this challenge':'post a challenge',()=>{
-            const cur=Array.isArray(this.state.challenges)?this.state.challenges:[];
             const next=editing
-              ? cur.map(c=>c.id===editing.id?Object.assign({},c,{title:t,prompt:pr,updatedAt:Date.now()}):c)
-              : cur.concat([{id:'ch'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+              ? cur().map(c=>c.id===editing.id?Object.assign({},c,{title:t,prompt:pr,updatedAt:Date.now()}):c)
+              : cur().concat([{id:'ch'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
                   title:t,prompt:pr,createdAt:Date.now()}]);
-            this.saveChallenges(next).then(ok=>{ if(ok) this.setState(clear); }); })(); },
+            this.saveOrgChallenges(code,next).then(ok=>{ if(ok) this.setState(clear); }); })(); },
         onCancel:()=>this.setState(clear)
       };
-    } else A.chal={rows:[]};
+    } else A.chal={rows:[],orgOpts:[]};
     if(A.isSettings){
       const rows=s.actRows||[];
       const DAY=86400000, now=Date.now();

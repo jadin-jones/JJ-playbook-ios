@@ -19,6 +19,8 @@ const V=o=>({value:JSON.stringify(o)});
     await setDoc(doc(d,'members','mm@a.com'),{orgs:['T1']});
     await setDoc(doc(d,'msVerified','uid-mm2'),{email:'mm@a.com'});
     await setDoc(J('org:T1'),V({name:'T',leads:['ann@a.com']}));
+    await setDoc(J('challenges:T1'),V({items:[{id:'ch1',title:'T',prompt:'P'}]}));
+    await setDoc(J('challenges:T2'),V({items:[{id:'ch2',title:'T',prompt:'P'}]}));
     await setDoc(J('resp:T1:ann-a-com'),Object.assign(V({email:'ann@a.com'}),{ownerEmail:'ann@a.com'}));
     await setDoc(J('resp:T1:bob-a-com'),Object.assign(V({email:'bob@a.com'}),{ownerEmail:'bob@a.com'}));
     await setDoc(J('push:T1:ann-a-com'),Object.assign(V({token:'t'}),{ownerEmail:'ann@a.com'}));
@@ -84,6 +86,7 @@ const V=o=>({value:JSON.stringify(o)});
    ['TT isolation: student creates a peer round in TT36',false,()=>setDoc(J(tia,'peer:TT36:ZZZ'),Object.assign(V({}),{ownerEmail:'tia@s.org',peerToken:'ZZZ',peerMode:'team'}))],
    ['TT isolation: student reads Playbook program content',false,()=>getDoc(J(tia,'program:master'))],
    ['TT isolation: student reads a Playbook org',false,()=>getDoc(J(tia,'org:T1'))],
+   ['TT isolation: student reads a Playbook org\'s challenges',false,()=>getDoc(J(tia,'challenges:T1'))],
    ['TT isolation: student reads a Playbook member',false,()=>getDoc(J(tia,'resp:T1:ann-a-com'))],
    ['TT isolation: student reads knowledge:master',false,()=>getDoc(J(tia,'knowledge:master'))],
    ['TT invites: student reads an invite (even their own)',false,()=>getDoc(J(tia,'ttinv:TT36:abc'))],
@@ -132,6 +135,16 @@ const V=o=>({value:JSON.stringify(o)});
    ['colleague deletes round',false,()=>deleteDoc(J(bob,'peer:T1:P1'))],
    ['member reads org (with leads)',true,()=>getDoc(J(ann,'org:T1'))],
    ['member writes org',false,()=>setDoc(J(ann,'org:T1'),V({name:'x'}),{merge:true})],
+   ['member reads own org\'s challenges',true,()=>getDoc(J(ann,'challenges:T1'))],
+   ['member reads another org\'s challenges',false,()=>getDoc(J(ann,'challenges:T2'))],
+   ['member writes own org\'s challenges',false,()=>setDoc(J(ann,'challenges:T1'),V({items:[]}),{merge:true})],
+   ['member deletes own org\'s challenges',false,()=>deleteDoc(J(ann,'challenges:T1'))],
+   ['someone in no org reads challenges',false,()=>getDoc(J(env.authenticatedContext('uid-x',{email:'x@a.com',email_verified:true,firebase:{sign_in_provider:'google.com'}}).firestore(),'challenges:T1'))],
+   ['Microsoft member, unconfirmed, reads challenges',false,()=>getDoc(J(mm1,'challenges:T1'))],
+   ['Microsoft member, confirmed, reads challenges',true,()=>getDoc(J(mm2,'challenges:T1'))],
+   ['admin posts challenges to an org',true,()=>setDoc(J(adm,'challenges:T2'),V({items:[{id:'ch3',title:'x',prompt:'y'}]}),{merge:true})],
+   ['Microsoft admin posts challenges',false,()=>setDoc(J(admMs,'challenges:T1'),V({items:[]}),{merge:true})],
+   ['signed out, reads challenges',false,()=>getDoc(J(env.unauthenticatedContext().firestore(),'challenges:T1'))],
    ['admin writes org leads',true,()=>setDoc(J(adm,'org:T1'),V({name:'T',leads:['bob@a.com']}),{merge:true})],
    ['Microsoft admin writes org',false,()=>setDoc(J(admMs,'org:T1'),V({}),{merge:true})],
    ['admin reads colleague resp',true,()=>getDoc(J(adm,'resp:T1:bob-a-com'))],
