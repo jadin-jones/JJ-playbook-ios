@@ -28,10 +28,33 @@ const normQuestion = q => String(q == null ? '' : q)
   .replace(/[‘’‛′]/g, "'").replace(/[“”″]/g, '"')
   .toLowerCase().replace(/\s+/g, ' ').trim().replace(/[\s.?!:;,]+$/, '');
 
+/* HubSpot only takes certain values in these properties (the rest are free
+ * text). A typed answer is written only when it fits; otherwise only
+ * playbook_challenge_responses gets it, so the save never fails. */
+const FIXED = {
+  ctc_direct_reports: { number: true },
+  ctc_time_in_role: { options: ['Under 1 year', '1 to 5 years', '5 to 10 years', '10+ years'] },
+  ctc_attendance: { options: ['In person', 'Virtual', 'Unable to attend this first session'] }
+};
+
+/* The value to write to a form property for a typed answer, or null when the
+ * property cannot take it (a number field without a whole number, a choice
+ * field without one of its choices). Choices match ignoring case and spacing. */
+function formValue(prop, answer) {
+  const a = String(answer == null ? '' : answer).trim();
+  if (!a) return null;
+  const f = FIXED[prop];
+  if (!f) return a;
+  if (f.number) return /^\d{1,6}$/.test(a) ? a : null;
+  const k = a.toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '');
+  const hit = f.options.find(o => o.toLowerCase() === k);
+  return hit || null;
+}
+
 const BY_NORM = new Map(FORM_QUESTIONS.map(([prop, q]) => [normQuestion(q), prop]));
 
 /* The form property a question is stored in, or '' when it is not a form question. */
 const propForQuestion = q => { const k = normQuestion(q); return (k && BY_NORM.get(k)) || ''; };
 const questionFor = prop => { const hit = FORM_QUESTIONS.find(x => x[0] === prop); return hit ? hit[1] : ''; };
 
-module.exports = { FORM_QUESTIONS, normQuestion, propForQuestion, questionFor };
+module.exports = { FORM_QUESTIONS, normQuestion, propForQuestion, questionFor, formValue };
