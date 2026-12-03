@@ -489,7 +489,9 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     const method = (src, name) => { const a = src.indexOf('\n  ' + name + '('); if (a < 0) return ''; const b = src.slice(a + 1).search(/\n  (?:async )?[A-Za-z_$][\w$]*\([^)]*\)\{/); return src.slice(a, b < 0 ? undefined : a + 1 + b); };
     ok('pyramid page: the Playbook home pyramid (pyramidVM) is unchanged', !!before && !!method(html, 'pyramidVM') && method(html, 'pyramidVM') === method(before, 'pyramidVM'));
     const pbNav = src => { const m = src.match(/: \[\{k:'playbook'[\s\S]*?\.concat\(\[\{k:'me'[^\n]*\n/); return m ? m[0] : ''; };
-    ok('pyramid page: the Playbook menu items are unchanged', !!before && !!pbNav(html) && pbNav(html) === pbNav(before));
+    // Completed Items (its own section below) is the one entry added since.
+    const ciLine = "         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Items':'Completed'),v:'completed',n:0},\n";
+    ok('pyramid page: the Playbook menu items are unchanged (apart from Completed Items)', !!before && !!pbNav(html) && pbNav(html).indexOf(ciLine) > 0 && pbNav(html).replace(ciLine, '') === pbNav(before));
     const views = []; let at = -1;
     while ((at = html.indexOf("'tthome'", at + 1)) >= 0) {
       const back = html.slice(0, at), lineStart = back.lastIndexOf('\n') + 1, line = html.slice(lineStart, html.indexOf('\n', at));
@@ -1170,6 +1172,170 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && /const anim='animation:jjSweep 1s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.15\+\(ORD\[r\.t\]\+i\)\*0\.22\)/.test(html));
     ok('band: the shared pyramid code (pyramidVM, ttPyramidVM) knows nothing of it',
       ['  pyramidVM(allMods,opts){', '  ttPyramidVM(count,focus,pick){'].every(k => { const a = html.indexOf(k); return a > 0 && !/TWIN THIEVES|BandStyle/.test(html.slice(a, html.indexOf('\n  }\n', a))); }));
+  }
+
+  // ---- Completed Items: /api/completed-items (HubSpot read) and /api/challenge-answer (write-back). ----
+  {
+    /* A fake HubSpot: contacts by email; every request is kept. status forces
+       an answer (e.g. 500) for the next calls. */
+    const hs = { contacts: {}, calls: [], status: null };
+    const realFetch = global.fetch;
+    global.fetch = async (url, o) => {
+      o = o || {};
+      const u = new URL(url);
+      const email = decodeURIComponent(u.pathname.split('/').pop());
+      hs.calls.push({ method: o.method || 'GET', url: String(url), email, auth: (o.headers || {}).Authorization, body: o.body ? JSON.parse(o.body) : null });
+      const res = (status, j) => ({ status, ok: status >= 200 && status < 300, json: async () => j });
+      if (hs.status) return res(hs.status, { message: 'nope' });
+      if (u.searchParams.get('idProperty') !== 'email') return res(400, {});
+      const c = hs.contacts[email];
+      if (!c) return res(404, { message: 'not found' });
+      if ((o.method || 'GET') === 'PATCH') { Object.assign(c, JSON.parse(o.body).properties); return res(200, { id: '1', properties: c }); }
+      const want = (u.searchParams.get('properties') || '').split(',');
+      const props = {}; want.forEach(k => { if (k in c) props[k] = c[k]; });
+      return res(200, { id: '1', properties: props });
+    };
+    const oldTok = process.env.HUBSPOT_TOKEN;
+    process.env.HUBSPOT_TOKEN = 'hs-test-token';
+
+    const st = makeStore();
+    st.docs['members/tia@s.org'] = { email: 'tia@s.org', orgs: ['ACME26'] };
+    st.docs['members/msm@s.org'] = { email: 'msm@s.org', orgs: ['ACME26'] };
+    st.docs['members/nob@s.org'] = { email: 'nob@s.org', orgs: [] };
+    st.docs['jj_playbook/program:challenges'] = V({ items: [
+      { id: 'ch1', title: 'First 30 days', prompt: 'What will you change first?', createdAt: 1 },
+      { id: 'ch2', title: 'Your team', prompt: 'Who needs you most?', createdAt: 2 }] });
+    const users = { T: U('tia@s.org'), ADM: U('charlie@jadin-jones.com'), N: U('nob@s.org'), O: U('out@s.org'),
+      MS: U('msm@s.org', 'microsoft.com'), UV: Object.assign(U('tia@s.org'), { email_verified: false }) };
+    const ci = (tok, body) => call(loadFn('completed-items.js', st, users), tok, body || {}).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+    const ca = (tok, body) => call(loadFn('challenge-answer.js', st, users), tok, body).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+
+    hs.contacts['tia@s.org'] = {
+      ctc_responsibilities: 'Running the floor', ctc_time_in_role: '2 years', ctc_direct_reports: '', ctc_strengths: 'Calm',
+      ctc_improve: 'Delegation', ctc_12mo_result: 'Promote two leads', ctc_obstacle: 'Time', ctc_personal_win: 'Ran a half marathon',
+      ctc_professional_win: 'Hit target', ctc_attendance: 'In person',
+      buffalo_challenge_example: '  ',
+      playbook_assessment_total: '78', playbook_assessment_focus: 'Accountability', playbook_assessment_type: 'Builder',
+      playbook_assessment_scores: '{"Energy":8,"Ownership":7}',
+      pb_challenge_responses: ''
+    };
+
+    // Who may ask.
+    let r = await loadFn('completed-items.js', st, users)({ httpMethod: 'POST', headers: {}, body: '{}' });
+    ok('completed-items: no sign-in is refused (401)', r.statusCode === 401);
+    let j = await ci('UV');
+    ok('completed-items: an unverified email is refused', j.code === 403 && j.body.code === 'unverified');
+    j = await ci('MS');
+    ok('completed-items: a Microsoft sign-in with an unconfirmed mailbox is refused (nOAuth)', j.code === 403 && j.body.code === 'ms-verify');
+    hs.calls.length = 0;
+    j = await ci('N'); const j2 = await ci('O');
+    ok('completed-items: someone in no program is refused, and HubSpot is never asked', j.code === 403 && j.body.code === 'not-member' && j2.code === 403 && hs.calls.length === 0);
+
+    // The read.
+    hs.calls.length = 0;
+    j = await ci('T', { email: 'ceo@s.org' });
+    const c0 = hs.calls[0] || {};
+    ok('completed-items: reads the token\'s contact by email (the body\'s email is ignored) with the HubSpot token',
+      hs.calls.length === 1 && c0.method === 'GET' && c0.email === 'tia@s.org' && c0.auth === 'Bearer hs-test-token'
+      && c0.url.indexOf('https://api.hubapi.com/crm/v3/objects/contacts/tia%40s.org?idProperty=email&properties=') === 0);
+    const asked = new URL(c0.url).searchParams.get('properties').split(',');
+    ok('completed-items: asks for exactly the 15 properties of the three items',
+      asked.length === 15 && ['ctc_responsibilities', 'ctc_attendance', 'buffalo_challenge_example', 'playbook_assessment_total',
+        'playbook_assessment_focus', 'playbook_assessment_type', 'playbook_assessment_scores'].every(k => asked.indexOf(k) >= 0));
+    const items = j.body.items || [];
+    const intake = items.find(x => x.key === 'intake'), asmt = items.find(x => x.key === 'assessment');
+    ok('completed-items: groups into the items with answers (an item with only blank fields is left out)',
+      j.code === 200 && j.body.ok && items.map(x => x.title).join('|') === 'Intake form|Playbook Assessment');
+    ok('completed-items: intake labels are the form\'s questions, in order, and empty fields are omitted',
+      intake.fields.length === 9 && intake.fields[0].label === 'In simple terms, what are you responsible for in your role?'
+      && intake.fields[0].value === 'Running the floor'
+      && intake.fields[5].label === "What is the toughest challenge you think you'll have to overcome to achieve that goal?"
+      && intake.fields[8].label === 'Will you attend in person or virtually?'
+      && !intake.fields.some(f => f.label === 'How many people report directly to you?'));
+    ok('completed-items: the assessment is a result summary, its JSON scores as lines',
+      asmt.kind === 'result' && asmt.summary === 'Total 78 · Builder · Focus: Accountability'
+      && asmt.fields.find(f => f.label === 'Scores').value === 'Energy: 8\nOwnership: 7');
+    hs.contacts['tia@s.org'].buffalo_challenge_example = 'Ran toward the storm';
+    j = await ci('T');
+    ok('completed-items: the Be the Buffalo Challenge appears once it has an answer',
+      j.body.items.map(x => x.title).join('|') === 'Intake form|Be the Buffalo Challenge|Playbook Assessment'
+      && j.body.items[1].fields[0].value === 'Ran toward the storm');
+    j = await ci('ADM');
+    ok('completed-items: an admin (in no program) may look; no HubSpot contact is an empty list, not an error', j.code === 200 && j.body.ok && j.body.items.length === 0);
+    hs.status = 500; j = await ci('T'); hs.status = null;
+    ok('completed-items: a HubSpot failure is a 502 with no detail leaked', j.code === 502 && !/hs-test-token|500/.test(JSON.stringify(j.body)));
+    delete process.env.HUBSPOT_TOKEN; hs.calls.length = 0; j = await ci('T'); process.env.HUBSPOT_TOKEN = 'hs-test-token';
+    ok('completed-items: without HUBSPOT_TOKEN it says the server is not configured', j.code === 500 && /HUBSPOT_TOKEN/.test(j.body.error) && hs.calls.length === 0);
+
+    // The write-back.
+    const patches = () => hs.calls.filter(c => c.method === 'PATCH');
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'nope', answer: 'x' });
+    ok('challenge-answer: an id not in program:challenges is 404 and HubSpot is not touched', j.code === 404 && j.body.code === 'no-challenge' && hs.calls.length === 0);
+    j = await ca('T', { id: 'ch1', answer: '   ' });
+    ok('challenge-answer: an empty answer is refused', j.code === 400 && j.body.code === 'empty');
+    j = await ca('T', { id: 'ch1', answer: 'x'.repeat(5001) });
+    ok('challenge-answer: an answer over 5,000 characters is refused', j.code === 413);
+    j = await ca('N', { id: 'ch1', answer: 'Hi' });
+    ok('challenge-answer: someone in no program is refused', j.code === 403 && j.body.code === 'not-member');
+
+    j = await ca('T', { id: 'ch1', answer: ' Fix the rota ', question: 'Injected?', email: 'ceo@s.org' });
+    let p = patches(), saved = JSON.parse(hs.contacts['tia@s.org'].pb_challenge_responses || '[]');
+    ok('challenge-answer: PATCHes the token\'s contact by email with pb_challenge_responses',
+      j.code === 200 && j.body.hubspot === 'saved' && p.length === 1 && p[0].email === 'tia@s.org'
+      && p[0].url === 'https://api.hubapi.com/crm/v3/objects/contacts/tia%40s.org?idProperty=email'
+      && Object.keys(p[0].body.properties).join() === 'pb_challenge_responses' && !hs.contacts['ceo@s.org']);
+    ok('challenge-answer: the entry is {id, question, answer, answeredAt}, the question from Firestore, never the body',
+      saved.length === 1 && saved[0].id === 'ch1' && saved[0].question === 'First 30 days: What will you change first?'
+      && saved[0].answer === 'Fix the rota' && !isNaN(Date.parse(saved[0].answeredAt)) && Object.keys(saved[0]).join() === 'id,question,answer,answeredAt');
+    await ca('T', { id: 'ch2', answer: 'Sam' });
+    await ca('T', { id: 'ch1', answer: 'Fix the rota, then hiring' });
+    saved = JSON.parse(hs.contacts['tia@s.org'].pb_challenge_responses);
+    ok('challenge-answer: read-modify-write — a new challenge is added, a re-answer replaces its own entry',
+      saved.length === 2 && saved[0].id === 'ch1' && saved[0].answer === 'Fix the rota, then hiring' && saved[1].id === 'ch2' && saved[1].answer === 'Sam');
+    hs.contacts['tia@s.org'].pb_challenge_responses = 'notes typed by hand';
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'ch1', answer: 'Again' });
+    ok('challenge-answer: a property that is not a JSON array is never overwritten (409)',
+      j.code === 409 && patches().length === 0 && hs.contacts['tia@s.org'].pb_challenge_responses === 'notes typed by hand');
+    hs.contacts['tia@s.org'].pb_challenge_responses = '[]';
+    hs.calls.length = 0;
+    j = await ca('ADM', { id: 'ch1', answer: 'Admin test' });
+    ok('challenge-answer: no HubSpot contact is ok (nothing to write to)', j.code === 200 && j.body.hubspot === 'no-contact' && patches().length === 0);
+    hs.status = 500; j = await ca('T', { id: 'ch1', answer: 'Down' }); hs.status = null;
+    ok('challenge-answer: a HubSpot failure is a 502 that says the Playbook copy is kept', j.code === 502 && /Saved in the Playbook/.test(j.body.error));
+
+    // The app.
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const toml = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
+    ok('completed-items: netlify.toml routes /api/completed-items and /api/challenge-answer',
+      /from = "\/api\/completed-items"\n  to = "\/.netlify\/functions\/completed-items"/.test(toml)
+      && /from = "\/api\/challenge-answer"\n  to = "\/.netlify\/functions\/challenge-answer"/.test(toml));
+    const nav = html.slice(html.indexOf("[{k:'playbook',g:'▲'"), html.indexOf("v.isWide=W&&v.showTabs;"));
+    const order = ['playbook', 'toolkit', 'assess', 'completed', 'hub', 'notes', 'me'].map(k => nav.indexOf("{k:'" + k + "'"));
+    ok('completed-items: the Playbook nav reads Playbook, Toolkit, Assessment, Completed Items, Resources, Sessions, My Profile',
+      order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1]))
+      && /\{k:'completed',g:'✓',l:this\.wordFor\('tabCompleted',W\?'Completed Items':'Completed'\),v:'completed',n:0\}/.test(nav));
+    ok('completed-items: the Twin Thieves nav is unchanged (Playbook and My Profile only)',
+      html.indexOf("? [{k:'lessons',g:'▲',l:'Playbook',v:'tthome',n:0,gc:W?'#00A3E0':'#FFFFFF'},\n         {k:'me',g:'●',l:'My Profile',v:'ttme',n:0}]") > 0);
+    const ans = html.slice(html.indexOf('  async answerChallenge(c){'), html.indexOf('  completedRender(v){'));
+    ok('completed-items: an answer is saved to the member\'s record first; the HubSpot copy comes after and cannot undo it',
+      ans.indexOf('const ok=await this.saveResp();') > 0 && ans.indexOf("authFetch('/api/challenge-answer'") > ans.indexOf("this.toast('Saved to your account');")
+      && !/await authFetch\('\/api\/challenge-answer'/.test(ans) && /\.catch\(e=>console\.warn\('challenge-answer'/.test(ans)
+      && /if\(s\.previewMode\) return/.test(ans));
+    ok('completed-items: the app sends no email to /api/completed-items, and skips it in preview',
+      /authFetch\('\/api\/completed-items',\{method:'POST',\s*headers:\{'Content-Type':'application\/json'\},body:'\{\}'\}/.test(html)
+      && /if\(this\.state\.previewMode\)\{ this\.setState\(\{ciState:'preview'/.test(html));
+    ok('completed-items: challenges live in program:challenges, which the rules let members read and only admins write',
+      /sset\('program:challenges'/.test(html)
+      && /\(kind\(\) == 'program' && parts\(\)\[1\] != 'override'\)/.test(fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8')));
+
+    ok('completed-items: only a phone bar of six or more tabs is tightened; five or fewer (Twin Thieves included) keep 1fr, 2px gaps and 9px labels',
+      /const crowded=!W&&navDef\.length>5;/.test(html)
+      && /repeat\('\+navDef\.length\+','\+\(crowded\?'minmax\(0,1fr\)':'1fr'\)\+'\);gap:'\+\(crowded\?'0':'2px'\)/.test(html)
+      && /: 'font-size:9px;font-weight:800;letter-spacing:\.06em;text-transform:uppercase'\),/.test(html));
+    if (oldTok === undefined) delete process.env.HUBSPOT_TOKEN; else process.env.HUBSPOT_TOKEN = oldTok;
+    global.fetch = realFetch;
   }
 
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');

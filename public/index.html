@@ -2674,6 +2674,76 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 
+<sc-if value="{{ showCompleted }}" hint-placeholder-val="{{ false }}">
+<div style="padding:18px 14px 0;animation:jjIn .28s ease both">
+<h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Completed Items</h2>
+<p style="color:#37475C;font-size:13.5px;line-height:1.6;margin:7px 0 4px">What you have submitted to the program, and challenges from your program team.</p>
+<sc-if value="{{ ci.hasChallenges }}" hint-placeholder-val="{{ false }}">
+<div style="font-weight:900;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;margin:18px 2px 9px">Challenges</div>
+<sc-for list="{{ ci.challenges }}" as="cc" hint-placeholder-count="1">
+<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px">
+<div style="font-weight:900;font-size:16px;color:#0C1B2E">{{ cc.title }}</div>
+<sc-if value="{{ cc.hasPrompt }}" hint-placeholder-val="{{ true }}">
+<p style="font-size:13.5px;line-height:1.6;color:#37475C;margin:6px 0 0;white-space:pre-wrap;text-wrap:pretty">{{ cc.prompt }}</p>
+</sc-if>
+<sc-if value="{{ cc.answered }}" hint-placeholder-val="{{ false }}">
+<div style="background:#F6F9FC;border-left:3px solid #00A3E0;border-radius:8px;padding:11px 13px;margin-top:11px">
+<p style="font-size:13.5px;line-height:1.6;color:#0C1B2E;margin:0;white-space:pre-wrap;text-wrap:pretty">{{ cc.answer }}</p>
+</div>
+<div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+<span style="flex:1;font-size:11.5px;color:#7E8D9C">{{ cc.answeredOn }}</span>
+<button sc-camel-on-click="{{ cc.onEdit }}" style="flex:none;background:none;border:none;padding:6px 0;font-family:inherit;font-weight:900;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#0A6C96;cursor:pointer">Edit answer</button>
+</div>
+</sc-if>
+<sc-if value="{{ cc.editing }}" hint-placeholder-val="{{ true }}">
+<textarea value="{{ cc.draft }}" sc-camel-on-change="{{ cc.onDraft }}" placeholder="Your answer…" maxlength="5000" style="width:100%;min-height:110px;margin-top:11px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:11px 12px;font-size:14px;font-family:inherit;color:#0C1B2E;line-height:1.55;resize:vertical"></textarea>
+<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:9px">
+<sc-if value="{{ cc.canCancel }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ cc.onCancel }}" style="flex:none;background:none;border:none;padding:10px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;cursor:pointer">Cancel</button>
+</sc-if>
+<button sc-camel-on-click="{{ cc.onSubmit }}" style="{{ cc.submitStyle }}">{{ cc.submitLabel }}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</sc-if>
+<div style="font-weight:900;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;margin:18px 2px 9px">Submitted</div>
+<sc-if value="{{ ci.loading }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px;color:#7E8D9C;font-size:13px">Loading your submissions…</div>
+</sc-if>
+<sc-if value="{{ ci.hasError }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px;display:flex;align-items:center;gap:10px">
+<span style="flex:1;font-size:13px;line-height:1.5;color:#8F2D13">{{ ci.error }}</span>
+<button sc-camel-on-click="{{ ci.onRetry }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-family:inherit;font-weight:900;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;cursor:pointer">Try again</button>
+</div>
+</sc-if>
+<sc-if value="{{ ci.isPreview }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px;color:#7E8D9C;font-size:13px;line-height:1.55">In preview, a member&rsquo;s own submissions are not loaded. Each member sees theirs here.</div>
+</sc-if>
+<sc-if value="{{ ci.empty }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px;text-align:center;padding:26px 18px">
+<div style="font-size:26px;line-height:1;color:#C6D4E2">✓</div>
+<div style="font-weight:900;font-size:15px;color:#0C1B2E;margin-top:8px">Nothing submitted yet</div>
+<p style="font-size:13px;line-height:1.55;color:#7E8D9C;margin:5px 0 0">Your intake form, Be the Buffalo Challenge and Playbook Assessment will appear here once you have submitted them.</p>
+</div>
+</sc-if>
+<sc-for list="{{ ci.items }}" as="cit" hint-placeholder-count="0">
+<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px">
+<div style="font-weight:900;font-size:16px;color:#0C1B2E">{{ cit.title }}</div>
+<sc-if value="{{ cit.hasSummary }}" hint-placeholder-val="{{ false }}">
+<div style="background:#EAF6FC;border:1px solid #BEDDF3;border-radius:9px;padding:10px 12px;margin-top:9px;font-weight:800;font-size:13.5px;color:#0A6C96">{{ cit.summary }}</div>
+</sc-if>
+<sc-for list="{{ cit.fields }}" as="cf" hint-placeholder-count="3">
+<div style="padding:11px 0 0;margin-top:11px;border-top:1px solid #EAF1F8">
+<div style="font-weight:800;font-size:12px;line-height:1.45;color:#5E6E80">{{ cf.label }}</div>
+<p style="font-size:14px;line-height:1.6;color:#0C1B2E;margin:4px 0 0;white-space:pre-wrap;text-wrap:pretty">{{ cf.value }}</p>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
 <sc-if value="{{ showToolkit }}" hint-placeholder-val="{{ false }}">
 <div style="padding:18px 14px 0;animation:jjIn .28s ease both">
 <h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">My Toolkit</h2>
@@ -7577,6 +7647,33 @@ Or upload a file — text, .vtt, .srt or an MP4
 </div>
 </div>
 <p style="font-size:11.5px;color:#9DAAB8;margin:11px 0 0;line-height:1.55">Material scoped to a fundamental is only read once that fundamental has been released to a member, which keeps every answer inside what they have actually been taught. Saved the moment you add or remove it.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ admin.isChallenges }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin-bottom:6px">{{ admin.chal.summary }}</div>
+<sc-for list="{{ admin.chal.rows }}" as="chr" hint-placeholder-count="0">
+<div style="display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid #EAF1F8">
+<span style="flex:1;min-width:0">
+<span style="display:block;font-weight:800;font-size:14px;color:#0C1B2E">{{ chr.title }}</span>
+<span style="display:block;font-size:12.5px;line-height:1.5;color:#37475C;margin-top:3px;white-space:pre-wrap;text-wrap:pretty">{{ chr.prompt }}</span>
+<span style="display:block;font-size:11.5px;color:#9DAAB8;margin-top:4px">{{ chr.meta }}</span>
+</span>
+<button sc-camel-on-click="{{ chr.onEdit }}" style="flex:none;background:none;border:none;padding:8px;font-family:inherit;font-weight:900;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0A6C96;cursor:pointer">Edit</button>
+<button sc-camel-on-click="{{ chr.onDel }}" style="flex:none;background:none;border:none;padding:8px;font-family:inherit;font-weight:900;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#D5502B;cursor:pointer">Remove</button>
+</div>
+</sc-for>
+<div style="background:#F6F9FC;border:1.5px dashed #C6D4E2;border-radius:12px;padding:14px;margin-top:14px">
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin-bottom:7px">{{ admin.chal.formLabel }}</div>
+<input type="text" value="{{ admin.chal.titleVal }}" sc-camel-on-change="{{ admin.chal.onTitle }}" placeholder="Title — e.g. Your first 30 days" style="width:100%;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:11px 12px;font-size:13.5px;font-family:inherit;font-weight:600;color:#0C1B2E;margin-bottom:7px">
+<textarea value="{{ admin.chal.promptVal }}" sc-camel-on-change="{{ admin.chal.onPrompt }}" placeholder="The question members answer…" style="width:100%;min-height:110px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:11px 12px;font-size:13.5px;font-family:inherit;font-weight:600;color:#0C1B2E;line-height:1.55;resize:vertical"></textarea>
+<button sc-camel-on-click="{{ admin.chal.onSave }}" style="{{ admin.chal.saveStyle }}">{{ admin.chal.saveLabel }}</button>
+<sc-if value="{{ admin.chal.isEditing }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ admin.chal.onCancel }}" style="width:100%;margin-top:7px;background:none;border:none;padding:10px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;cursor:pointer">Cancel</button>
+</sc-if>
+</div>
+<p style="font-size:11.5px;color:#9DAAB8;margin:11px 0 0;line-height:1.55">Challenges reach every Playbook organization (not Twin Thieves). Each answer is also written to the member&rsquo;s HubSpot contact, in pb_challenge_responses.</p>
 </div>
 </sc-if>
 
@@ -12560,6 +12657,107 @@ class Component extends DCLogic {
     const ok=await sset('knowledge:master',{items:items,at:Date.now()}).then(()=>true,()=>false);
     this.toast(ok?'Saved for every organization':'Could not save that',!ok);
     return ok; }
+  /* ---- Completed Items ----
+     What a leader has submitted to the program, read from their HubSpot
+     contact by /api/completed-items (which takes the email from the sign-in,
+     never from us), and the challenges admins post in Studio.
+     program:challenges  { items:[{ id, title, prompt, createdAt }], at }
+       Global: every Playbook member reads it, only admins write it.
+     A member's answers live in their own record,
+       resp.challenges[id] = { answer, answeredAt }
+     which is the source of truth. /api/challenge-answer then copies the
+     answer to HubSpot; if that fails the answer is still saved here. */
+  async loadChallenges(){
+    const rec=await sget('program:challenges').catch(()=>null);
+    const list=(rec&&Array.isArray(rec.items))?rec.items.filter(x=>x&&x.id):[];
+    this.setState({challenges:list});
+    return list; }
+  async saveChallenges(items){
+    const prev=this.state.challenges;
+    this.setState({challenges:items});
+    const ok=await sset('program:challenges',{items:items,at:Date.now()});
+    if(!ok) this.setState({challenges:prev});
+    this.toast(ok?'Saved for every organization':'Could not save that',!ok);
+    return ok; }
+  async loadCompleted(){
+    this.loadChallenges().catch(()=>{});
+    // An admin previewing the member view has no HubSpot record of their own to show.
+    if(this.state.previewMode){ this.setState({ciState:'preview',ciItems:[]}); return; }
+    this.setState({ciState:'loading',ciErr:''});
+    let j={}, ok=false;
+    try{ const r=await authFetch('/api/completed-items',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:'{}'},15000);
+      try{ j=await r.json(); }catch(e){}
+      ok=r.ok&&j.ok; }catch(e){}
+    if(ok) this.setState({ciItems:Array.isArray(j.items)?j.items:[],ciState:'ready'});
+    else this.setState({ciState:'error',ciErr:j.error||'Could not load your completed items. Check your connection and try again.'});
+  }
+  async answerChallenge(c){
+    const s=this.state;
+    if(s.chBusy) return;
+    const prev=((s.resp&&s.resp.challenges)||{})[c.id];
+    const d=(s.chDraft||{})[c.id];
+    const a=String(d!=null?d:(prev?prev.answer:'')).trim();
+    if(!a) return this.toast('Write an answer first',true);
+    if(a.length>5000) return this.toast('Answers can be up to 5,000 characters',true);
+    if(s.previewMode) return this.toast('Preview: answers are not saved');
+    const resp=s.resp;
+    if(!resp) return this.toast('Could not save — check your connection',true);
+    resp.challenges=Object.assign({},resp.challenges||{});
+    resp.challenges[c.id]={answer:a,answeredAt:Date.now()};
+    this.setState({resp,chBusy:c.id});
+    const ok=await this.saveResp();
+    if(!ok){
+      if(prev) resp.challenges[c.id]=prev; else delete resp.challenges[c.id];
+      this.setState({resp,chBusy:null});
+      return this.toast('Could not save — check your connection',true); }
+    const dr=Object.assign({},this.state.chDraft||{}); delete dr[c.id];
+    this.setState({chBusy:null,chEdit:null,chDraft:dr});
+    this.toast('Saved to your account');
+    // The copy to HubSpot never holds up or undoes the saved answer.
+    authFetch('/api/challenge-answer',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:c.id,answer:a})},15000)
+      .then(r=>{ if(!r.ok) console.warn('challenge-answer',r.status); })
+      .catch(e=>console.warn('challenge-answer',e&&e.message));
+  }
+  completedRender(v){
+    const s=this.state;
+    const ans=(s.resp&&s.resp.challenges)||{};
+    const list=Array.isArray(s.challenges)?s.challenges:[];
+    const items=Array.isArray(s.ciItems)?s.ciItems:[];
+    const st=s.ciState||'';
+    const day=t=>t?new Date(t).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'';
+    const btn=on=>'flex:none;border:none;border-radius:10px;padding:12px 18px;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:.09em;text-transform:uppercase;cursor:'
+      +(on?'pointer':'default')+';background:'+(on?'#0C2647':'#EAF1F8')+';color:'+(on?'#FFFFFF':'#9DAAB8');
+    v.ci={
+      loading:st==='loading',
+      hasError:st==='error', error:s.ciErr||'',
+      onRetry:()=>this.loadCompleted(),
+      isPreview:st==='preview',
+      hasChallenges:list.length>0,
+      challenges:list.map(c=>{
+        const a=ans[c.id], editing=!a||s.chEdit===c.id, busy=s.chBusy===c.id;
+        const d=(s.chDraft||{})[c.id], val=d!=null?d:(a?a.answer:'');
+        const ready=!!String(val).trim()&&!busy;
+        return {key:c.id, title:c.title||'Challenge', prompt:c.prompt||'', hasPrompt:!!c.prompt,
+          answered:!!a&&!editing, editing, answer:a?a.answer:'',
+          answeredOn:a?('Answered '+day(a.answeredAt)):'',
+          draft:val,
+          onDraft:e=>this.setState({chDraft:Object.assign({},this.state.chDraft||{},{[c.id]:e.target.value})}),
+          onSubmit:()=>{ if(ready) this.answerChallenge(c); },
+          onEdit:()=>this.setState({chEdit:c.id}),
+          canCancel:!!a&&editing,
+          onCancel:()=>{ const dr=Object.assign({},this.state.chDraft||{}); delete dr[c.id];
+            this.setState({chEdit:null,chDraft:dr}); },
+          submitLabel:busy?'Saving…':(a?'Save answer':'Submit answer'),
+          submitStyle:btn(ready)}; }),
+      hasItems:items.length>0,
+      items:items.map(it=>({key:it.key||it.title, title:it.title||'',
+        hasSummary:!!it.summary, summary:it.summary||'',
+        fields:(it.fields||[]).map(f=>({label:f.label||'',value:f.value||''}))})),
+      empty:st==='ready'&&!items.length
+    };
+  }
   /* ---- Attaching a file to coach knowledge ----
      Text is read straight into the transcript box. A video or audio file
      cannot be read by the model, so it is uploaded to our own bucket and kept
@@ -14796,7 +14994,7 @@ class Component extends DCLogic {
      ranks decide which of those a move was, so no screen has to know where
      it was opened from. The distance is handed to the shared jjIn keyframe
      as a variable, and the keyframe carries the spring. */
-  navDepth(v){ return {home:0,toolkit:0,hub:0,me:0,progress:0,admin:0,daily:0,
+  navDepth(v){ return {home:0,toolkit:0,completed:0,hub:0,me:0,progress:0,admin:0,daily:0,
     fund:1,beliefs:1,streak:1,score:1,perf:1,audio:1,orgDash:1,values:1,reflect:1,
     item:2,tool:2,belief:2,assess:2,peer:2}[v]; }
   setNavDir(from,to){
@@ -18772,7 +18970,7 @@ class Component extends DCLogic {
     v.resumeSlow=!!s.resumeSlow;
     v.onResumeGate=()=>this.setState({view:'gate',joinCode:(s.known&&s.known.code)||''});
     v.showGate=V('gate'); v.showHome=V('home'); v.showFund=V('fund');
-    v.showItem=V('item'); v.showToolkit=V('toolkit'); v.showTool=V('tool'); v.showProgress=V('progress');
+    v.showItem=V('item'); v.showToolkit=V('toolkit'); v.showCompleted=V('completed'); this.completedRender(v); v.showTool=V('tool'); v.showProgress=V('progress');
     v.showTTHome=V('tthome'); v.showTTLesson=V('ttlesson'); v.showTTMe=V('ttme');
     v.showMe=V('me'); v.showAdmin=V('admin'); v.showHub=V('hub'); v.showStreak=V('streak'); v.showAssess=V('assess'); v.showScore=V('score');
     v.showOrgDash=V('orgdash');
@@ -23711,16 +23909,17 @@ class Component extends DCLogic {
        Three do the naming instead: who you work with, what you send them, what
        they read. The four org views nest under the first as a second row. */
     const AT_GROUP={orgs:'orgs',roster:'orgs',progress:'orgs',scores:'orgs',
-      settings:'orgs',schedule:'orgs',content:s.activeOrg?'orgs':'program',coach:'coach',tt:'tt'};
+      settings:'orgs',schedule:'orgs',content:s.activeOrg?'orgs':'program',coach:'coach',challenges:'challenges',tt:'tt'};
     const grp=AT_GROUP[s.adminTab]||'orgs';
     const goTab=k=>{ this.setState({adminTab:k,selectedLeader:null});
       const cur=this.state.activeOrg||'';
       if(k==='scores') this.loadScores(this.state.scoreOrg||cur);
       if(k==='settings') this.loadActivity(cur);
       if(k==='content'&&cur) this.setContentOrg(cur);
+      if(k==='challenges') this.loadChallenges().catch(()=>{});
       if(k==='tt') this.ttStudioLoad().catch(()=>{}); };
     const primary=[{k:'orgs',l:'Organizations',g:'orgs'},{k:'content',l:'Master program',g:'program'},
-      {k:'coach',l:'Coach knowledge',g:'coach'},{k:'tt',l:'Twin Thieves',g:'tt'}];
+      {k:'coach',l:'Coach knowledge',g:'coach'},{k:'challenges',l:'Challenges',g:'challenges'},{k:'tt',l:'Twin Thieves',g:'tt'}];
     v.adminTabs=primary.map(t=>({label:t.l,
       onTap:()=>{ this.setState({activeOrg:null,contentOrg:'',openOrg:null,selectedLeader:null});
         goTab(t.k); },
@@ -23750,8 +23949,9 @@ class Component extends DCLogic {
         ? 'This organization\u2019s own copy. Edits here reach nobody else.'
         : 'The shared program every organization starts from. Edits here reach all of them.'),
       coach:'What the in-app assistant reads before it answers \u2014 for every organization you run.',
+      challenges:'Questions posed to every Playbook member, answered under Completed Items. Answers are saved to the member\u2019s account and copied to their HubSpot contact.',
       settings:'Codes, stores, wording, toggles \u2014 and how this organization is actually using the app.'}[s.adminTab]||'';
-    const A={isSettings:s.adminTab==='settings',isScores:s.adminTab==='scores',isOrgs:grp==='orgs'&&!s.activeOrg,isRoster:s.adminTab==='roster'&&!s.selectedLeader,isLeader:s.adminTab==='roster'&&!!s.selectedLeader,isContent:s.adminTab==='content',isCoach:s.adminTab==='coach',
+    const A={isSettings:s.adminTab==='settings',isScores:s.adminTab==='scores',isOrgs:grp==='orgs'&&!s.activeOrg,isRoster:s.adminTab==='roster'&&!s.selectedLeader,isLeader:s.adminTab==='roster'&&!!s.selectedLeader,isContent:s.adminTab==='content',isCoach:s.adminTab==='coach',isChallenges:s.adminTab==='challenges',
       orgs:[],roster:[],modules:[],leaderAnswers:[],newOrgFields:[]};
     if(A.isCoach){
       /* The master library. Everything here is read by every organization's
@@ -23842,6 +24042,44 @@ class Component extends DCLogic {
           this.setState({mkTitle:'',mkBody:'',mkFund:'',mkMedia:'',mkAlias:''}); }
       };
     } else A.coach={rows:[],fundOpts:[]};
+    if(A.isChallenges){
+      const list=Array.isArray(s.challenges)?s.challenges:[];
+      const editing=s.chAdminEdit?list.find(c=>c.id===s.chAdminEdit):null;
+      const t=String(s.chTitle||'').trim(), pr=String(s.chPrompt||'').trim();
+      const ready=!!(t&&pr);
+      const clear={chAdminEdit:null,chTitle:'',chPrompt:''};
+      A.chal={
+        summary:list.length?(list.length+' challenge'+(list.length===1?'':'s')+' posted'):'No challenges posted yet',
+        rows:list.map(c=>({key:c.id, title:c.title||'Untitled', prompt:c.prompt||'',
+          meta:'Posted '+(c.createdAt?new Date(c.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''),
+          onEdit:()=>this.setState({chAdminEdit:c.id,chTitle:c.title||'',chPrompt:c.prompt||''}),
+          /* Members stop seeing it; answers already given stay in their
+             accounts and in HubSpot. */
+          onDel:this.guardHard('remove the challenge \u201c'+(c.title||'untitled')+'\u201d',()=>{
+            const cur=Array.isArray(this.state.challenges)?this.state.challenges:[];
+            this.saveChallenges(cur.filter(x=>x.id!==c.id));
+            if(this.state.chAdminEdit===c.id) this.setState(clear); })})),
+        formLabel:editing?'Edit challenge':'Post a challenge',
+        isEditing:!!editing,
+        titleVal:s.chTitle||'',
+        onTitle:e=>this.setState({chTitle:e.target.value}),
+        promptVal:s.chPrompt||'',
+        onPrompt:e=>this.setState({chPrompt:e.target.value}),
+        saveLabel:editing?'Save changes':'Post to every member',
+        saveStyle:'width:100%;margin-top:10px;border:none;border-radius:10px;padding:13px;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:.09em;text-transform:uppercase;cursor:pointer;background:'
+          +(ready?'#0C2647':'#EAF1F8')+';color:'+(ready?'#FFFFFF':'#9DAAB8'),
+        onSave:()=>{ if(!ready) return;
+          if(t.length>200||pr.length>4000) return this.toast('Keep the title under 200 characters and the prompt under 4,000',true);
+          this.guard(editing?'edit this challenge':'post a challenge',()=>{
+            const cur=Array.isArray(this.state.challenges)?this.state.challenges:[];
+            const next=editing
+              ? cur.map(c=>c.id===editing.id?Object.assign({},c,{title:t,prompt:pr,updatedAt:Date.now()}):c)
+              : cur.concat([{id:'ch'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+                  title:t,prompt:pr,createdAt:Date.now()}]);
+            this.saveChallenges(next).then(ok=>{ if(ok) this.setState(clear); }); })(); },
+        onCancel:()=>this.setState(clear)
+      };
+    } else A.chal={rows:[]};
     if(A.isSettings){
       const rows=s.actRows||[];
       const DAY=86400000, now=Date.now();
@@ -26358,14 +26596,18 @@ class Component extends DCLogic {
       : [{k:'playbook',g:'▲',l:this.wordFor('tabPlaybook','Playbook'),v:'home',n:0,gc:W?'#00A3E0':'#FFFFFF'},
          {k:'toolkit',g:'🧰',l:this.wordFor('tabToolkit','Toolkit'),v:'toolkit',n:0},
          {k:'assess',g:'◎',l:this.wordFor('tabAssess','Assessment'),v:'score',n:0,gc:'#00A3E0'},
+         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Items':'Completed'),v:'completed',n:0},
          {k:'hub',g:'✉',l:this.wordFor('tabHub',this.ccGroup()?'Inbox':'Resources'),v:'hub',n:nu+ne+nc,mail:true}]
           .concat(v.hasCoachTab?[{k:'notes',g:'✎',l:v.coachTabLabel,v:'notes',
              n:this.notesUnread()?1:0,gc:'#FADA01'}]:[])
           .concat([{k:'me',g:'●',l:this.wordFor('tabMe','My Profile'),v:'me',n:0}]);
+    /* Six or seven phone tabs (Completed Items, and Sessions when there is a
+       coach) share the bar evenly in smaller type; five or fewer are as before. */
+    const crowded=!W&&navDef.length>5;
     v.isWide=W&&v.showTabs;
     v.tabBarStyle=W
       ? 'display:flex;flex-direction:column;gap:3px;position:sticky;top:96px;pointer-events:auto'
-      : 'width:100%;max-width:460px;display:grid;grid-template-columns:repeat('+navDef.length+',1fr);gap:2px;background:#0C1B2F;border-top:2px solid #00A3E0;padding:8px 6px calc(8px + env(safe-area-inset-bottom));pointer-events:auto';
+      : 'width:100%;max-width:460px;display:grid;grid-template-columns:repeat('+navDef.length+','+(crowded?'minmax(0,1fr)':'1fr')+');gap:'+(crowded?'0':'2px')+';background:#0C1B2F;border-top:2px solid #00A3E0;padding:8px '+(crowded?'3px':'6px')+' calc(8px + env(safe-area-inset-bottom));pointer-events:auto';
     // The profile tab wears their own photo once they've uploaded one.
     const navAv=(s.resp&&s.resp.avatar)||'';
     const ttSideNav=!!W&&this.isTT();
@@ -26401,14 +26643,16 @@ class Component extends DCLogic {
           : (t.gc||'inherit')),
         labelStyle:W
           ? 'font-size:15.5px;font-weight:800;letter-spacing:.01em'
-          : 'font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase',
+          : (crowded
+            ? 'font-size:7.5px;font-weight:800;letter-spacing:0;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'
+            : 'font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase'),
         badgeStyle:t.n>0
           ? (W?'position:absolute;top:50%;right:16px;transform:translateY(-50%);min-width:22px;height:22px;font-size:11.5px':'position:absolute;top:2px;right:calc(50% - 19px);min-width:16px;height:16px;font-size:9.5px')+';background:#D5502B;color:#FFFFFF;border-radius:999px;padding:0 6px;font-weight:900;display:flex;align-items:center;justify-content:center'
           : 'display:none',
         hoverStyle:ttLight?lightHover:(W?(active?{}:{background:'#EAF1F8',color:'#0C1B2E'}):{background:'rgba(255,255,255,.1)'}),
         style:ttLight?lightStyle:W
           ? 'position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;width:100%;padding:14px 16px;border:none;border-radius:11px;cursor:pointer;text-align:left;font-family:inherit;transition:background .15s,color .15s;font-weight:'+(active?'900':'700')+';color:'+(active?'#FFFFFF':'#37475C')+';background:'+(active?'linear-gradient(100deg,#123663,#0C2647)':'transparent')+';box-shadow:'+(active?'0 6px 18px rgba(12,38,71,.22)':'none')
-          : 'position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;border:none;border-radius:10px;cursor:pointer;color:'+(active?'#FFFFFF':'rgba(255,255,255,.62)')+';background:'+(active?'rgba(255,255,255,.14)':'transparent'),
+          : 'position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px '+(crowded?'0':'2px')+';border:none;border-radius:10px;cursor:pointer;color:'+(active?'#FFFFFF':'rgba(255,255,255,.62)')+';background:'+(active?'rgba(255,255,255,.14)':'transparent'),
         onTap:()=>{ if(isAdminOnly){ this.go('admin'); return; }
           const dest=t.v;
           this.setNavDir(s.view,dest);
@@ -26417,6 +26661,7 @@ class Component extends DCLogic {
             if(this.isTT()) return;
             if(t.k==='hub'){ this.loadFeeds(s.code); this.markSeen(s.hubTab); this.loadMembers(s.code); }
             if(t.k==='notes') this.markNotesSeen();
+            if(t.k==='completed') this.loadCompleted();
             if(t.k==='me'){ this.loadMembers(s.code); }
             /* Picks up a coach switching the 1:1 file on without the member
                having to sign out and back in. */
