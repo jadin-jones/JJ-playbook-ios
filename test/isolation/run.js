@@ -992,7 +992,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && val(iid('LIST26', 'quin@l.com')).addedToAllowlist === true && r.body.allowlist.indexOf('quin@l.com') >= 0, JSON.stringify(val('org:LIST26')));
     const mail = SENT[0];
     ok('pb-invite: the email: subject, the wording, the link /?inv=…&c=CODE and the code as a backup',
-      mail.subject === "You're invited to the Championship Teams Playbook" && mail.text.indexOf("You've been invited by the Jadin | Jones Team to join the Championship Teams Playbook.\n\nIn order to access this Product, you must accept the invite below:\n") === 0
+      mail.subject === "You're invited to the Championship Teams Playbook" && mail.text.indexOf("You've been invited to join the Championship Teams Playbook.\n\nTo join, tap the button below:\n") === 0
       && /Join now: https:\/\/dev\.playbook\.jadin-jones\.com\/\?inv=[A-Za-z0-9_-]{40,}&c=LIST26/.test(mail.text)
       && mail.text.indexOf('enter the join code LIST26') > 0 && mail.replyTo === 'charlie@jadin-jones.com', mail.text);
     r = await inv('ADM', { action: 'preview', code: 'LIST26' });
