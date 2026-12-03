@@ -1092,6 +1092,86 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       (html.match(/authFetch\('\/api\/invite'/g) || []).length === 1 && /slistDocs\('inv:'\+code\+':'\)/.test(html));
   }
 
+  // ---- New-join emails (/api/join, /api/inv-join) and hidden cancelled invites. ----
+  {
+    const st = makeStore();
+    st.docs['jj_playbook/org:OPEN26'] = V({ name: 'Open Co', allowlist: [] });
+    const users = { A: U('ann@o.com'), B: U('bea@o.com'), ADM: U('charlie@jadin-jones.com') };
+    const TEAM = 'charlie@jadin-jones.com, noreply@jadin-jones.com';
+    const notes = () => SENT.filter(m => m.to === TEAM);
+    process.env.SMTP_USER = 'noreply@jadin-jones.com'; process.env.SMTP_PASS = 'x'; SENT.length = 0;
+    let r = await call(loadFn('join.js', st, users), 'A', { code: 'OPEN26' });
+    ok('notify: a first join by code emails the team once',
+      r.statusCode === 200 && notes().length === 1 && notes()[0].subject === 'New Playbook join: ann@o.com → Open Co'
+      && /^ann@o\.com joined Open Co \(OPEN26\) with a join code\.\n\d{4}-\d\d-\d\dT/.test(notes()[0].text), JSON.stringify(notes()));
+    r = await call(loadFn('join.js', st, users), 'A', { code: 'OPEN26' });
+    ok('notify: joining again (a relaunch) sends nothing', r.statusCode === 200 && notes().length === 1, String(notes().length));
+    r = await call(loadFn('join.js', st, users), 'ADM', { code: 'OPEN26' });
+    ok('notify: an admin is never reported', r.statusCode === 200 && notes().length === 1, String(notes().length));
+    // An invite: inv-join reports it; the app's /api/join right after does not report it again.
+    const crypto = require('crypto'), secret = 'S'.repeat(43), key = 'jj_playbook/inv:OPEN26:' + crypto.createHash('sha256').update('bea@o.com').digest('hex').slice(0, 32);
+    st.docs[key] = Object.assign(V({ email: 'bea@o.com', code: 'OPEN26', status: 'invited', expiresAt: Date.now() + 1e6 }), { tokenHash: crypto.createHash('sha256').update(secret).digest('hex') });
+    r = await call(loadFn('inv-join.js', st, users), 'B', { invite: secret });
+    ok('notify: an invite accepted emails the team once, saying so',
+      r.statusCode === 200 && notes().length === 2 && notes()[1].subject === 'New Playbook join: bea@o.com → Open Co'
+      && /^bea@o\.com joined Open Co \(OPEN26\) via email invite\.\n/.test(notes()[1].text), JSON.stringify(notes()));
+    r = await call(loadFn('join.js', st, users), 'B', { code: 'OPEN26' });
+    ok('notify: the app\'s usual /api/join after an invite does not report it twice', r.statusCode === 200 && notes().length === 2, String(notes().length));
+    // Mail failing never fails a join.
+    delete process.env.SMTP_PASS;
+    st.docs['jj_playbook/org:OPEN27'] = V({ name: 'Open 27', allowlist: [] });
+    r = await call(loadFn('join.js', st, users), 'A', { code: 'OPEN27' });
+    ok('notify: with mail failing, the join still succeeds', r.statusCode === 200 && st.docs['members/ann@o.com'].orgs.indexOf('OPEN27') >= 0, r.body);
+    // A mail server that never answers: the join still returns, after the 5-second cap.
+    process.env.SMTP_PASS = 'x';
+    const nmKey = require.resolve('nodemailer', { paths: [ROOT] }), nmWas = require.cache[nmKey].exports;
+    require.cache[nmKey].exports = { createTransport: () => ({ sendMail: () => new Promise(() => {}) }) };
+    st.docs['jj_playbook/org:SLOW26'] = V({ name: 'Slow Co', allowlist: [] });
+    let t0 = Date.now();
+    r = await call(loadFn('join.js', st, users), 'A', { code: 'SLOW26' });
+    const tj = Date.now() - t0;
+    const key2 = 'jj_playbook/inv:SLOW26:' + crypto.createHash('sha256').update('bea@o.com').digest('hex').slice(0, 32), secret2 = 'H'.repeat(43);
+    st.docs[key2] = Object.assign(V({ email: 'bea@o.com', code: 'SLOW26', status: 'invited', expiresAt: Date.now() + 1e6 }), { tokenHash: crypto.createHash('sha256').update(secret2).digest('hex') });
+    t0 = Date.now();
+    const r2 = await call(loadFn('inv-join.js', st, users), 'B', { invite: secret2 });
+    const ti = Date.now() - t0;
+    require.cache[nmKey].exports = nmWas;
+    ok('notify: a mail server that never answers holds a code join for at most about 5 seconds, and it succeeds',
+      r.statusCode === 200 && tj >= 4900 && tj < 6500, r.statusCode + ' in ' + tj + 'ms');
+    ok('notify: the same for an invite join', r2.statusCode === 200 && ti >= 4900 && ti < 6500, r2.statusCode + ' in ' + ti + 'ms');
+    delete process.env.SMTP_USER; delete process.env.SMTP_PASS;
+    const tt = fs.readFileSync(path.join(ROOT, 'netlify/functions/tt-join.js'), 'utf8');
+    ok('notify: tt-join sends no join email', !/sendMail|mailer/.test(tt));
+
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const vm = html.slice(html.indexOf('  pbInviteVM(o){'), html.indexOf('  pbInviteVM(o){') + 4000);
+    ok('invites (Studio): cancelled Playbook invites are left out of the list and its count',
+      /const rows=\(s\.invRows\|\|\[\]\)\.slice\(\)\.filter\(inv=>inv\.status!=='cancelled'\)\.sort\(/.test(vm) && /v\.invSummary=.*rows\.length/.test(vm));
+  }
+
+  // ---- THE TWIN THIEVES band: the Playbook home and sign-in pyramids only. ----
+  {
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const BAND = '<polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>\n'
+      + '<text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>\n</g>';
+    const svgOf = list => { const i = html.indexOf('<sc-for list="{{ ' + list + ' }}"'); const a = html.lastIndexOf('<svg ', i); return html.slice(a, html.indexOf('</svg>', i)); };
+    const home = svgOf('cells'), gate = svgOf('gateCells');
+    ok('band: the home and sign-in pyramids have it, the same geometry, outline and text, with the viewBox 280 high and the shadow ending at x=-68',
+      [[home, 'pyrBandStyle'], [gate, 'gateBandStyle']].every(([s, st]) => s.indexOf('<svg sc-camel-view-box="-62 4 364 280"') === 0
+        && s.indexOf('<polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>\n<g style="{{ ' + st + ' }}">\n' + BAND) > 0));
+    ok('band: it appears exactly twice in the app (never on a Twin Thieves pyramid, which keeps its 256-high viewBox)',
+      html.split('>THE TWIN THIEVES</text>').length - 1 === 2
+      && /<svg sc-camel-view-box="-62 4 364 256"[^>]*>\n<polygon points="150,10 10,250 -58,250" fill="#0A1F3A"><\/polygon>\n\{\{ ttPyrTiers \}\}/.test(html));
+    ok('band (home): rises with the blocks (jjCellRise), after the last one, only while ringsIn',
+      /v\.pyrBandStyle='pointer-events:none;'\+\(s\.ringsIn\?\('animation:jjCellRise \.62s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.05\+\(v\.cells\|\|\[\]\)\.length\*0\.055\)\.toFixed\(3\)\+'s backwards;'\):''\);/.test(html)
+      && /'animation:jjCellRise \.62s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.05\+cells\.length\*0\.055\)/.test(html));
+    ok('band (sign-in): sweeps in with the first block (jjSweep, 1s, at 0.15s, as the gate blocks do)',
+      /v\.gateBandStyle='pointer-events:none;animation:jjSweep 1s cubic-bezier\(\.22,\.9,\.3,1\) 0\.150s backwards;';/.test(html)
+      && /const anim='animation:jjSweep 1s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.15\+\(ORD\[r\.t\]\+i\)\*0\.22\)/.test(html));
+    ok('band: the shared pyramid code (pyramidVM, ttPyramidVM) knows nothing of it',
+      ['  pyramidVM(allMods,opts){', '  ttPyramidVM(count,focus,pick){'].every(k => { const a = html.indexOf(k); return a > 0 && !/TWIN THIEVES|BandStyle/.test(html.slice(a, html.indexOf('\n  }\n', a))); }));
+  }
+
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

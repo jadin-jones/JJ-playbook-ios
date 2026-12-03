@@ -33,6 +33,7 @@ const { admin, db, auth, missingEnv } = require('../lib/firebase-admin');
 const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
 const { withCors } = require('../lib/http');
 const { allow, clientIp, HOUR } = require('../lib/rate-limit');
+const { sendMail } = require('../lib/mailer');
 
 const COLL = 'jj_playbook';
 const HDR = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -119,6 +120,14 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
       orgs: admin.firestore.FieldValue.arrayUnion(code),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
+
+    // Tell the team about a new join. A mail failure never fails the join.
+    // At most 5 seconds: a slow mail server never holds up the join.
+    await Promise.race([ sendMail({ to: 'charlie@jadin-jones.com, noreply@jadin-jones.com',
+        subject: 'New Playbook join: ' + email + ' → ' + claimed.orgName,
+        text: email + ' joined ' + claimed.orgName + ' (' + code + ') via email invite.\n' + new Date().toISOString() }),
+      new Promise((_,r)=>setTimeout(()=>r(new Error('notify-timeout')),5000)) ]).catch(e=>console.error('join-notify', e && e.message));
+
     return reply(200, { ok: true, code, orgName: claimed.orgName, invited: true });
   } catch (e) {
     console.error('inv-join', e && (e.code || e.name));

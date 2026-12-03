@@ -696,8 +696,12 @@ sc-if,sc-for{display:none!important}
 <div data-jj-gate-left>
 <img src="assets/6dab1893.png" alt="Jadin Jones" style="height:46px;width:auto;display:block;margin:0 auto 16px;filter:brightness(0) invert(1)">
 <h1 style="font-weight:900;font-size:30px;line-height:.98;margin:0;letter-spacing:-.5px;text-transform:uppercase;color:#FFFFFF">The <span style="color:#FADA01">Championship<br>Teams</span> Playbook</h1>
-<svg sc-camel-view-box="-62 4 364 256" style="width:100%;height:auto;display:block;margin:16px 0 2px;overflow:visible">
-<polygon points="150,10 10,250 -58,250" fill="#0A1F3A"></polygon>
+<svg sc-camel-view-box="-62 4 364 280" style="width:100%;height:auto;display:block;margin:16px 0 2px;overflow:visible">
+<polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>
+<g style="{{ gateBandStyle }}">
+<polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
+<text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>
+</g>
 <sc-for list="{{ gateCells }}" as="c" hint-placeholder-count="9">
 <g sc-camel-on-click="{{ c.onTap }}" style="{{ c.gStyle }}">
 <polygon points="{{ c.points }}" fill="{{ c.fill }}" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
@@ -972,8 +976,12 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ onOpenResults }}" style="background:none;border:none;padding:0;font-family:inherit;font-weight:800;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#FFFFFF;cursor:pointer;white-space:nowrap">View results →</button>
 </div>
 </div>
-<svg sc-camel-view-box="-62 4 364 256" style="width:100%;height:auto;display:block;margin:14px 0 2px;overflow:visible">
-<polygon points="150,10 10,250 -58,250" fill="#0A1F3A"></polygon>
+<svg sc-camel-view-box="-62 4 364 280" style="width:100%;height:auto;display:block;margin:14px 0 2px;overflow:visible">
+<polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>
+<g style="{{ pyrBandStyle }}">
+<polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
+<text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>
+</g>
 <sc-for list="{{ tierMarks }}" as="tm" hint-placeholder-count="0">
 <foreignObject x="{{ tm.x }}" y="{{ tm.y }}" width="{{ tm.w }}" height="{{ tm.h }}" style="overflow:visible;pointer-events:none">
 <div style="{{ tm.style }}">
@@ -17945,7 +17953,7 @@ class Component extends DCLogic {
       style:'font-size:12.5px;color:'+(r.result==='sent'?'#2F7F55':(r.result==='recorded-not-sent'?'#5C4B00':'#8F2D13'))}));
     const day=t=>{ try{ return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }catch(e){ return ''; } };
     const chip=(bg,fg)=>'display:inline-block;font-weight:800;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;background:'+bg+';color:'+fg;
-    const rows=(s.invRows||[]).slice().sort((a,b)=>(b.sentAt||0)-(a.sentAt||0));
+    const rows=(s.invRows||[]).slice().filter(inv=>inv.status!=='cancelled').sort((a,b)=>(b.sentAt||0)-(a.sentAt||0));
     v.invSummary=s.invLoading?'Loading invites…':(rows.length?rows.length+' invite'+(rows.length===1?'':'s'):'No invites yet');
     v.onInvReload=()=>this.pbLoadInvites(o.code).catch(()=>{});
     v.invRows=rows.map(inv=>{
@@ -18747,6 +18755,8 @@ class Component extends DCLogic {
       });
       const selMod=GATE.filter(g=>g.id===sel)[0];
       v.gateCells=cells; v.gateCellLabels=labels;
+      // The THE TWIN THIEVES band sweeps in with the first block (the bottom row leads the sweep).
+      v.gateBandStyle='pointer-events:none;animation:jjSweep 1s cubic-bezier(.22,.9,.3,1) 0.150s backwards;';
       // Under the pyramid: "Click" with a mouse or trackpad, "Tap" on touch screens.
       let fine=false;
       try{ fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){}
@@ -21047,6 +21057,9 @@ class Component extends DCLogic {
     const xAt=(y,side)=>{const t=(y-AY)/(BY-AY);return AX+(side*(BR-AX))*t;};
     const byTier=t=>byRow(allMods.filter(m=>(m.tier||0)===t));
     Object.assign(v,this.pyramidVM(allMods));
+    /* The THE TWIN THIEVES band under the pyramid rises with the blocks
+       (jjCellRise, only while ringsIn), placed last: after the base row. */
+    v.pyrBandStyle='pointer-events:none;'+(s.ringsIn?('animation:jjCellRise .62s cubic-bezier(.22,.9,.3,1) '+(0.05+(v.cells||[]).length*0.055).toFixed(3)+'s backwards;'):'');
     // Sections with no tier are part of the playbook but not part of the
     // pyramid — the introduction reading sits here.
     // The wedge to the left of the pyramid was dead space — label the three
