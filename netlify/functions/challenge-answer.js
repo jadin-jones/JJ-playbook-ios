@@ -8,9 +8,11 @@
  * contact, so a failure here never loses an answer.
  *
  * The email is the verified token's, never the body's; the caller must be a
- * verified Playbook member or admin (lib/member-auth). The question text is
- * read here from program:challenges, never taken from the body: an unknown id
- * answers 404. 30 calls an hour per account.
+ * verified Playbook member or admin (lib/member-auth). Challenges are posted
+ * per organization (challenges:CODE); the question is looked up here, only in
+ * the caller's own organizations (members/{email}.orgs), never taken from the
+ * body: an id not posted to one of them answers 404. 30 calls an hour per
+ * account.
  *
  * HubSpot: read-modify-write of the contact property pb_challenge_responses,
  * a JSON array of { id, question, answer, answeredAt }, one entry per
@@ -56,8 +58,8 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     if (!answer) return reply(400, { error: 'Write an answer first', code: 'empty' });
     if (answer.length > MAX_ANSWER) return reply(413, { error: 'Answers can be up to ' + MAX_ANSWER + ' characters', code: 'too-long' });
 
-    const doc = parseVal(await db().collection(COLL).doc('program:challenges').get());
-    const ch = doc && Array.isArray(doc.items) ? doc.items.find(x => x && x.id === id) : null;
+    const docs = await Promise.all(c.orgs.map(code => db().collection(COLL).doc('challenges:' + code).get().then(parseVal, () => null)));
+    const ch = docs.reduce((hit, d) => hit || (d && Array.isArray(d.items) ? d.items.find(x => x && x.id === id) : null), null);
     if (!ch) return reply(404, { error: 'This challenge is no longer posted', code: 'no-challenge' });
     const title = String(ch.title || '').trim(), prompt = String(ch.prompt || '').trim();
     const question = title && prompt ? title + ': ' + prompt : (title || prompt);

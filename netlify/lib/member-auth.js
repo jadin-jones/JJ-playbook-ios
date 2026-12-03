@@ -1,6 +1,7 @@
 /* The verified Playbook caller for the Completed Items functions.
  *
- *   verifiedMember(event) -> { email, uid } | { refuse: <reply> }
+ *   verifiedMember(event) -> { email, uid, orgs } | { refuse: <reply> }
+ *   orgs: the codes in members/{email}.orgs (an admin's may be empty).
  *
  * The email is the verified Firebase token's, never the body's. The caller
  * must have a verified email, a Microsoft sign-in a confirmed mailbox (as
@@ -28,12 +29,11 @@ async function verifiedMember(event) {
   if (ms && !(await isConfirmed(tok.uid, email)))
     return { refuse: reply(403, { error: 'Confirm your email address first', code: 'ms-verify' }) };
   const admin = ADMINS.indexOf(email) >= 0 && !ms;
-  if (!admin) {
-    const mem = await db().collection('members').doc(email).get();
-    const orgs = mem.exists ? mem.get('orgs') : null;
-    if (!Array.isArray(orgs) || !orgs.length) return { refuse: reply(403, { error: 'Join a program first', code: 'not-member' }) };
-  }
-  return { email, uid: tok.uid };
+  const mem = await db().collection('members').doc(email).get();
+  const raw = mem.exists ? mem.get('orgs') : null;
+  const orgs = Array.isArray(raw) ? raw.filter(c => typeof c === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(c)) : [];
+  if (!admin && !orgs.length) return { refuse: reply(403, { error: 'Join a program first', code: 'not-member' }) };
+  return { email, uid: tok.uid, orgs };
 }
 
 module.exports = { verifiedMember, reply };

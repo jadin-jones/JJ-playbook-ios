@@ -35,9 +35,10 @@ service cloud.firestore {
     match /jj_playbook/{docId} {
       function parts() { return docId.split(':'); }
       function kind() { return parts()[0]; }
-      // org:CODE (including its leads list), events:CODE, updates:CODE:
+      // org:CODE (including its leads list), events:CODE, updates:CODE,
+      // challenges:CODE (Completed Items challenges posted to that org):
       // program members read, only admins write.
-      function perOrgKind() { return kind() in ['org','events','updates']; }
+      function perOrgKind() { return kind() in ['org','events','updates','challenges']; }
       function overrideDoc() { return kind() == 'program' && parts()[1] == 'override'; }
       // Content every member reads. knowledge:misses (the questions members
       // asked the AI coach) and demo: (test sends, which carry a push token)

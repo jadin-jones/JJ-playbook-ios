@@ -63,7 +63,15 @@ const ok = (name, cond, detail) => { n++; if (cond) console.log('PASS', name); e
      + "      // Nor do the Playbook's invites (inv:, /api/invite): admins only.\n"
      + "      function isPreviewOrSample() {\n"
      + "        return docId.matches('.*:(__preview__|sample-[^:]*)')\n"
-     + "          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib', 'inv'])\n"]];
+     + "          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib', 'inv'])\n"],
+    // Prepared Dec 2026: Completed Items challenges, posted per organization (challenges:CODE).
+    ["      // org:CODE (including its leads list), events:CODE, updates:CODE:\n"
+     + "      // program members read, only admins write.\n"
+     + "      function perOrgKind() { return kind() in ['org','events','updates']; }\n",
+     "      // org:CODE (including its leads list), events:CODE, updates:CODE,\n"
+     + "      // challenges:CODE (Completed Items challenges posted to that org):\n"
+     + "      // program members read, only admins write.\n"
+     + "      function perOrgKind() { return kind() in ['org','events','updates','challenges']; }\n"]];
   const want = PUBLISHED.reduce((b, [a, z]) => (b.split(a).length === 2 ? b.replace(a, z) : ''), base);
   ok('rules: main\'s rules (c3c8dd6) are readable', !!base);
   ok('rules: main\'s rules are unchanged apart from the listed changes, in order, at the top',
@@ -1211,10 +1219,18 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     st.docs['members/tia@s.org'] = { email: 'tia@s.org', orgs: ['ACME26'] };
     st.docs['members/msm@s.org'] = { email: 'msm@s.org', orgs: ['ACME26'] };
     st.docs['members/nob@s.org'] = { email: 'nob@s.org', orgs: [] };
-    st.docs['jj_playbook/program:challenges'] = V({ items: [
+    st.docs['members/kim@s.org'] = { email: 'kim@s.org', orgs: ['ACME26'] };          // no HubSpot contact
+    st.docs['members/oli@s.org'] = { email: 'oli@s.org', orgs: ['OTHER26'] };
+    // Challenges are posted per organization (challenges:CODE).
+    st.docs['jj_playbook/challenges:ACME26'] = V({ items: [
       { id: 'ch1', title: 'First 30 days', prompt: 'What will you change first?', createdAt: 1 },
       { id: 'ch2', title: 'Your team', prompt: 'Who needs you most?', createdAt: 2 }] });
-    const users = { T: U('tia@s.org'), ADM: U('charlie@jadin-jones.com'), N: U('nob@s.org'), O: U('out@s.org'),
+    st.docs['jj_playbook/challenges:OTHER26'] = V({ items: [
+      { id: 'ch9', title: 'Other org only', prompt: 'Not for ACME26', createdAt: 3 }] });
+    // A leftover global list must never be used.
+    st.docs['jj_playbook/program:challenges'] = V({ items: [{ id: 'chG', title: 'Global', prompt: 'Old global', createdAt: 0 }] });
+    hs.contacts['oli@s.org'] = { pb_challenge_responses: '' };
+    const users = { T: U('tia@s.org'), K: U('kim@s.org'), OL: U('oli@s.org'), ADM: U('charlie@jadin-jones.com'), N: U('nob@s.org'), O: U('out@s.org'),
       MS: U('msm@s.org', 'microsoft.com'), UV: Object.assign(U('tia@s.org'), { email_verified: false }) };
     const ci = (tok, body) => call(loadFn('completed-items.js', st, users), tok, body || {}).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
     const ca = (tok, body) => call(loadFn('challenge-answer.js', st, users), tok, body).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
@@ -1304,7 +1320,16 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     const patches = () => hs.calls.filter(c => c.method === 'PATCH');
     hs.calls.length = 0;
     j = await ca('T', { id: 'nope', answer: 'x' });
-    ok('challenge-answer: an id not in program:challenges is 404 and HubSpot is not touched', j.code === 404 && j.body.code === 'no-challenge' && hs.calls.length === 0);
+    ok('challenge-answer: an id posted to none of the caller\'s organizations is 404 and HubSpot is not touched', j.code === 404 && j.body.code === 'no-challenge' && hs.calls.length === 0);
+    const jo = await ca('T', { id: 'ch9', answer: 'x' }), jg = await ca('T', { id: 'chG', answer: 'x' });
+    ok('challenge-answer: another organization\'s challenge, or one only in the old global list, is 404 for this member',
+      jo.code === 404 && jg.code === 404 && hs.calls.length === 0);
+    const jx = await ca('OL', { id: 'ch9', answer: 'Mine' });
+    ok('challenge-answer: a member of that other organization can answer it (question from challenges:OTHER26)',
+      jx.code === 200 && jx.body.hubspot === 'saved' && JSON.parse(hs.contacts['oli@s.org'].pb_challenge_responses)[0].question === 'Other org only: Not for ACME26');
+    const ja = await ca('ADM', { id: 'ch1', answer: 'x' });
+    ok('challenge-answer: an admin in no organization finds no challenge to answer (404)', ja.code === 404);
+    hs.calls.length = 0;
     j = await ca('T', { id: 'ch1', answer: '   ' });
     ok('challenge-answer: an empty answer is refused', j.code === 400 && j.body.code === 'empty');
     j = await ca('T', { id: 'ch1', answer: 'x'.repeat(5001) });
@@ -1333,7 +1358,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       j.code === 409 && patches().length === 0 && hs.contacts['tia@s.org'].pb_challenge_responses === 'notes typed by hand');
     hs.contacts['tia@s.org'].pb_challenge_responses = '[]';
     hs.calls.length = 0;
-    j = await ca('ADM', { id: 'ch1', answer: 'Admin test' });
+    j = await ca('K', { id: 'ch1', answer: 'No contact yet' });
     ok('challenge-answer: no HubSpot contact is ok (nothing to write to)', j.code === 200 && j.body.hubspot === 'no-contact' && patches().length === 0);
     hs.status = 500; j = await ca('T', { id: 'ch1', answer: 'Down' }); hs.status = null;
     ok('challenge-answer: a HubSpot failure is a 502 that says the Playbook copy is kept', j.code === 502 && /Saved in the Playbook/.test(j.body.error));
@@ -1369,9 +1394,17 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     ok('completed-items: the app sends no email to /api/completed-items, and skips it in preview',
       /authFetch\('\/api\/completed-items',\{method:'POST',\s*headers:\{'Content-Type':'application\/json'\},body:'\{\}'\}/.test(html)
       && /if\(this\.state\.previewMode\)\{ this\.setState\(\{ciState:'preview'/.test(html));
-    ok('completed-items: challenges live in program:challenges, which the rules let members read and only admins write',
-      /sset\('program:challenges'/.test(html)
-      && /\(kind\(\) == 'program' && parts\(\)\[1\] != 'override'\)/.test(fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8')));
+    ok('completed-items: challenges live per organization in challenges:CODE, a per-org kind in the rules (its members read, admins write)',
+      /sset\('challenges:'\+code,/.test(html) && !/program:challenges/.test(html)
+      && /function perOrgKind\(\) \{ return kind\(\) in \['org','events','updates','challenges'\]; \}/.test(fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8')));
+    const lc = html.slice(html.indexOf('  async loadChallenges(){'), html.indexOf('  // Studio: one organization\'s challenges'));
+    ok('completed-items: a member sees the challenges of the organizations in their members/{email}.orgs only',
+      /db\.collection\('members'\)\.doc\(em\)\.get\(\)/.test(lc) && /codes=Array\.isArray\(o\)\?o:\[\]/.test(lc)
+      && /sget\('challenges:'\+c\)/.test(lc) && /if\(s\.previewMode\) codes=s\.code\?\[s\.code\]:\[\];/.test(lc));
+    ok('completed-items: Studio picks one organization (Playbook orgs only) and posts to it',
+      /chOrgs\(\)\{ return \(this\.state\.orgList\|\|\[\]\)\.filter\(o=>o&&o\.code&&o\.product!=='tt'\); \}/.test(html)
+      && /<sc-raw-select value="\{\{ admin\.chal\.orgVal \}\}" sc-camel-on-change="\{\{ admin\.chal\.onOrg \}\}"/.test(html)
+      && /this\.saveOrgChallenges\(code,next\)/.test(html));
 
     ok('completed-items: only a phone bar of six or more tabs is tightened; five or fewer (Twin Thieves included) keep 1fr, 2px gaps and 9px labels',
       /const crowded=!W&&navDef\.length>5;/.test(html)
