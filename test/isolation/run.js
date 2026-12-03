@@ -1092,6 +1092,46 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       (html.match(/authFetch\('\/api\/invite'/g) || []).length === 1 && /slistDocs\('inv:'\+code\+':'\)/.test(html));
   }
 
+  // ---- New-join emails (/api/join, /api/inv-join) and hidden cancelled invites. ----
+  {
+    const st = makeStore();
+    st.docs['jj_playbook/org:OPEN26'] = V({ name: 'Open Co', allowlist: [] });
+    const users = { A: U('ann@o.com'), B: U('bea@o.com'), ADM: U('charlie@jadin-jones.com') };
+    const TEAM = 'charlie@jadin-jones.com, noreply@jadin-jones.com';
+    const notes = () => SENT.filter(m => m.to === TEAM);
+    process.env.SMTP_USER = 'noreply@jadin-jones.com'; process.env.SMTP_PASS = 'x'; SENT.length = 0;
+    let r = await call(loadFn('join.js', st, users), 'A', { code: 'OPEN26' });
+    ok('notify: a first join by code emails the team once',
+      r.statusCode === 200 && notes().length === 1 && notes()[0].subject === 'New Playbook join: ann@o.com → Open Co'
+      && /^ann@o\.com joined Open Co \(OPEN26\) with a join code\.\n\d{4}-\d\d-\d\dT/.test(notes()[0].text), JSON.stringify(notes()));
+    r = await call(loadFn('join.js', st, users), 'A', { code: 'OPEN26' });
+    ok('notify: joining again (a relaunch) sends nothing', r.statusCode === 200 && notes().length === 1, String(notes().length));
+    r = await call(loadFn('join.js', st, users), 'ADM', { code: 'OPEN26' });
+    ok('notify: an admin is never reported', r.statusCode === 200 && notes().length === 1, String(notes().length));
+    // An invite: inv-join reports it; the app's /api/join right after does not report it again.
+    const crypto = require('crypto'), secret = 'S'.repeat(43), key = 'jj_playbook/inv:OPEN26:' + crypto.createHash('sha256').update('bea@o.com').digest('hex').slice(0, 32);
+    st.docs[key] = Object.assign(V({ email: 'bea@o.com', code: 'OPEN26', status: 'invited', expiresAt: Date.now() + 1e6 }), { tokenHash: crypto.createHash('sha256').update(secret).digest('hex') });
+    r = await call(loadFn('inv-join.js', st, users), 'B', { invite: secret });
+    ok('notify: an invite accepted emails the team once, saying so',
+      r.statusCode === 200 && notes().length === 2 && notes()[1].subject === 'New Playbook join: bea@o.com → Open Co'
+      && /^bea@o\.com joined Open Co \(OPEN26\) via email invite\.\n/.test(notes()[1].text), JSON.stringify(notes()));
+    r = await call(loadFn('join.js', st, users), 'B', { code: 'OPEN26' });
+    ok('notify: the app\'s usual /api/join after an invite does not report it twice', r.statusCode === 200 && notes().length === 2, String(notes().length));
+    // Mail failing never fails a join.
+    delete process.env.SMTP_PASS;
+    st.docs['jj_playbook/org:OPEN27'] = V({ name: 'Open 27', allowlist: [] });
+    r = await call(loadFn('join.js', st, users), 'A', { code: 'OPEN27' });
+    ok('notify: with mail failing, the join still succeeds', r.statusCode === 200 && st.docs['members/ann@o.com'].orgs.indexOf('OPEN27') >= 0, r.body);
+    delete process.env.SMTP_USER;
+    const tt = fs.readFileSync(path.join(ROOT, 'netlify/functions/tt-join.js'), 'utf8');
+    ok('notify: tt-join sends no join email', !/sendMail|mailer/.test(tt));
+
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const vm = html.slice(html.indexOf('  pbInviteVM(o){'), html.indexOf('  pbInviteVM(o){') + 4000);
+    ok('invites (Studio): cancelled Playbook invites are left out of the list and its count',
+      /const rows=\(s\.invRows\|\|\[\]\)\.slice\(\)\.filter\(inv=>inv\.status!=='cancelled'\)\.sort\(/.test(vm) && /v\.invSummary=.*rows\.length/.test(vm));
+  }
+
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

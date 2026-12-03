@@ -27,6 +27,7 @@ const { admin, db, auth, missingEnv } = require('../lib/firebase-admin');
 const { withCors } = require('../lib/http');
 const { ADMINS } = require('../lib/admins');
 const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
+const { sendMail } = require('../lib/mailer');
 
 const COLL = 'jj_playbook';
 
@@ -116,11 +117,26 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
         code: 'not-listed' });
     }
 
+    /* Already in this program (a relaunch, or just after /api/inv-join)? Then
+       no "new join" email: that one is sent once, for the first join. */
+    const memSnap = await db().collection('members').doc(email).get();
+    const prevOrgs = memSnap.exists ? memSnap.get('orgs') : null;
+    const had = Array.isArray(prevOrgs) && prevOrgs.indexOf(code) >= 0;
+
     await db().collection('members').doc(email).set({
       email,
       orgs: admin.firestore.FieldValue.arrayUnion(code),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
+
+    // Tell the team about a new join. A mail failure never fails the join.
+    if (!had) {
+      try {
+        await sendMail({ to: 'charlie@jadin-jones.com, noreply@jadin-jones.com',
+          subject: 'New Playbook join: ' + email + ' → ' + orgName,
+          text: email + ' joined ' + orgName + ' (' + code + ') with a join code.\n' + new Date().toISOString() });
+      } catch (e) { console.error('join notify', e && e.message); }
+    }
 
     return reply(200, { ok: true, code, orgName });
   } catch (e) {
