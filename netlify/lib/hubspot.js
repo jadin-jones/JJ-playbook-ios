@@ -30,7 +30,15 @@ async function call(method, url, body) {
       signal: ctl.signal
     });
     if (r.status === 404) return null;
-    if (!r.ok) throw new Error('hubspot ' + method + ' ' + r.status);
+    if (!r.ok) {
+      /* HubSpot's error category (e.g. VALIDATION_ERROR for a property the
+         portal does not have) goes to the log; its message does not, since it
+         can repeat the values sent (a member's answer). */
+      let cat = '';
+      try { const j = await r.json(); cat = String((j && j.category) || '').replace(/[^A-Z_]/g, '').slice(0, 40); } catch (e) {}
+      if (cat) console.error('hubspot', method, r.status, cat);
+      throw new Error('hubspot ' + method + ' ' + r.status);
+    }
     return await r.json();
   } catch (e) {
     if (e && e.name === 'AbortError') throw new Error('hubspot ' + method + ' timeout');

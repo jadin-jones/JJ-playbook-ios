@@ -1190,6 +1190,15 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
        sends it). noCombine: refuse idProperty with propertiesWithHistory (400),
        to exercise the id-first fallback. */
     const hs = { contacts: {}, history: {}, calls: [], status: null, noCombine: false };
+    /* The contact properties the live portal has, checked against HubSpot on
+       3 Dec 2026. A PATCH to any other name is refused as HubSpot refuses it
+       (400 VALIDATION_ERROR); a GET for one just leaves it out. The fake once
+       took any name, which let the write-back target pb_challenge_responses,
+       a property the portal never had: every answer's copy failed silently. */
+    const PORTAL_PROPS = ['ctc_responsibilities', 'ctc_time_in_role', 'ctc_direct_reports', 'ctc_strengths', 'ctc_improve',
+      'ctc_12mo_result', 'ctc_obstacle', 'ctc_personal_win', 'ctc_professional_win', 'ctc_attendance', 'buffalo_challenge_example',
+      'playbook_assessment_total', 'playbook_assessment_type', 'playbook_assessment_focus', 'playbook_assessment_scores',
+      'playbook_challenge_responses'];
     const realFetch = global.fetch;
     global.fetch = async (url, o) => {
       o = o || {};
@@ -1205,7 +1214,11 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       if (byEmail && hist && hs.noCombine) return res(400, { message: 'idProperty not supported with propertiesWithHistory' });
       const c = hs.contacts[email];
       if (!c) return res(404, { message: 'not found' });
-      if ((o.method || 'GET') === 'PATCH') { Object.assign(c, JSON.parse(o.body).properties); return res(200, { id: '1', properties: c }); }
+      if ((o.method || 'GET') === 'PATCH') {
+        const sent = JSON.parse(o.body).properties || {};
+        if (Object.keys(sent).some(k => PORTAL_PROPS.indexOf(k) < 0))
+          return res(400, { status: 'error', category: 'VALIDATION_ERROR', message: 'Property values were not valid' });
+        Object.assign(c, sent); return res(200, { id: '1', properties: c }); }
       const want = (u.searchParams.get('properties') || '').split(',');
       const props = {}; want.forEach(k => { if (k in c) props[k] = c[k]; });
       const out = { id: 'id-' + email, properties: props };
@@ -1229,7 +1242,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       { id: 'ch9', title: 'Other org only', prompt: 'Not for ACME26', createdAt: 3 }] });
     // A leftover global list must never be used.
     st.docs['jj_playbook/program:challenges'] = V({ items: [{ id: 'chG', title: 'Global', prompt: 'Old global', createdAt: 0 }] });
-    hs.contacts['oli@s.org'] = { pb_challenge_responses: '' };
+    hs.contacts['oli@s.org'] = { playbook_challenge_responses: '' };
     const users = { T: U('tia@s.org'), K: U('kim@s.org'), OL: U('oli@s.org'), ADM: U('charlie@jadin-jones.com'), N: U('nob@s.org'), O: U('out@s.org'),
       MS: U('msm@s.org', 'microsoft.com'), UV: Object.assign(U('tia@s.org'), { email_verified: false }) };
     const ci = (tok, body) => call(loadFn('completed-items.js', st, users), tok, body || {}).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
@@ -1242,7 +1255,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       buffalo_challenge_example: '  ',
       playbook_assessment_total: '78', playbook_assessment_focus: 'Accountability', playbook_assessment_type: 'Builder',
       playbook_assessment_scores: '{"Energy":8,"Ownership":7}',
-      pb_challenge_responses: ''
+      playbook_challenge_responses: ''
     };
 
     const H = (v, iso) => [{ value: v, timestamp: iso, sourceType: 'FORM' }];
@@ -1326,7 +1339,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       jo.code === 404 && jg.code === 404 && hs.calls.length === 0);
     const jx = await ca('OL', { id: 'ch9', answer: 'Mine' });
     ok('challenge-answer: a member of that other organization can answer it (question from challenges:OTHER26)',
-      jx.code === 200 && jx.body.hubspot === 'saved' && JSON.parse(hs.contacts['oli@s.org'].pb_challenge_responses)[0].question === 'Other org only: Not for ACME26');
+      jx.code === 200 && jx.body.hubspot === 'saved' && JSON.parse(hs.contacts['oli@s.org'].playbook_challenge_responses)[0].question === 'Other org only: Not for ACME26');
     const ja = await ca('ADM', { id: 'ch1', answer: 'x' });
     ok('challenge-answer: an admin in no organization finds no challenge to answer (404)', ja.code === 404);
     hs.calls.length = 0;
@@ -1338,30 +1351,57 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     ok('challenge-answer: someone in no program is refused', j.code === 403 && j.body.code === 'not-member');
 
     j = await ca('T', { id: 'ch1', answer: ' Fix the rota ', question: 'Injected?', email: 'ceo@s.org' });
-    let p = patches(), saved = JSON.parse(hs.contacts['tia@s.org'].pb_challenge_responses || '[]');
-    ok('challenge-answer: PATCHes the token\'s contact by email with pb_challenge_responses',
+    let p = patches(), saved = JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses || '[]');
+    ok('challenge-answer: PATCHes the token\'s contact by email with playbook_challenge_responses',
       j.code === 200 && j.body.hubspot === 'saved' && p.length === 1 && p[0].email === 'tia@s.org'
       && p[0].url === 'https://api.hubapi.com/crm/v3/objects/contacts/tia%40s.org?idProperty=email'
-      && Object.keys(p[0].body.properties).join() === 'pb_challenge_responses' && !hs.contacts['ceo@s.org']);
+      && Object.keys(p[0].body.properties).join() === 'playbook_challenge_responses' && !hs.contacts['ceo@s.org']);
     ok('challenge-answer: the entry is {id, question, answer, answeredAt}, the question from Firestore, never the body',
       saved.length === 1 && saved[0].id === 'ch1' && saved[0].question === 'First 30 days: What will you change first?'
       && saved[0].answer === 'Fix the rota' && !isNaN(Date.parse(saved[0].answeredAt)) && Object.keys(saved[0]).join() === 'id,question,answer,answeredAt');
     await ca('T', { id: 'ch2', answer: 'Sam' });
     await ca('T', { id: 'ch1', answer: 'Fix the rota, then hiring' });
-    saved = JSON.parse(hs.contacts['tia@s.org'].pb_challenge_responses);
+    saved = JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses);
     ok('challenge-answer: read-modify-write — a new challenge is added, a re-answer replaces its own entry',
       saved.length === 2 && saved[0].id === 'ch1' && saved[0].answer === 'Fix the rota, then hiring' && saved[1].id === 'ch2' && saved[1].answer === 'Sam');
-    hs.contacts['tia@s.org'].pb_challenge_responses = 'notes typed by hand';
+    hs.contacts['tia@s.org'].playbook_challenge_responses = 'notes typed by hand';
     hs.calls.length = 0;
     j = await ca('T', { id: 'ch1', answer: 'Again' });
     ok('challenge-answer: a property that is not a JSON array is never overwritten (409)',
-      j.code === 409 && patches().length === 0 && hs.contacts['tia@s.org'].pb_challenge_responses === 'notes typed by hand');
-    hs.contacts['tia@s.org'].pb_challenge_responses = '[]';
+      j.code === 409 && patches().length === 0 && hs.contacts['tia@s.org'].playbook_challenge_responses === 'notes typed by hand');
+    hs.contacts['tia@s.org'].playbook_challenge_responses = '[]';
     hs.calls.length = 0;
     j = await ca('K', { id: 'ch1', answer: 'No contact yet' });
     ok('challenge-answer: no HubSpot contact is ok (nothing to write to)', j.code === 200 && j.body.hubspot === 'no-contact' && patches().length === 0);
     hs.status = 500; j = await ca('T', { id: 'ch1', answer: 'Down' }); hs.status = null;
     ok('challenge-answer: a HubSpot failure is a 502 that says the Playbook copy is kept', j.code === 502 && /Saved in the Playbook/.test(j.body.error));
+
+    // The property names themselves: the write-back and every read use names the portal has.
+    const caSrc = fs.readFileSync(path.join(ROOT, 'netlify/functions/challenge-answer.js'), 'utf8');
+    const ciSrc = fs.readFileSync(path.join(ROOT, 'netlify/functions/completed-items.js'), 'utf8');
+    const caProp = (/const PROP = '([a-z0-9_]+)';/.exec(caSrc) || [])[1];
+    const ciProps = (ciSrc.match(/\['([a-z0-9_]+)', /g) || []).map(x => x.slice(2, -3));
+    ok('challenge-answer: writes playbook_challenge_responses, a property the HubSpot portal has (pb_challenge_responses never existed)',
+      caProp === 'playbook_challenge_responses' && PORTAL_PROPS.indexOf(caProp) >= 0 && !/pb_challenge_responses/.test(caSrc));
+    ok('completed-items: every property it reads is one the HubSpot portal has',
+      ciProps.length === 15 && ciProps.every(k => PORTAL_PROPS.indexOf(k) >= 0));
+    // What happened on Dev: a write to a property HubSpot does not have is refused, the
+    // function answers 502 and logs HubSpot's category, and the contact is unchanged.
+    {
+      const fn = loadFn('challenge-answer.js', st, users);
+      const realErr = console.error, logged = [];
+      console.error = (...a) => logged.push(a.join(' '));
+      const saveProp = PORTAL_PROPS.splice(PORTAL_PROPS.indexOf('playbook_challenge_responses'), 1);
+      hs.contacts['tia@s.org'].playbook_challenge_responses = '[]';
+      let jr; try { const r = await call(fn, 'T', { id: 'ch1', answer: 'Lost?' }); jr = { code: r.statusCode, body: JSON.parse(r.body) }; }
+      finally { PORTAL_PROPS.push(saveProp[0]); console.error = realErr; }
+      ok('challenge-answer: a property HubSpot refuses is a 502 (never "saved"), its category is logged without the answer, and the contact is unchanged',
+        jr.code === 502 && jr.body.hubspot !== 'saved' && hs.contacts['tia@s.org'].playbook_challenge_responses === '[]'
+        && logged.some(l => /hubspot PATCH 400 VALIDATION_ERROR/.test(l)) && !logged.some(l => /Lost\?/.test(l)));
+      const jr2 = await call(fn, 'T', { id: 'ch1', answer: 'Found' }).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+      ok('challenge-answer: with the portal\'s property the answer lands in playbook_challenge_responses',
+        jr2.code === 200 && jr2.body.hubspot === 'saved' && JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses)[0].answer === 'Found');
+    }
 
     // The app.
     const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
