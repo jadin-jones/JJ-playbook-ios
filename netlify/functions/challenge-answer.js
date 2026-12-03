@@ -14,7 +14,7 @@
  * body: an id not posted to one of them answers 404. 30 calls an hour per
  * account.
  *
- * HubSpot: read-modify-write of the contact property pb_challenge_responses,
+ * HubSpot: read-modify-write of the contact property playbook_challenge_responses,
  * a JSON array of { id, question, answer, answeredAt }, one entry per
  * challenge (a new answer replaces that challenge's entry). If the property
  * holds something that is not a JSON array it is left alone (409), never
@@ -29,7 +29,7 @@ const { getContact, patchContact, missingHubspotEnv } = require('../lib/hubspot'
 const { verifiedMember, reply } = require('../lib/member-auth');
 
 const COLL = 'jj_playbook';
-const PROP = 'pb_challenge_responses';
+const PROP = 'playbook_challenge_responses';
 const MAX_ANSWER = 5000;
 const MAX_PROP = 65000; // HubSpot's text property limit is 65,536 characters.
 
