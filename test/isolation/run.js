@@ -1149,6 +1149,29 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       /const rows=\(s\.invRows\|\|\[\]\)\.slice\(\)\.filter\(inv=>inv\.status!=='cancelled'\)\.sort\(/.test(vm) && /v\.invSummary=.*rows\.length/.test(vm));
   }
 
+  // ---- THE TWIN THIEVES band: the Playbook home and sign-in pyramids only. ----
+  {
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const BAND = '<polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>\n'
+      + '<text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>\n</g>';
+    const svgOf = list => { const i = html.indexOf('<sc-for list="{{ ' + list + ' }}"'); const a = html.lastIndexOf('<svg ', i); return html.slice(a, html.indexOf('</svg>', i)); };
+    const home = svgOf('cells'), gate = svgOf('gateCells');
+    ok('band: the home and sign-in pyramids have it, the same geometry, outline and text, with the viewBox 280 high and the shadow ending at x=-68',
+      [[home, 'pyrBandStyle'], [gate, 'gateBandStyle']].every(([s, st]) => s.indexOf('<svg sc-camel-view-box="-62 4 364 280"') === 0
+        && s.indexOf('<polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>\n<g style="{{ ' + st + ' }}">\n' + BAND) > 0));
+    ok('band: it appears exactly twice in the app (never on a Twin Thieves pyramid, which keeps its 256-high viewBox)',
+      html.split('>THE TWIN THIEVES</text>').length - 1 === 2
+      && /<svg sc-camel-view-box="-62 4 364 256"[^>]*>\n<polygon points="150,10 10,250 -58,250" fill="#0A1F3A"><\/polygon>\n\{\{ ttPyrTiers \}\}/.test(html));
+    ok('band (home): rises with the blocks (jjCellRise), after the last one, only while ringsIn',
+      /v\.pyrBandStyle='pointer-events:none;'\+\(s\.ringsIn\?\('animation:jjCellRise \.62s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.05\+\(v\.cells\|\|\[\]\)\.length\*0\.055\)\.toFixed\(3\)\+'s backwards;'\):''\);/.test(html)
+      && /'animation:jjCellRise \.62s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.05\+cells\.length\*0\.055\)/.test(html));
+    ok('band (sign-in): sweeps in with the first block (jjSweep, 1s, at 0.15s, as the gate blocks do)',
+      /v\.gateBandStyle='pointer-events:none;animation:jjSweep 1s cubic-bezier\(\.22,\.9,\.3,1\) 0\.150s backwards;';/.test(html)
+      && /const anim='animation:jjSweep 1s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.15\+\(ORD\[r\.t\]\+i\)\*0\.22\)/.test(html));
+    ok('band: the shared pyramid code (pyramidVM, ttPyramidVM) knows nothing of it',
+      ['  pyramidVM(allMods,opts){', '  ttPyramidVM(count,focus,pick){'].every(k => { const a = html.indexOf(k); return a > 0 && !/TWIN THIEVES|BandStyle/.test(html.slice(a, html.indexOf('\n  }\n', a))); }));
+  }
+
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
