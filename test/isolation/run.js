@@ -53,7 +53,17 @@ const ok = (name, cond, detail) => { n++; if (cond) console.log('PASS', name); e
      + "          && request.resource.data.value.size() <= 800;\n"
      + "      }\n"],
     ["        || (teamKind() && inOrg(parts()[1]));\n      allow update: if isAdmin()\n",
-     "        || (teamKind() && inOrg(parts()[1]))\n        || (missKind() && isAnyMember() && missOk());\n      allow update: if isAdmin()\n"]];
+     "        || (teamKind() && inOrg(parts()[1]))\n        || (missKind() && isAnyMember() && missOk());\n      allow update: if isAdmin()\n"],
+    // Prepared Dec 2026: Playbook invites (inv:) never count as preview or sample records.
+    ["      // names ttm: records after the email, so sample-x@... would match.\n"
+     + "      function isPreviewOrSample() {\n"
+     + "        return docId.matches('.*:(__preview__|sample-[^:]*)')\n"
+     + "          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib'])\n",
+     "      // names ttm: records after the email, so sample-x@... would match.\n"
+     + "      // Nor do the Playbook's invites (inv:, /api/invite): admins only.\n"
+     + "      function isPreviewOrSample() {\n"
+     + "        return docId.matches('.*:(__preview__|sample-[^:]*)')\n"
+     + "          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib', 'inv'])\n"]];
   const want = PUBLISHED.reduce((b, [a, z]) => (b.split(a).length === 2 ? b.replace(a, z) : ''), base);
   ok('rules: main\'s rules (c3c8dd6) are readable', !!base);
   ok('rules: main\'s rules are unchanged apart from the listed changes, in order, at the top',
@@ -924,6 +934,162 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     ok('links (app): a Storage file plays from /api/tt-video; the preview, a failed or broken signed link and any other link use the library\'s own link; nothing saved',
       !!lk && /authFetch\('\/api\/tt-video'/.test(lk) && /if\(!own\|\|this\.state\.ttDemo\|\|this\._ttSignedBroken\) return \{src:l\.videoUrl\};/.test(lk)
       && /return \{src:k\.url\|\|l\.videoUrl\}/.test(lk) && !/sset\(|localStorage/.test(lk) && (html.match(/\/api\/tt-video'/g) || []).length === 1);
+  }
+
+  // ---- Playbook invites: /api/invite and /api/inv-join. ----
+  {
+    const st = makeStore();
+    st.docs['jj_playbook/org:OPEN26'] = V({ name: 'Open Co', allowlist: [] });
+    st.docs['jj_playbook/org:LIST26'] = V({ name: 'List & Co', allowlist: ['old@l.com'], stores: ['A'] });
+    st.docs['jj_playbook/org:TT36'] = V({ name: 'Twin Thieves', product: 'tt', ttVersion: 36, joinCode: 'TWIN36' });
+    st.docs['jj_playbook/rev:LIST26:gone-l-com'] = V({ email: 'gone@l.com' });
+    st.docs['members/mem@l.com'] = { email: 'mem@l.com', orgs: ['LIST26'] };
+    const users = { ADM: U('charlie@jadin-jones.com'), MSA: U('charlie@jadin-jones.com', 'microsoft.com'), P: U('pat@o.com'),
+      Q: U('quin@l.com'), R: U('ria@l.com'), W: U('wrong@o.com'), MS: U('pat@o.com', 'microsoft.com'), G: U('gone@l.com'), T: U('tia@s.org') };
+    process.env.URL = 'https://dev.playbook.jadin-jones.com';
+    const inv = (tok, body) => call(loadFn('invite.js', st, users), tok, body).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+    const acc = (tok, invite) => call(loadFn('inv-join.js', st, users), tok, { invite }).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+    const val = k => st.docs['jj_playbook/' + k] ? JSON.parse(st.docs['jj_playbook/' + k].value) : null;
+    const iid = (c, e) => require(path.join(ROOT, 'netlify/functions/invite.js'))._inviteId(c, e);
+    const secretFor = to => { const m = SENT.filter(x => x.to === to).pop(); const s = m && /\?inv=([A-Za-z0-9_-]+)&c=/.exec(m.text); return s ? s[1] : ''; };
+    const deletes = () => st.writes.filter(w => w.indexOf('delete ') === 0);
+
+    let r = await inv('P', { action: 'send', code: 'OPEN26', emails: ['x@o.com'] });
+    ok('pb-invite: a member cannot send invites', r.code === 403, JSON.stringify(r.body));
+    r = await inv('MSA', { action: 'send', code: 'OPEN26', emails: ['x@o.com'] });
+    ok('pb-invite: an admin address through Microsoft cannot send invites', r.code === 403, JSON.stringify(r.body));
+    r = await inv('ADM', { action: 'send', code: 'TT36', emails: ['x@o.com'] });
+    ok('pb-invite: a Twin Thieves program is refused (no-program), nothing written', r.code === 404 && r.body.code === 'no-program'
+      && !Object.keys(st.docs).some(k => k.indexOf('jj_playbook/inv:') === 0), JSON.stringify(r.body));
+    r = await inv('ADM', { action: 'send', code: 'NOPE', emails: ['x@o.com'] });
+    ok('pb-invite: a code with no org: record is refused', r.code === 404 && r.body.code === 'no-program', JSON.stringify(r.body));
+
+    // Sending off (default): recorded, nothing sent; a code-only org's list is never touched.
+    delete process.env.INVITE_SEND_MODE; SENT.length = 0;
+    r = await inv('ADM', { action: 'send', code: 'open26', emails: ['Pat@O.com', 'pat@o.com', 'nope'] });
+    ok('pb-invite: sending off: recorded, not sent; duplicates and non-emails reported', r.code === 200 && r.body.mode === 'off' && SENT.length === 0
+      && r.body.results.map(x => x.result).join(',') === 'recorded-not-sent,duplicate,not-an-email', JSON.stringify(r.body));
+    const ip = val(iid('OPEN26', 'pat@o.com'));
+    ok('pb-invite: the record is inv:CODE:<hash>, email and status only, plus the link\'s hash',
+      !!ip && Object.keys(ip).sort().join(',') === 'addedToAllowlist,code,delivery,email,expiresAt,joinedAt,sendCount,sentAt,status'
+      && ip.code === 'OPEN26' && ip.status === 'invited' && /^[0-9a-f]{64}$/.test(st.docs['jj_playbook/' + iid('OPEN26', 'pat@o.com')].tokenHash), JSON.stringify(ip));
+    ok('pb-invite: a code-only org keeps its empty approved list (anyone with the code still joins)',
+      val('org:OPEN26').allowlist.length === 0 && ip.addedToAllowlist === false && r.body.allowlist.length === 0);
+    r = await inv('ADM', { action: 'send', code: 'OPEN26', emails: ['pat@o.com'] });
+    ok('pb-invite: an open invite is not sent again (use Resend)', r.body.results[0].result === 'already-invited', JSON.stringify(r.body));
+
+    // Test mode, an org with an approved list.
+    process.env.INVITE_SEND_MODE = 'test'; process.env.INVITE_TEST_RECIPIENTS = 'quin@l.com, ria@l.com,pat@o.com,gone@l.com,mem@l.com';
+    process.env.SMTP_USER = 'noreply@jadin-jones.com'; process.env.SMTP_PASS = 'x'; process.env.MAIL_FROM = 'noreply@jadin-jones.com';
+    r = await inv('ADM', { action: 'send', code: 'LIST26', emails: ['quin@l.com', 'someone@else.com', 'gone@l.com', 'mem@l.com'] });
+    ok('pb-invite: test mode sends only to test addresses; a removed address and a member are reported, not sent',
+      r.body.mode === 'test' && r.body.results.map(x => x.result).join(',') === 'sent,not-a-test-recipient,removed,already-a-member'
+      && SENT.length === 1 && SENT[0].to === 'quin@l.com', JSON.stringify(r.body));
+    ok('pb-invite: a removed address is not invited, and nothing is deleted (its tombstone stays)',
+      !val(iid('LIST26', 'gone@l.com')) && !!val('rev:LIST26:gone-l-com') && deletes().length === 0, deletes().join(','));
+    ok('pb-invite: an org with an approved list gets the invited address added (the rest of the record kept)',
+      JSON.stringify(val('org:LIST26').allowlist) === '["old@l.com","quin@l.com"]' && val('org:LIST26').stores[0] === 'A' && val('org:LIST26').name === 'List & Co'
+      && val(iid('LIST26', 'quin@l.com')).addedToAllowlist === true && r.body.allowlist.indexOf('quin@l.com') >= 0, JSON.stringify(val('org:LIST26')));
+    const mail = SENT[0];
+    ok('pb-invite: the email: subject, the wording, the link /?inv=…&c=CODE and the code as a backup',
+      mail.subject === "You're invited to the Championship Teams Playbook" && mail.text.indexOf("You've been invited to join the Championship Teams Playbook.\n\nTo join, tap the button below:\n") === 0
+      && /Join now: https:\/\/dev\.playbook\.jadin-jones\.com\/\?inv=[A-Za-z0-9_-]{40,}&c=LIST26/.test(mail.text)
+      && mail.text.indexOf('enter the join code LIST26') > 0 && mail.replyTo === 'charlie@jadin-jones.com', mail.text);
+    r = await inv('ADM', { action: 'preview', code: 'LIST26' });
+    ok('pb-invite: preview answers the email with sample values, nothing sent', r.code === 200 && /PREVIEW/.test(r.body.text) && SENT.length === 1, JSON.stringify(r.body).slice(0, 200));
+
+    // Accepting.
+    const sq = secretFor('quin@l.com');
+    r = await acc('W', sq);
+    ok('pb-accept: a different signed-in address is refused', r.code === 403 && r.body.code === 'invite-email', JSON.stringify(r.body));
+    r = await acc('Q', 'x'.repeat(43));
+    ok('pb-accept: an unknown link is refused', r.code === 404 && r.body.code === 'invite-invalid', JSON.stringify(r.body));
+    r = await acc('Q', sq);
+    ok('pb-accept: the invited address joins: members/{email}.orgs gets the code, the invite is marked joined and its token blanked',
+      r.code === 200 && r.body.code === 'LIST26' && r.body.orgName === 'List & Co'
+      && st.docs['members/quin@l.com'].orgs.indexOf('LIST26') >= 0 && val(iid('LIST26', 'quin@l.com')).status === 'joined'
+      && st.docs['jj_playbook/' + iid('LIST26', 'quin@l.com')].tokenHash === '', JSON.stringify(r.body));
+    r = await acc('Q', sq);
+    ok('pb-accept: the link works once', r.code === 404 && r.body.code === 'invite-invalid', JSON.stringify(r.body));
+    ok('pb-accept: writes no resp:, push: or Twin Thieves record (the app\'s join does the rest)',
+      !st.writes.some(w => /\/(resp|push|ttm|ttinv):|^ttmembers\//.test(w)), st.writes.join(','));
+
+    // Code-only org: accept leaves the list empty.
+    r = await inv('ADM', { action: 'resend', code: 'OPEN26', email: 'pat@o.com' });
+    ok('pb-invite: resend makes a fresh link and sends it', r.body.results[0].result === 'sent', JSON.stringify(r.body));
+    r = await acc('MS', secretFor('pat@o.com'));
+    ok('pb-accept: an unconfirmed Microsoft sign-in is asked for its code; the invite stays open',
+      r.code === 403 && r.body.code === 'ms-verify' && val(iid('OPEN26', 'pat@o.com')).status === 'invited', JSON.stringify(r.body));
+    r = await acc('P', secretFor('pat@o.com'));
+    ok('pb-accept: a code-only org: joined, and its approved list stays empty',
+      r.code === 200 && st.docs['members/pat@o.com'].orgs.indexOf('OPEN26') >= 0 && val('org:OPEN26').allowlist.length === 0, JSON.stringify(val('org:OPEN26')));
+
+    // A list turned on after the invite was sent: accept adds the address.
+    await inv('ADM', { action: 'send', code: 'OPEN26', emails: ['ria@l.com'] });
+    st.docs['jj_playbook/org:OPEN26'] = V({ name: 'Open Co', allowlist: ['boss@o.com'] });
+    r = await acc('R', secretFor('ria@l.com'));
+    ok('pb-accept: a list that is not empty gets the invited address', r.code === 200
+      && JSON.stringify(val('org:OPEN26').allowlist) === '["boss@o.com","ria@l.com"]', JSON.stringify(val('org:OPEN26')));
+    st.docs['jj_playbook/org:OPEN26'] = V({ name: 'Open Co', allowlist: [] });
+
+    // Expired, removed after sending, and Twin Thieves links.
+    await inv('ADM', { action: 'send', code: 'LIST26', emails: ['ria@l.com'] });
+    const kr = 'jj_playbook/' + iid('LIST26', 'ria@l.com'), vr = JSON.parse(st.docs[kr].value);
+    st.docs[kr] = Object.assign({}, st.docs[kr], { value: JSON.stringify(Object.assign({}, vr, { expiresAt: Date.now() - 1 })) });
+    r = await acc('R', secretFor('ria@l.com'));
+    ok('pb-accept: an expired link is refused', r.code === 410 && r.body.code === 'invite-expired', JSON.stringify(r.body));
+    await inv('ADM', { action: 'resend', code: 'LIST26', email: 'ria@l.com' });
+    st.docs['jj_playbook/rev:LIST26:ria-l-com'] = V({ email: 'ria@l.com' });
+    r = await acc('R', secretFor('ria@l.com'));
+    ok('pb-accept: removed after the invite was sent: refused, not joined', r.code === 403 && r.body.code === 'revoked'
+      && (st.docs['members/ria@l.com'].orgs || []).indexOf('LIST26') < 0, JSON.stringify(r.body));
+    r = await inv('ADM', { action: 'resend', code: 'LIST26', email: 'ria@l.com' });
+    ok('pb-invite: resend to a removed address: not sent, reported removed, nothing deleted',
+      r.body.results[0].result === 'removed' && !!val('rev:LIST26:ria-l-com') && deletes().length === 0, JSON.stringify(r.body));
+    delete st.docs['jj_playbook/rev:LIST26:ria-l-com'];
+    st.docs['jj_playbook/ttinv:TT36:abc'] = Object.assign(V({ email: 'tia@s.org', program: 'TT36', status: 'invited', expiresAt: Date.now() + 1e6 }),
+      { tokenHash: require('crypto').createHash('sha256').update('T'.repeat(43)).digest('hex') });
+    r = await acc('T', 'T'.repeat(43));
+    ok('pb-accept: a Twin Thieves invite link is not a Playbook one', r.code === 404 && r.body.code === 'invite-invalid', JSON.stringify(r.body));
+    const ttj = await call(loadFn('tt-join.js', st, users), 'R', { invite: secretFor('ria@l.com'), first: 'R', last: 'L' });
+    ok('pb-accept: a Playbook invite link is not a Twin Thieves one (/api/tt-join)', ttj.statusCode === 404 && JSON.parse(ttj.body).code === 'invite-invalid', ttj.body);
+
+    // Cancel: off the list only if the invite put them there, never leaving it empty.
+    r = await inv('ADM', { action: 'cancel', code: 'LIST26', email: 'ria@l.com' });
+    ok('pb-invite: cancel takes off the list an address the invite added',
+      r.code === 200 && r.body.list === 'removed' && val('org:LIST26').allowlist.indexOf('ria@l.com') < 0 && val(iid('LIST26', 'ria@l.com')).status === 'cancelled'
+      && st.docs['jj_playbook/' + iid('LIST26', 'ria@l.com')].tokenHash === '', JSON.stringify(r.body));
+    st.docs['jj_playbook/org:LIST26'] = V({ name: 'List & Co', allowlist: ['old@l.com', 'ria@l.com'] });
+    await inv('ADM', { action: 'resend', code: 'LIST26', email: 'ria@l.com' });
+    st.docs['jj_playbook/org:LIST26'] = V({ name: 'List & Co', allowlist: ['old@l.com', 'ria@l.com'] });
+    const kr2 = 'jj_playbook/' + iid('LIST26', 'ria@l.com');
+    st.docs[kr2] = Object.assign({}, st.docs[kr2], { value: JSON.stringify(Object.assign({}, JSON.parse(st.docs[kr2].value), { addedToAllowlist: false })) });
+    r = await inv('ADM', { action: 'cancel', code: 'LIST26', email: 'ria@l.com' });
+    ok('pb-invite: cancel leaves the list alone when the address was there before the invite',
+      r.body.list === 'not-added' && val('org:LIST26').allowlist.indexOf('ria@l.com') >= 0, JSON.stringify(r.body));
+    st.docs['jj_playbook/org:LIST26'] = V({ name: 'List & Co', allowlist: ['old@l.com'] });
+    await inv('ADM', { action: 'resend', code: 'LIST26', email: 'ria@l.com' });
+    st.docs['jj_playbook/org:LIST26'] = V({ name: 'List & Co', allowlist: ['ria@l.com'] });
+    r = await inv('ADM', { action: 'cancel', code: 'LIST26', email: 'ria@l.com' });
+    ok('pb-invite: cancel never empties the list (that would open the code to everyone)',
+      r.body.list === 'kept-last' && JSON.stringify(val('org:LIST26').allowlist) === '["ria@l.com"]', JSON.stringify(r.body));
+    r = await inv('ADM', { action: 'cancel', code: 'LIST26', email: 'quin@l.com' });
+    ok('pb-invite: a joined invite cannot be cancelled', r.code === 409, JSON.stringify(r.body));
+    delete process.env.INVITE_SEND_MODE; delete process.env.INVITE_TEST_RECIPIENTS;
+
+    // The app.
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const jn = html.slice(html.indexOf('  async join(){'), html.indexOf('  async join(){') + 3000);
+    ok('pb-app: join() uses a waiting invite for its own code through /api/inv-join, before /api/join (ensureMember)',
+      jn.indexOf('const iv=await invJoinApi(pinv.secret);') > 0 && jn.indexOf('const iv=await invJoinApi') < jn.indexOf('const mem=await ensureMember(code,{sendLink:true});')
+      && /if\(pinv&&pinv\.code===code\)\{/.test(jn) && (html.match(/authFetch\('\/api\/inv-join'/g) || []).length === 1);
+    ok('pb-app: the link is kept for this tab only and taken out of the address bar',
+      /sessionStorage\.setItem\('jj_inv',t\); sessionStorage\.setItem\('jj_inv_code',c\);/.test(html) && /if\(q\.has\('inv'\)\)\{ q\.delete\('inv'\); q\.delete\('c'\);/.test(html)
+      && !/localStorage\.setItem\('jj_inv/.test(html));
+    ok('pb-app: with no Playbook invite waiting, the gate is Twin Thieves\' as before (withTTInvite)',
+      /if\(!inv\) return this\.withTTInvite\(patch\);/.test(html));
+    ok('pb-app: Studio\'s invite panel calls only /api/invite and lists only inv: records',
+      (html.match(/authFetch\('\/api\/invite'/g) || []).length === 1 && /slistDocs\('inv:'\+code\+':'\)/.test(html));
   }
 
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');

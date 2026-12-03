@@ -8,12 +8,14 @@
  *   {date}         when the link expires, e.g. "Thursday, 2 October 2026"
  *   {site}         the site's own address, e.g. jj-twinthieves-preview.netlify.app
  *   {CODE}         that version's current join code
+ *   {org}          the organization's name (the Playbook's invites)
  * The Join now button goes where the invite link points; it is not in the
  * text. Each line of `body` is its own paragraph ('' leaves a gap); `lead`
  * is the bold first line and `signoff` the closing lines.
  *
- * Only Twin Thieves is set up. The Playbook can be added later as another
- * entry; nothing of the Playbook's reads this file today.
+ * Twin Thieves (/api/tt-invite) has fixed programs, TT36 and TT10. The
+ * Playbook (/api/invite) has none: the program is the organization's code,
+ * which is also its join code, and there is no {lessonCount}.
  */
 module.exports = {
   tt: {
@@ -37,6 +39,26 @@ module.exports = {
         'Button not working? Go to {site} and enter the join code {CODE}.',
         'Questions? Just reply to this email.',
         "If you weren't expecting this invitation, you can ignore it."
+      ],
+      signoff: ['The Jadin | Jones Team', 'jadin-jones.com']
+    }
+  },
+  playbook: {
+    name: 'Championship Teams Playbook',
+    fromName: 'Jadin | Jones Team',
+    fromEmail: 'charlie@jadin-jones.com',
+    linkDays: 7,
+    email: {
+      subject: "You're invited to the {product}",
+      lead: "You've been invited to join the {product}.",
+      body: [
+        'To join, tap the button below:'
+      ],
+      button: 'Join now',
+      afterButton: [
+        "This link is just for you. Sign in with {email} — Continue with Google if it's Gmail/Google Workspace, or Continue with Microsoft if it's Outlook/Microsoft 365. It works once and expires on {date}.",
+        'Button not working? Go to {site} and enter the join code {CODE}.',
+        'Questions? Just reply to this email.'
       ],
       signoff: ['The Jadin | Jones Team', 'jadin-jones.com']
     }
