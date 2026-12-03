@@ -1237,7 +1237,9 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     // Challenges are posted per organization (challenges:CODE).
     st.docs['jj_playbook/challenges:ACME26'] = V({ items: [
       { id: 'ch1', title: 'First 30 days', prompt: 'What will you change first?', createdAt: 1 },
-      { id: 'ch2', title: 'Your team', prompt: 'Who needs you most?', createdAt: 2 }] });
+      { id: 'ch2', title: 'Your team', prompt: 'Who needs you most?', createdAt: 2 },
+      // The same question as the website's Be the Buffalo form (curly quote and spacing aside).
+      { id: 'chB', title: 'Be the Buffalo', prompt: '  Over the last two weeks, what is at least one example when you were the  buffalo ', createdAt: 4 }] });
     st.docs['jj_playbook/challenges:OTHER26'] = V({ items: [
       { id: 'ch9', title: 'Other org only', prompt: 'Not for ACME26', createdAt: 3 }] });
     // A leftover global list must never be used.
@@ -1397,6 +1399,27 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     hs.calls.length = 0;
     j = await ca('K', { id: 'ch1', answer: 'No contact yet' });
     ok('challenge-answer: no HubSpot contact is ok (nothing to write to)', j.code === 200 && j.body.hubspot === 'no-contact' && patches().length === 0);
+    // A challenge that asks a website form's question also fills that form's property.
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'chB', answer: 'Held the line in the storm' });
+    p = patches();
+    ok('challenge-answer: the same question as a website form also writes that form\'s property (buffalo_challenge_example), in the same PATCH',
+      j.code === 200 && j.body.formProperty === 'buffalo_challenge_example' && p.length === 1
+      && p[0].body.properties.buffalo_challenge_example === 'Held the line in the storm'
+      && hs.contacts['tia@s.org'].buffalo_challenge_example === 'Held the line in the storm'
+      && JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses).some(x => x.id === 'chB'));
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'ch2', answer: 'Sam again' });
+    ok('challenge-answer: a question that is on no form writes only playbook_challenge_responses',
+      j.code === 200 && !j.body.formProperty && Object.keys(patches()[0].body.properties).join() === 'playbook_challenge_responses');
+    {
+      const fq = require(path.join(ROOT, 'netlify/lib/form-questions.js'));
+      ok('form questions: matching ignores case, spacing, curly quotes and end punctuation, and nothing else',
+        fq.propForQuestion('OVER the last two weeks,  what is at least one example when you were the buffalo') === 'buffalo_challenge_example'
+        && fq.propForQuestion('What is the toughest challenge you think you\u2019ll have to overcome to achieve that goal') === 'ctc_obstacle'
+        && fq.propForQuestion('Over the last two weeks, what is one example when you were the buffalo?') === ''
+        && fq.propForQuestion('') === '' && fq.FORM_QUESTIONS.every(([k]) => PORTAL_PROPS.indexOf(k) >= 0));
+    }
     hs.status = 500; j = await ca('T', { id: 'ch1', answer: 'Down' }); hs.status = null;
     ok('challenge-answer: a HubSpot failure is a 502 that says the Playbook copy is kept', j.code === 502 && /Saved in the Playbook/.test(j.body.error));
 
@@ -1454,7 +1477,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && /row\('hs:'\+\(it\.key\|\|it\.title\),it\.title\|\|'',it\.updatedAt\|\|0/.test(cr)
       && /row\('ch:'\+c\.id,c\.title\|\|'Challenge',a\.answeredAt\|\|0/.test(cr)
       && /toLocaleDateString\('en-US',\{month:'short',day:'numeric',year:'numeric'\}\)/.test(cr)
-      && /open:list\.filter\(c=>!ans\[c\.id\]\)/.test(cr));
+      && /open:list\.filter\(c=>!ans\[c\.id\]&&!formHit\(c\)\)/.test(cr));
     ok('completed-items: each row is a header button (title and date, aria-expanded) that reveals its details',
       /<button sc-camel-on-click="\{\{ cd\.onToggle \}\}" aria-expanded="\{\{ cd\.ariaExpanded \}\}"[^>]*>\n<span[^>]*>\n<span[^>]*>\{\{ cd\.title \}\}<\/span>\n<span[^>]*>\{\{ cd\.dateLabel \}\}<\/span>/.test(html)
       && /<sc-if value="\{\{ cd\.open \}\}"/.test(html));

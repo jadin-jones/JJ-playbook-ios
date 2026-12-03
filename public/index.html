@@ -12904,10 +12904,23 @@ class Component extends DCLogic {
         onToggle:()=>this.setState({ciOpen:Object.assign({},this.state.ciOpen||{},{[key]:!isOpen})}),
         chevStyle:'flex:none;font-size:13px;line-height:1;color:#7E8D9C;transition:transform .2s;transform:rotate('+(isOpen?'180deg':'0deg')+')',
         hasSummary:false,summary:'',fields:[],isChallenge:false,editing:false,canEdit:false},extra); };
-    const done=items.map(it=>row('hs:'+(it.key||it.title),it.title||'',it.updatedAt||0,{
+    /* The same question on the website form and as a challenge here is one
+       question (netlify/lib/form-questions): a form answer answers the
+       challenge, and only the newer of the two answers is listed. */
+    const nq=q=>String(q==null?'':q).replace(/[\u2018\u2019\u201B\u2032]/g,"'").replace(/[\u201C\u201D\u2033]/g,'"')
+      .toLowerCase().replace(/\s+/g,' ').trim().replace(/[\s.?!:;,]+$/,'');
+    const formAns={};
+    items.forEach(it=>(it.fields||[]).forEach(f=>{ const k=nq(f.question||f.label); if(k&&f.value&&!formAns[k]) formAns[k]={at:it.updatedAt||0,key:it.key||it.title}; }));
+    const chQ=c=>[nq(c.prompt),nq(c.title)].find(k=>k&&formAns[k])||'';
+    const formHit=c=>{ const k=chQ(c); return k?formAns[k]:null; };
+    // An item whose every field is a question answered here more recently is shown as that challenge instead.
+    const hideItem=it=>{ const fs=(it.fields||[]).filter(f=>f.value); if(!fs.length) return false;
+      return fs.every(f=>{ const k=nq(f.question||f.label); return list.some(c=>{ const a=ans[c.id]; return a&&chQ(c)===k&&(a.answeredAt||0)>=(it.updatedAt||0); }); }); };
+    const hideCh=c=>{ const a=ans[c.id], h=formHit(c); return !!(a&&h&&(h.at||0)>(a.answeredAt||0)); };
+    const done=items.filter(it=>!hideItem(it)).map(it=>row('hs:'+(it.key||it.title),it.title||'',it.updatedAt||0,{
         hasSummary:!!it.summary, summary:it.summary||'',
         fields:(it.fields||[]).map(f=>({label:f.label||'',value:f.value||'',hasValue:!!f.value}))}))
-      .concat(list.filter(c=>ans[c.id]).map(c=>{ const a=ans[c.id], editing=s.chEdit===c.id;
+      .concat(list.filter(c=>ans[c.id]&&!hideCh(c)).map(c=>{ const a=ans[c.id], editing=s.chEdit===c.id;
         return row('ch:'+c.id,c.title||'Challenge',a.answeredAt||0,Object.assign({
           // While it is being edited the answer is in the box, not above it too.
           fields:[{label:c.prompt||c.title||'',value:a.answer||'',hasValue:!editing}],
@@ -12919,9 +12932,9 @@ class Component extends DCLogic {
       hasError:st==='error', error:s.ciErr||'',
       onRetry:()=>this.loadCompleted(),
       isPreview:st==='preview',
-      open:list.filter(c=>!ans[c.id]).map(c=>Object.assign({key:c.id,title:c.title||'Challenge',
+      open:list.filter(c=>!ans[c.id]&&!formHit(c)).map(c=>Object.assign({key:c.id,title:c.title||'Challenge',
         prompt:c.prompt||'',hasPrompt:!!c.prompt},editor(c,null))),
-      hasOpen:list.some(c=>!ans[c.id]),
+      hasOpen:list.some(c=>!ans[c.id]&&!formHit(c)),
       done, hasDone:done.length>0,
       empty:st==='ready'&&!done.length
     };
