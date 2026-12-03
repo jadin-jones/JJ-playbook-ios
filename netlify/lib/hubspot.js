@@ -1,6 +1,10 @@
 /* HubSpot contacts, by email, for the Completed Items functions.
  *
  *   getContact(email, props) -> { properties } | null (no such contact)
+ *   getContactWithHistory(email, props)
+ *                            -> { id, properties, history } | null, where
+ *                               history[prop] is HubSpot's propertiesWithHistory
+ *                               list ([{ value, timestamp, ... }], newest first)
  *   patchContact(email, props)  -> true | false (no such contact)
  * Anything else (no token, HubSpot down, a bad answer, a timeout) throws an
  * Error whose message is safe to log: it never holds the token.
@@ -41,9 +45,29 @@ async function getContact(email, props) {
   return j ? { properties: (j && j.properties) || {} } : null;
 }
 
+const shape = j => ({ id: j.id, properties: j.properties || {}, history: j.propertiesWithHistory || {} });
+
+/* One read by email with the values and their history. Should HubSpot refuse
+   idProperty together with propertiesWithHistory (a 400), the contact's id is
+   looked up by email first and the history read by id. */
+async function getContactWithHistory(email, props) {
+  const list = props.map(encodeURIComponent).join(',');
+  const q = '&properties=' + list + '&propertiesWithHistory=' + list;
+  try {
+    const j = await call('GET', contactUrl(email, q));
+    return j ? shape(j) : null;
+  } catch (e) {
+    if (!/ 400$/.test(e.message)) throw e;
+  }
+  const who = await call('GET', contactUrl(email));
+  if (!who || !who.id) return null;
+  const j = await call('GET', BASE + encodeURIComponent(who.id) + '?' + q.slice(1));
+  return j ? shape(j) : null;
+}
+
 async function patchContact(email, props) {
   const j = await call('PATCH', contactUrl(email), { properties: props });
   return j !== null;
 }
 
-module.exports = { getContact, patchContact, missingHubspotEnv };
+module.exports = { getContact, getContactWithHistory, patchContact, missingHubspotEnv };

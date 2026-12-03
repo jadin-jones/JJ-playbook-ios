@@ -1178,22 +1178,31 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
   {
     /* A fake HubSpot: contacts by email; every request is kept. status forces
        an answer (e.g. 500) for the next calls. */
-    const hs = { contacts: {}, calls: [], status: null };
+    /* history[email][prop] = [{ value, timestamp }] (newest first, as HubSpot
+       sends it). noCombine: refuse idProperty with propertiesWithHistory (400),
+       to exercise the id-first fallback. */
+    const hs = { contacts: {}, history: {}, calls: [], status: null, noCombine: false };
     const realFetch = global.fetch;
     global.fetch = async (url, o) => {
       o = o || {};
       const u = new URL(url);
-      const email = decodeURIComponent(u.pathname.split('/').pop());
-      hs.calls.push({ method: o.method || 'GET', url: String(url), email, auth: (o.headers || {}).Authorization, body: o.body ? JSON.parse(o.body) : null });
+      const last = decodeURIComponent(u.pathname.split('/').pop());
+      const byEmail = u.searchParams.get('idProperty') === 'email';
+      const email = byEmail ? last : (last.indexOf('id-') === 0 ? last.slice(3) : '');
+      hs.calls.push({ method: o.method || 'GET', url: String(url), email, byEmail, auth: (o.headers || {}).Authorization, body: o.body ? JSON.parse(o.body) : null });
       const res = (status, j) => ({ status, ok: status >= 200 && status < 300, json: async () => j });
       if (hs.status) return res(hs.status, { message: 'nope' });
-      if (u.searchParams.get('idProperty') !== 'email') return res(400, {});
+      const hist = u.searchParams.get('propertiesWithHistory');
+      if (!byEmail && last.indexOf('id-') !== 0) return res(400, {});
+      if (byEmail && hist && hs.noCombine) return res(400, { message: 'idProperty not supported with propertiesWithHistory' });
       const c = hs.contacts[email];
       if (!c) return res(404, { message: 'not found' });
       if ((o.method || 'GET') === 'PATCH') { Object.assign(c, JSON.parse(o.body).properties); return res(200, { id: '1', properties: c }); }
       const want = (u.searchParams.get('properties') || '').split(',');
       const props = {}; want.forEach(k => { if (k in c) props[k] = c[k]; });
-      return res(200, { id: '1', properties: props });
+      const out = { id: 'id-' + email, properties: props };
+      if (hist) { out.propertiesWithHistory = {}; hist.split(',').forEach(k => { out.propertiesWithHistory[k] = ((hs.history[email] || {})[k]) || []; }); }
+      return res(200, out);
     };
     const oldTok = process.env.HUBSPOT_TOKEN;
     process.env.HUBSPOT_TOKEN = 'hs-test-token';
@@ -1220,6 +1229,16 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       pb_challenge_responses: ''
     };
 
+    const H = (v, iso) => [{ value: v, timestamp: iso, sourceType: 'FORM' }];
+    hs.history['tia@s.org'] = {
+      ctc_responsibilities: [{ value: 'Running the floor', timestamp: '2026-03-02T10:00:00.000Z' }, { value: 'Old', timestamp: '2026-01-01T00:00:00.000Z' }],
+      ctc_attendance: H('In person', '2026-03-04T09:30:00.000Z'),
+      ctc_direct_reports: H('', '2026-09-09T00:00:00.000Z'),            // blank now: never dates the item
+      buffalo_challenge_example: H('Ran toward the storm', '2026-11-13T15:00:00.000Z'),
+      playbook_assessment_total: H('78', '2026-06-20T12:00:00.000Z'),
+      playbook_assessment_scores: H('{}', '2026-06-21T12:00:00.000Z')
+    };
+
     // Who may ask.
     let r = await loadFn('completed-items.js', st, users)({ httpMethod: 'POST', headers: {}, body: '{}' });
     ok('completed-items: no sign-in is refused (401)', r.statusCode === 401);
@@ -1239,13 +1258,16 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       hs.calls.length === 1 && c0.method === 'GET' && c0.email === 'tia@s.org' && c0.auth === 'Bearer hs-test-token'
       && c0.url.indexOf('https://api.hubapi.com/crm/v3/objects/contacts/tia%40s.org?idProperty=email&properties=') === 0);
     const asked = new URL(c0.url).searchParams.get('properties').split(',');
-    ok('completed-items: asks for exactly the 15 properties of the three items',
-      asked.length === 15 && ['ctc_responsibilities', 'ctc_attendance', 'buffalo_challenge_example', 'playbook_assessment_total',
+    const askedH = new URL(c0.url).searchParams.get('propertiesWithHistory');
+    ok('completed-items: asks for exactly the 15 properties of the three items, with their history, in one read by email',
+      askedH === asked.join(',') && c0.byEmail && asked.length === 15 && ['ctc_responsibilities', 'ctc_attendance', 'buffalo_challenge_example', 'playbook_assessment_total',
         'playbook_assessment_focus', 'playbook_assessment_type', 'playbook_assessment_scores'].every(k => asked.indexOf(k) >= 0));
     const items = j.body.items || [];
     const intake = items.find(x => x.key === 'intake'), asmt = items.find(x => x.key === 'assessment');
-    ok('completed-items: groups into the items with answers (an item with only blank fields is left out)',
-      j.code === 200 && j.body.ok && items.map(x => x.title).join('|') === 'Intake form|Playbook Assessment');
+    ok('completed-items: groups into the items with answers (an item with only blank fields is left out), newest first',
+      j.code === 200 && j.body.ok && items.map(x => x.title).join('|') === 'Playbook Assessment|Intake form');
+    ok('completed-items: each item is dated by the newest change among its shown fields (blank fields do not count)',
+      intake.updatedAt === Date.parse('2026-03-04T09:30:00.000Z') && asmt.updatedAt === Date.parse('2026-06-21T12:00:00.000Z'));
     ok('completed-items: intake labels are the form\'s questions, in order, and empty fields are omitted',
       intake.fields.length === 9 && intake.fields[0].label === 'In simple terms, what are you responsible for in your role?'
       && intake.fields[0].value === 'Running the floor'
@@ -1258,8 +1280,19 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     hs.contacts['tia@s.org'].buffalo_challenge_example = 'Ran toward the storm';
     j = await ci('T');
     ok('completed-items: the Be the Buffalo Challenge appears once it has an answer',
-      j.body.items.map(x => x.title).join('|') === 'Intake form|Be the Buffalo Challenge|Playbook Assessment'
-      && j.body.items[1].fields[0].value === 'Ran toward the storm');
+      j.body.items.map(x => x.title).join('|') === 'Be the Buffalo Challenge|Playbook Assessment|Intake form'
+      && j.body.items[0].fields[0].value === 'Ran toward the storm' && j.body.items[0].updatedAt === Date.parse('2026-11-13T15:00:00.000Z'));
+    hs.noCombine = true; hs.calls.length = 0;
+    const jf = await ci('T'); hs.noCombine = false;
+    ok('completed-items: if HubSpot refuses idProperty with propertiesWithHistory, it finds the contact id by email and reads the history by id',
+      jf.code === 200 && JSON.stringify(jf.body.items) === JSON.stringify(j.body.items) && hs.calls.length === 3
+      && hs.calls[1].byEmail && !new URL(hs.calls[1].url).searchParams.get('properties')
+      && hs.calls[2].url.indexOf('https://api.hubapi.com/crm/v3/objects/contacts/id-tia%40s.org?properties=') === 0
+      && !!new URL(hs.calls[2].url).searchParams.get('propertiesWithHistory'));
+    hs.history['tia@s.org'].ctc_attendance = []; hs.history['tia@s.org'].ctc_responsibilities = [];
+    j = await ci('T');
+    ok('completed-items: an item with no history has no date (null) and sorts last',
+      j.body.items[2].key === 'intake' && j.body.items[2].updatedAt === null);
     j = await ci('ADM');
     ok('completed-items: an admin (in no program) may look; no HubSpot contact is an empty list, not an error', j.code === 200 && j.body.ok && j.body.items.length === 0);
     hs.status = 500; j = await ci('T'); hs.status = null;
@@ -1312,8 +1345,8 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       /from = "\/api\/completed-items"\n  to = "\/.netlify\/functions\/completed-items"/.test(toml)
       && /from = "\/api\/challenge-answer"\n  to = "\/.netlify\/functions\/challenge-answer"/.test(toml));
     const nav = html.slice(html.indexOf("[{k:'playbook',g:'▲'"), html.indexOf("v.isWide=W&&v.showTabs;"));
-    const order = ['playbook', 'toolkit', 'assess', 'completed', 'hub', 'notes', 'me'].map(k => nav.indexOf("{k:'" + k + "'"));
-    ok('completed-items: the Playbook nav reads Playbook, Toolkit, Assessment, Completed Items, Resources, Sessions, My Profile',
+    const order = ['playbook', 'toolkit', 'completed', 'assess', 'hub', 'notes', 'me'].map(k => nav.indexOf("{k:'" + k + "'"));
+    ok('completed-items: the Playbook nav reads Playbook, Toolkit, Completed Items, Assessment, Resources, Sessions, My Profile',
       order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1]))
       && /\{k:'completed',g:'✓',l:this\.wordFor\('tabCompleted',W\?'Completed Items':'Completed'\),v:'completed',n:0\}/.test(nav));
     ok('completed-items: the Twin Thieves nav is unchanged (Playbook and My Profile only)',
@@ -1323,6 +1356,16 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       ans.indexOf('const ok=await this.saveResp();') > 0 && ans.indexOf("authFetch('/api/challenge-answer'") > ans.indexOf("this.toast('Saved to your account');")
       && !/await authFetch\('\/api\/challenge-answer'/.test(ans) && /\.catch\(e=>console\.warn\('challenge-answer'/.test(ans)
       && /if\(s\.previewMode\) return/.test(ans));
+    const cr = html.slice(html.indexOf('  completedRender(v){'), html.indexOf('  /* ---- Attaching a file to coach knowledge ----'));
+    ok('completed-items: HubSpot items and answered challenges are one list of rows, collapsed unless opened, dated and sorted newest first',
+      /const isOpen=!!open\[key\];/.test(cr) && /\.sort\(\(x,y\)=>y\.date-x\.date\)/.test(cr)
+      && /row\('hs:'\+\(it\.key\|\|it\.title\),it\.title\|\|'',it\.updatedAt\|\|0/.test(cr)
+      && /row\('ch:'\+c\.id,c\.title\|\|'Challenge',a\.answeredAt\|\|0/.test(cr)
+      && /toLocaleDateString\('en-US',\{month:'short',day:'numeric',year:'numeric'\}\)/.test(cr)
+      && /open:list\.filter\(c=>!ans\[c\.id\]\)/.test(cr));
+    ok('completed-items: each row is a header button (title and date, aria-expanded) that reveals its details',
+      /<button sc-camel-on-click="\{\{ cd\.onToggle \}\}" aria-expanded="\{\{ cd\.ariaExpanded \}\}"[^>]*>\n<span[^>]*>\n<span[^>]*>\{\{ cd\.title \}\}<\/span>\n<span[^>]*>\{\{ cd\.dateLabel \}\}<\/span>/.test(html)
+      && /<sc-if value="\{\{ cd\.open \}\}"/.test(html));
     ok('completed-items: the app sends no email to /api/completed-items, and skips it in preview',
       /authFetch\('\/api\/completed-items',\{method:'POST',\s*headers:\{'Content-Type':'application\/json'\},body:'\{\}'\}/.test(html)
       && /if\(this\.state\.previewMode\)\{ this\.setState\(\{ciState:'preview'/.test(html));
