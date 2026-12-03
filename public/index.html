@@ -972,8 +972,10 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ onOpenResults }}" style="background:none;border:none;padding:0;font-family:inherit;font-weight:800;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#FFFFFF;cursor:pointer;white-space:nowrap">View results →</button>
 </div>
 </div>
-<svg sc-camel-view-box="-62 4 364 256" style="width:100%;height:auto;display:block;margin:14px 0 2px;overflow:visible">
-<polygon points="150,10 10,250 -58,250" fill="#0A1F3A"></polygon>
+<svg sc-camel-view-box="-62 4 364 280" style="width:100%;height:auto;display:block;margin:14px 0 2px;overflow:visible">
+<polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>
+<polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
+<text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>
 <sc-for list="{{ tierMarks }}" as="tm" hint-placeholder-count="0">
 <foreignObject x="{{ tm.x }}" y="{{ tm.y }}" width="{{ tm.w }}" height="{{ tm.h }}" style="overflow:visible;pointer-events:none">
 <div style="{{ tm.style }}">
