@@ -12004,13 +12004,18 @@ class Component extends DCLogic {
     if(typeof Notification==='undefined'||Notification.permission==='denied') return false;
     if(Notification.permission==='granted') return this._mineSubscribed===false;
 
-    /* Dismissed for this launch only. Nothing is written, so it is back next
-       time the app opens. */
-    if(this._pushAskLater) return false;
+    /* "Not now" is remembered on this device (jj_push_ask_later), so the
+       prompt does not come back on the next open. The Settings switch still
+       turns notifications on, and doing so clears it. */
+    if(this.pushAskLaterHere()) return false;
     return true;
   }
+  pushAskLaterHere(){ try{ return localStorage.getItem('jj_push_ask_later')==='1'; }catch(e){ return false; } }
+  setPushAskLater(later){
+    try{ if(later) localStorage.setItem('jj_push_ask_later','1'); else localStorage.removeItem('jj_push_ask_later'); }catch(e){}
+  }
   async dismissPushAsk(){
-    this._pushAskLater=true;
+    this.setPushAskLater(true);
     this.setState({pushAsk:false});
   }
   /* Nothing in the push chain is allowed to hang the button. Each step gets a
@@ -12025,7 +12030,7 @@ class Component extends DCLogic {
   async enablePush(byUser){
     if(this.state.pushBusy) return;
     if(!byUser&&this.pushOffHere()) return;
-    if(byUser) this.setPushOffHere(false);
+    if(byUser){ this.setPushOffHere(false); this.setPushAskLater(false); }
     /* Inside the wrapper the browser's Notification API is not the thing that
        gets a device registered with APNs — the plugin is. Web visitors below
        are untouched. */
