@@ -25,6 +25,7 @@ const { withCors } = require('../lib/http');
 const { allow, HOUR } = require('../lib/rate-limit');
 const { getContactWithHistory, missingHubspotEnv } = require('../lib/hubspot');
 const { verifiedMember, reply } = require('../lib/member-auth');
+const { questionFor } = require('../lib/form-questions');
 
 const ITEMS = [
   { key: 'intake', title: 'Intake form', kind: 'qa', fields: [
@@ -39,7 +40,7 @@ const ITEMS = [
     ['ctc_professional_win', 'What is one professional win that you are proud of within the last six months?'],
     ['ctc_attendance', 'Will you attend in person or virtually?']] },
   { key: 'buffalo', title: 'Be the Buffalo Challenge', kind: 'qa', fields: [
-    ['buffalo_challenge_example', 'Your Be the Buffalo example']] },
+    ['buffalo_challenge_example', questionFor('buffalo_challenge_example')]] },
   { key: 'assessment', title: 'Playbook Assessment', kind: 'result', fields: [
     ['playbook_assessment_total', 'Total score'],
     ['playbook_assessment_type', 'Leader type'],
@@ -73,7 +74,9 @@ function group(props, history) {
     const shown = it.fields.map(([k, label]) => ({ k, label, value: k === 'playbook_assessment_scores' ? scoresText(props[k]) : text(props[k]) }))
       .filter(f => f.value);
     if (!shown.length) return null;
-    const fields = shown.map(f => ({ label: f.label, value: f.value }));
+    // A form question also travels as `question`, so the app can match it to a
+    // challenge posted with the same question (lib/form-questions).
+    const fields = shown.map(f => { const q = questionFor(f.k); return q ? { label: f.label, value: f.value, question: q } : { label: f.label, value: f.value }; });
     const at = shown.reduce((m, f) => Math.max(m, lastChange(history, f.k)), 0);
     const out = { key: it.key, title: it.title, kind: it.kind, fields, updatedAt: at || null };
     if (it.key === 'assessment') {
