@@ -696,8 +696,12 @@ sc-if,sc-for{display:none!important}
 <div data-jj-gate-left>
 <img src="assets/6dab1893.png" alt="Jadin Jones" style="height:46px;width:auto;display:block;margin:0 auto 16px;filter:brightness(0) invert(1)">
 <h1 style="font-weight:900;font-size:30px;line-height:.98;margin:0;letter-spacing:-.5px;text-transform:uppercase;color:#FFFFFF">The <span style="color:#FADA01">Championship<br>Teams</span> Playbook</h1>
-<svg sc-camel-view-box="-62 4 364 256" style="width:100%;height:auto;display:block;margin:16px 0 2px;overflow:visible">
-<polygon points="150,10 10,250 -58,250" fill="#0A1F3A"></polygon>
+<svg sc-camel-view-box="-62 4 364 280" style="width:100%;height:auto;display:block;margin:16px 0 2px;overflow:visible">
+<polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>
+<g style="{{ gateBandStyle }}">
+<polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
+<text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>
+</g>
 <sc-for list="{{ gateCells }}" as="c" hint-placeholder-count="9">
 <g sc-camel-on-click="{{ c.onTap }}" style="{{ c.gStyle }}">
 <polygon points="{{ c.points }}" fill="{{ c.fill }}" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
@@ -974,8 +978,10 @@ sc-if,sc-for{display:none!important}
 </div>
 <svg sc-camel-view-box="-62 4 364 280" style="width:100%;height:auto;display:block;margin:14px 0 2px;overflow:visible">
 <polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>
+<g style="{{ pyrBandStyle }}">
 <polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
 <text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>
+</g>
 <sc-for list="{{ tierMarks }}" as="tm" hint-placeholder-count="0">
 <foreignObject x="{{ tm.x }}" y="{{ tm.y }}" width="{{ tm.w }}" height="{{ tm.h }}" style="overflow:visible;pointer-events:none">
 <div style="{{ tm.style }}">
@@ -18749,6 +18755,8 @@ class Component extends DCLogic {
       });
       const selMod=GATE.filter(g=>g.id===sel)[0];
       v.gateCells=cells; v.gateCellLabels=labels;
+      // The THE TWIN THIEVES band sweeps in with the first block (the bottom row leads the sweep).
+      v.gateBandStyle='pointer-events:none;animation:jjSweep 1s cubic-bezier(.22,.9,.3,1) 0.150s backwards;';
       // Under the pyramid: "Click" with a mouse or trackpad, "Tap" on touch screens.
       let fine=false;
       try{ fine=window.matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){}
@@ -21049,6 +21057,9 @@ class Component extends DCLogic {
     const xAt=(y,side)=>{const t=(y-AY)/(BY-AY);return AX+(side*(BR-AX))*t;};
     const byTier=t=>byRow(allMods.filter(m=>(m.tier||0)===t));
     Object.assign(v,this.pyramidVM(allMods));
+    /* The THE TWIN THIEVES band under the pyramid rises with the blocks
+       (jjCellRise, only while ringsIn), placed last: after the base row. */
+    v.pyrBandStyle='pointer-events:none;'+(s.ringsIn?('animation:jjCellRise .62s cubic-bezier(.22,.9,.3,1) '+(0.05+(v.cells||[]).length*0.055).toFixed(3)+'s backwards;'):'');
     // Sections with no tier are part of the playbook but not part of the
     // pyramid — the introduction reading sits here.
     // The wedge to the left of the pyramid was dead space — label the three
