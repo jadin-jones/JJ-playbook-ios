@@ -17945,7 +17945,7 @@ class Component extends DCLogic {
       style:'font-size:12.5px;color:'+(r.result==='sent'?'#2F7F55':(r.result==='recorded-not-sent'?'#5C4B00':'#8F2D13'))}));
     const day=t=>{ try{ return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }catch(e){ return ''; } };
     const chip=(bg,fg)=>'display:inline-block;font-weight:800;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;background:'+bg+';color:'+fg;
-    const rows=(s.invRows||[]).slice().sort((a,b)=>(b.sentAt||0)-(a.sentAt||0));
+    const rows=(s.invRows||[]).slice().filter(inv=>inv.status!=='cancelled').sort((a,b)=>(b.sentAt||0)-(a.sentAt||0));
     v.invSummary=s.invLoading?'Loading invites…':(rows.length?rows.length+' invite'+(rows.length===1?'':'s'):'No invites yet');
     v.onInvReload=()=>this.pbLoadInvites(o.code).catch(()=>{});
     v.invRows=rows.map(inv=>{
