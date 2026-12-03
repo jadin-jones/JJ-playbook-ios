@@ -1122,7 +1122,24 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     st.docs['jj_playbook/org:OPEN27'] = V({ name: 'Open 27', allowlist: [] });
     r = await call(loadFn('join.js', st, users), 'A', { code: 'OPEN27' });
     ok('notify: with mail failing, the join still succeeds', r.statusCode === 200 && st.docs['members/ann@o.com'].orgs.indexOf('OPEN27') >= 0, r.body);
-    delete process.env.SMTP_USER;
+    // A mail server that never answers: the join still returns, after the 5-second cap.
+    process.env.SMTP_PASS = 'x';
+    const nmKey = require.resolve('nodemailer', { paths: [ROOT] }), nmWas = require.cache[nmKey].exports;
+    require.cache[nmKey].exports = { createTransport: () => ({ sendMail: () => new Promise(() => {}) }) };
+    st.docs['jj_playbook/org:SLOW26'] = V({ name: 'Slow Co', allowlist: [] });
+    let t0 = Date.now();
+    r = await call(loadFn('join.js', st, users), 'A', { code: 'SLOW26' });
+    const tj = Date.now() - t0;
+    const key2 = 'jj_playbook/inv:SLOW26:' + crypto.createHash('sha256').update('bea@o.com').digest('hex').slice(0, 32), secret2 = 'H'.repeat(43);
+    st.docs[key2] = Object.assign(V({ email: 'bea@o.com', code: 'SLOW26', status: 'invited', expiresAt: Date.now() + 1e6 }), { tokenHash: crypto.createHash('sha256').update(secret2).digest('hex') });
+    t0 = Date.now();
+    const r2 = await call(loadFn('inv-join.js', st, users), 'B', { invite: secret2 });
+    const ti = Date.now() - t0;
+    require.cache[nmKey].exports = nmWas;
+    ok('notify: a mail server that never answers holds a code join for at most about 5 seconds, and it succeeds',
+      r.statusCode === 200 && tj >= 4900 && tj < 6500, r.statusCode + ' in ' + tj + 'ms');
+    ok('notify: the same for an invite join', r2.statusCode === 200 && ti >= 4900 && ti < 6500, r2.statusCode + ' in ' + ti + 'ms');
+    delete process.env.SMTP_USER; delete process.env.SMTP_PASS;
     const tt = fs.readFileSync(path.join(ROOT, 'netlify/functions/tt-join.js'), 'utf8');
     ok('notify: tt-join sends no join email', !/sendMail|mailer/.test(tt));
 

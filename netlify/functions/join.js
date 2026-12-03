@@ -131,11 +131,11 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
 
     // Tell the team about a new join. A mail failure never fails the join.
     if (!had) {
-      try {
-        await sendMail({ to: 'charlie@jadin-jones.com, noreply@jadin-jones.com',
+      // At most 5 seconds: a slow mail server never holds up the join.
+      await Promise.race([ sendMail({ to: 'charlie@jadin-jones.com, noreply@jadin-jones.com',
           subject: 'New Playbook join: ' + email + ' → ' + orgName,
-          text: email + ' joined ' + orgName + ' (' + code + ') with a join code.\n' + new Date().toISOString() });
-      } catch (e) { console.error('join notify', e && e.message); }
+          text: email + ' joined ' + orgName + ' (' + code + ') with a join code.\n' + new Date().toISOString() }),
+        new Promise((_,r)=>setTimeout(()=>r(new Error('notify-timeout')),5000)) ]).catch(e=>console.error('join-notify', e && e.message));
     }
 
     return reply(200, { ok: true, code, orgName });
