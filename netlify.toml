@@ -5,7 +5,8 @@
   # is the site root.
   publish = "public"
   # The Netlify functions (join, members, peer, ms-verify, coach, granola,
-  # migrate-peers, auth-proxy, tt-join, tt-invite, tt-videos, tt-video) live here.
+  # migrate-peers, auth-proxy, tt-join, tt-invite, tt-videos, tt-video, invite,
+  # inv-join) live here.
   # This file overrides the dashboard's "Functions directory": the top-level
   # functions/ folder is the Firebase Cloud Functions source (deployed with
   # the Firebase CLI, never by Netlify) and must never be picked up as
@@ -22,6 +23,18 @@
 [[redirects]]
   from = "/api/join"
   to = "/.netlify/functions/join"
+  status = 200
+
+# Playbook email invites, sent from Studio (admins only).
+[[redirects]]
+  from = "/api/invite"
+  to = "/.netlify/functions/invite"
+  status = 200
+
+# Accepting a Playbook invite link (?inv=…&c=CODE) before the usual join.
+[[redirects]]
+  from = "/api/inv-join"
+  to = "/.netlify/functions/inv-join"
   status = 200
 
 # The people in a program, for a member of it (V3 keeps them from listing

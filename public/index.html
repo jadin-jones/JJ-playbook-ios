@@ -5961,7 +5961,36 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ o.onRoster }}" style="background:#00A3E0;color:#FFFFFF;border:none;border-radius:8px;padding:9px 14px;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer">Open →</button>
 <button sc-camel-on-click="{{ o.onPreview }}" style="background:transparent;color:#0C1B2E;border:1.5px solid #C6D4E2;border-radius:8px;padding:9px 14px;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer">Preview</button>
 <button sc-camel-on-click="{{ o.onToggleSettings }}" style="background:transparent;color:#7E8D9C;border:1.5px solid #DCE6F0;border-radius:8px;padding:9px 14px;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer">{{ o.settingsLabel }}</button>
+<button sc-camel-on-click="{{ o.onInvToggle }}" style="background:#0C2647;color:#FFFFFF;border:none;border-radius:8px;padding:9px 14px;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer">{{ o.invLabel }}</button>
 </div>
+<sc-if value="{{ o.invOpen }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-left:4px solid #00A3E0;border-radius:14px;padding:16px;margin-top:14px">
+<p style="margin:0 0 4px;font-weight:900;font-size:15px;text-transform:uppercase;color:#0C1B2E">Invite by email</p>
+<p style="margin:0 0 6px;font-size:12.5px;line-height:1.5;color:#7E8D9C">One address per line (or separated by commas). Each person gets an email from the Jadin | Jones Team with a Join now link that works once, for that address, for 7 days, and the join code as a backup.</p>
+<p style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#4F5F75">{{ o.invListNote }}</p>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Email addresses</div>
+<textarea value="{{ o.invText }}" sc-camel-on-change="{{ o.onInvText }}" placeholder="leader1@company.com&#10;leader2@company.com" style="width:100%;box-sizing:border-box;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5;margin:6px 0 4px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#0C1B2E"></textarea>
+<p style="margin:0 0 12px;font-size:12px;color:#7E8D9C">{{ o.invCount }}</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button sc-camel-on-click="{{ o.onInvSend }}" style="background:#0C2647;color:#fff;border:2px solid #0C2647;border-radius:10px;padding:10px 16px;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">{{ o.invSendLabel }}</button><button sc-camel-on-click="{{ o.onInvPreview }}" style="background:transparent;color:#0C2647;border:2px solid #00A3E0;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:900;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Preview the email</button><button sc-camel-on-click="{{ o.onInvToggle }}" style="background:#EAF1F8;color:#0C2647;border:0;border-radius:8px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:11px;cursor:pointer">Close</button></div>
+<sc-if value="{{ o.invHasResult }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:14px;border-top:1px solid #EEF3F8;padding-top:12px">
+<p style="margin:0 0 8px;font-weight:800;font-size:12.5px;color:#0C1B2E">{{ o.invModeNote }}</p>
+<sc-for list="{{ o.invResults }}" as="ir" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span style="font-size:12.5px;color:#0C1B2E">{{ ir.email }}</span><span style="{{ ir.style }}">{{ ir.text }}</span></div></sc-for>
+</div>
+</sc-if>
+<div style="margin-top:14px;border-top:1px solid #EEF3F8;padding-top:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><p style="margin:0;font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">{{ o.invSummary }}</p><button sc-camel-on-click="{{ o.onInvReload }}" style="background:#EAF1F8;color:#0C2647;border:0;border-radius:8px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:11px;cursor:pointer">Refresh</button></div>
+<sc-for list="{{ o.invRows }}" as="iv" hint-placeholder-count="2">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border-top:1px solid #EEF3F8;padding:9px 4px;margin-top:6px">
+<span style="flex:1 1 180px;min-width:0;font-weight:800;font-size:13px;color:#0C1B2E;word-break:break-all">{{ iv.email }}</span>
+<span style="{{ iv.statusStyle }}">{{ iv.status }}</span>
+<sc-if value="{{ iv.canResend }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ iv.onResend }}" style="background:#EAF1F8;color:#0C2647;border:0;border-radius:8px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:11px;cursor:pointer">Resend</button></sc-if>
+<sc-if value="{{ iv.canCancel }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ iv.onCancel }}" style="background:#EAF1F8;color:#0C2647;border:0;border-radius:8px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:11px;cursor:pointer">Cancel invite</button></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{ o.open }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top:14px;padding-top:14px;border-top:1px solid #EAF1F8;animation:jjIn .2s ease both">
 <sc-if value="{{ o.canCopy }}" hint-placeholder-val="{{ false }}">
@@ -9719,6 +9748,36 @@ async function ttJoinApi(code,first,last,invite,_again){
     return out;
   }catch(e){ console.error('ttJoinApi',e); return {ok:false,error:'Could not join. Check your connection and try again.'}; }
 }
+/* Studio's words for each /api/invite result. */
+const PB_INV_RESULT={sent:'Sent','recorded-not-sent':'Recorded, not sent (sending is off on this site)','not-a-test-recipient':'Not sent: not on this site\'s test list',
+  'already-a-member':'Already a member','already-invited':'Already invited (use Resend)','duplicate':'Listed twice','not-an-email':'Not an email address',
+  'removed':'Removed — restore them in Studio first','no-mail-setup':'Mail is not set up on this site','send-failed':'Could not send','rate-limited':'Too many invites this hour'};
+/* /api/inv-join: accept a Playbook invite link (the secret from ?inv). On
+   success the person is a member of the invite's organization, and join()
+   carries on as for a typed code. A Microsoft sign-in that still needs its
+   mailbox confirmed gets the 6-digit code screen (msCode:true), as
+   ensureMember does. */
+async function invJoinApi(invite,_again){
+  await authReady();
+  const u=firebase.auth().currentUser;
+  if(!u) return {ok:false,error:'Sign in first'};
+  try{
+    const r=await authFetch('/api/inv-join',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({invite})},15000);
+    let j={}; try{ j=await r.json(); }catch(e){}
+    if(r.ok&&j.ok) return j;
+    const out={ok:false,status:r.status,reason:j.code||'',error:j.error||'Could not join. Check your connection and try again.'};
+    if(out.reason==='ms-verify'){
+      const st=await msVerifyApi({action:'status'});
+      if(st.ok&&st.verified&&!_again) return invJoinApi(invite,true);
+      out.msCode=true;
+      out.error='Enter the 6-digit code we email to '+u.email+'.';
+      if(_msCodeHook) _msCodeHook();
+    }
+    return out;
+  }catch(e){ console.error('invJoinApi',e); return {ok:false,error:'Could not join. Check your connection and try again.'}; }
+}
 /* Set by the app while it is showing: opens the Microsoft code screen. */
 let _msCodeHook=null;
 /* /api/ms-verify: {action:'status'} says whether this Microsoft account has
@@ -11064,6 +11123,15 @@ class Component extends DCLogic {
         q.delete('tti'); q.delete('ttc');
         history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash); }
     }catch(e){}
+    /* A Playbook invite link (?inv=secret&c=CODE, /api/invite): kept for this
+       tab until they join, and taken out of the address bar. */
+    try{
+      const q=new URLSearchParams(location.search), t=q.get('inv');
+      const c=cleanCode(q.get('c')||'');
+      if(t&&/^[A-Za-z0-9_-]{20,80}$/.test(t)&&c){ sessionStorage.setItem('jj_inv',t); sessionStorage.setItem('jj_inv_code',c); }
+      if(q.has('inv')){ q.delete('inv'); q.delete('c');
+        history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash); }
+    }catch(e){}
     const signedIn=authReady();
     await _authFirst;
     /* Nobody signed in as the page opened means whoever arrives next signs in
@@ -11130,13 +11198,17 @@ class Component extends DCLogic {
       this.setState({booting:true});
       const progs=await this.myPrograms(me).catch(()=>null);
       if(progs&&progs.length)
-        return this.setState(this.withTTInvite({booting:false,view:'gate',known:null,gatePrograms:progs,enterNewCode:false}));
+        return this.setState(this.withInvite({booting:false,view:'gate',known:null,gatePrograms:progs,enterNewCode:false}));
       if(progs){
         if(saved) this.forgetSavedSession();
-        return this.setState(this.withTTInvite({booting:false,view:'gate',known:null,gatePrograms:[],enterNewCode:false,joinCode:''}));
+        return this.setState(this.withInvite({booting:false,view:'gate',known:null,gatePrograms:[],enterNewCode:false,joinCode:''}));
       }
-      if(!saved) return this.setState(this.withTTInvite({booting:false,view:'gate',known,joinCode:known?known.code:''}));
+      if(!saved) return this.setState(this.withInvite({booting:false,view:'gate',known,joinCode:known?known.code:''}));
     }
+    /* A Playbook invite link opened by someone already signed in here goes
+       to the code form for that organization, not back into their saved one. */
+    if(!isAdminEmail(me)&&this.pendingInvite())
+      return this.setState(this.withInvite({booting:false,view:'gate',known:null}));
     if(saved){
       const chk=await this.checkSavedMembership(saved);
       if(chk==='revoked'){ this.setState({idkey:saved.idkey});
@@ -11157,7 +11229,7 @@ class Component extends DCLogic {
         await new Promise(r=>setTimeout(r,Math.min(600+ai*250,2500)));
       }
     }
-    this.setState(this.withTTInvite({booting:false,view:'gate',known,joinCode:known?known.code:''}));
+    this.setState(this.withInvite({booting:false,view:'gate',known,joinCode:known?known.code:''}));
   }
   /* Reads the three documents a launch needs straight from the device and opens
      the app on them. Returns false when anything is missing, so the ordinary
@@ -14379,6 +14451,20 @@ class Component extends DCLogic {
       this.setState({gateStores:[],gateDepts:[],gateOrgName:'',joinStore:'',joinDept:''});
     }
   }
+  /* A Playbook invite waiting from ?inv (this tab only): { secret, code } or null. */
+  pendingInvite(){
+    try{ const t=sessionStorage.getItem('jj_inv')||'', c=sessionStorage.getItem('jj_inv_code')||'';
+      return t&&c?{secret:t,code:c}:null; }catch(e){ return null; }
+  }
+  clearInvite(){ try{ sessionStorage.removeItem('jj_inv'); sessionStorage.removeItem('jj_inv_code'); }catch(e){} }
+  /* The gate with any waiting invite: a Playbook one opens the code form with
+     its code filled in; otherwise Twin Thieves' (withTTInvite, unchanged). */
+  withInvite(patch){
+    const inv=this.pendingInvite();
+    if(!inv) return this.withTTInvite(patch);
+    return Object.assign({},patch,{enterNewCode:true,joinCode:inv.code,
+      gateNotice:"You've been invited to the Championship Teams Playbook. Enter your name, then tap Join."});
+  }
   async join(){
     const code=cleanCode(this.state.joinCode);
     const first=this.state.joinFirst.trim(), last=this.state.joinLast.trim();
@@ -14391,6 +14477,17 @@ class Component extends DCLogic {
     if(this.state.gateDepts.length&&!this.state.joinDept) return this.toast('Pick your department',true);
     this.setState({joining:true});
     this._msRetry=()=>this.join();
+    /* An invite link for this code is used first (/api/inv-join), then the
+       usual join below. Used or refused, it is tried once; a retry uses the
+       code. Not when the Microsoft code screen opened: the join after it uses
+       the invite. */
+    const pinv=this.pendingInvite();
+    if(pinv&&pinv.code===code){
+      const iv=await invJoinApi(pinv.secret);
+      if(iv.msCode){ this.setState({joining:false}); return null; }
+      this.clearInvite(); this.setState({gateNotice:''});
+      if(!iv.ok){ this.setState({joining:false}); return this.toast(iv.error,true); }
+    }
     const mem=await ensureMember(code,{sendLink:true});
     /* Not a Playbook code: it may be Twin Thieves'. /api/join answered
        no-program first, so a Playbook join never gets here. */
@@ -17750,6 +17847,116 @@ class Component extends DCLogic {
     if(ok) this.setState({orgList:this.state.orgList.slice()});
     else this.toast('Could not save',true);
     return ok;
+  }
+  /* ---- Playbook invites (Organizations → Invite; /api/invite) ---- */
+  /* POST /api/invite (admins): { ok, mode, results, allowlist } or { ok:false, error }. */
+  async pbInviteApi(body){
+    try{
+      await authReady();
+      const u=firebase.auth().currentUser; if(!u) return {ok:false,error:'Sign in first'};
+      const r=await authFetch('/api/invite',{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body)},30000);
+      let j={}; try{ j=await r.json(); }catch(e){}
+      return (r.ok&&j.ok)?j:{ok:false,error:j.error||'Could not reach the invite service'};
+    }catch(e){ return {ok:false,error:'Could not reach the invite service'}; }
+  }
+  /* The server changed the approved list (an invite added an address, or a
+     cancel took one off). Studio saves the whole org record, so its copy
+     must match, or the next Save would put the old list back. An unsaved
+     edit of the list gets the same addresses added or taken off. */
+  pbApplyAllowlist(code,list){
+    if(!Array.isArray(list)) return;
+    const o=this.state.orgList.find(x=>x.code===code); if(!o) return;
+    const before=Array.isArray(o.allowlist)?o.allowlist:[];
+    const added=list.filter(x=>before.indexOf(x)<0), gone=before.filter(x=>list.indexOf(x)<0);
+    const orgList=this.state.orgList.map(x=>x.code===code?Object.assign({},x,{allowlist:list.slice()}):x);
+    const st=this.orgStage(code);
+    if(Array.isArray(st.allowlist)&&(added.length||gone.length)){
+      const next=st.allowlist.filter(x=>gone.indexOf(x)<0).concat(added.filter(x=>st.allowlist.indexOf(x)<0));
+      if(this._allowDraft&&this._allowDraft.code===code) this._allowDraft=null;
+      this.setState({orgList},()=>this.stageOrg(code,{allowlist:next}));
+    } else this.setState({orgList});
+  }
+  async pbLoadInvites(code){
+    if(this.state.ttDemo) return this.setState({invRows:[],invLoading:false});
+    this.setState({invLoading:true});
+    let rows=[]; try{ rows=(await slistDocs('inv:'+code+':')).filter(r=>r&&r.email); }catch(e){}
+    if(this.state.invOrg===code) this.setState({invRows:rows,invLoading:false});
+  }
+  pbInviteToggle(code){
+    if(this.state.invOrg===code) return this.setState({invOrg:null,invResult:null});
+    this.setState({invOrg:code,invText:'',invResult:null,invRows:[]});
+    this.pbLoadInvites(code).catch(()=>{});
+  }
+  async pbSendInvites(code){
+    const s=this.state;
+    const emails=String(s.invText||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
+    if(!emails.length) return this.toast('Paste at least one email address',true);
+    if(emails.length>100) return this.toast('Up to 100 addresses at a time',true);
+    if(s.ttDemo) return this.toast('Invites need the server',true);
+    this.setState({invBusy:true,invResult:null});
+    const r=await this.pbInviteApi({action:'send',code,emails});
+    this.setState({invBusy:false});
+    if(!r.ok) return this.toast(r.error,true);
+    this.pbApplyAllowlist(code,r.allowlist);
+    this.setState({invResult:{mode:r.mode,results:r.results||[]},invText:''});
+    this.pbLoadInvites(code).catch(()=>{});
+  }
+  async pbInviteAction(action,inv){
+    if(action==='cancel'&&!window.confirm('Cancel the invite for '+inv.email+'? The link in their email stops working.')) return;
+    const r=await this.pbInviteApi({action,code:inv.code,email:inv.email});
+    if(!r.ok) return this.toast(r.error,true);
+    this.pbApplyAllowlist(inv.code,r.allowlist);
+    const res=(r.results||[])[0]||{};
+    if(action==='cancel') this.toast(r.list==='kept-last'?'Invite cancelled. They stay on the approved list: it would otherwise be empty, which opens the code to everyone.':'Invite cancelled');
+    else if(res.result==='removed') this.toast(inv.email+' was removed from this program. Restore them in Studio first.',true);
+    else if(res.result==='sent') this.toast('Invite resent');
+    else if(res.result==='recorded-not-sent') this.toast('New link recorded (sending is off on this site)');
+    else this.toast(PB_INV_RESULT[res.result]||'Could not resend',true);
+    this.pbLoadInvites(inv.code).catch(()=>{});
+  }
+  async pbPreviewInvite(code){
+    if(this.state.ttDemo) return this.toast('The email preview needs the server');
+    const r=await this.pbInviteApi({action:'preview',code});
+    if(!r.ok) return this.toast(r.error,true);
+    try{ const url=URL.createObjectURL(new Blob([r.html],{type:'text/html'})); window.open(url,'_blank','noopener'); }
+    catch(e){ this.toast('Could not open the preview',true); }
+  }
+  /* The Invite button and panel for one organization card. */
+  pbInviteVM(o){
+    const s=this.state, open=s.invOrg===o.code;
+    const v={invOpen:open,invLabel:open?'Close invite':'Invite',onInvToggle:()=>this.pbInviteToggle(o.code)};
+    if(!open) return v;
+    const list=Array.isArray(o.allowlist)?o.allowlist:[];
+    v.invListNote=list.length
+      ?'This organization has an approved list, so each invited address is added to it and the join code works for them too.'
+      :'Anyone with the code can join this organization. Invites leave that as it is: the link lets the person in, and nobody is added to an approved list.';
+    v.invText=s.invText||''; v.onInvText=e=>this.setState({invText:e.target.value});
+    v.invCount=(()=>{ const n=String(s.invText||'').split(/[\s,;]+/).filter(Boolean).length; return n?n+' address'+(n===1?'':'es'):''; })();
+    v.invSendLabel=s.invBusy?'Sending…':'Send invites';
+    v.onInvSend=()=>{ if(!s.invBusy) this.pbSendInvites(o.code); };
+    v.onInvPreview=()=>this.pbPreviewInvite(o.code);
+    const res=s.invResult;
+    v.invHasResult=!!res;
+    v.invModeNote=!res?'':(res.mode==='off'?'Sending is off on this site: invites are recorded, and no email goes out.'
+      :(res.mode==='test'?'Test mode: only this site\'s test addresses get an email.':'Invites are emailed.'));
+    v.invResults=(res&&res.results||[]).map(r=>({email:r.email,text:PB_INV_RESULT[r.result]||r.result,
+      style:'font-size:12.5px;color:'+(r.result==='sent'?'#2F7F55':(r.result==='recorded-not-sent'?'#5C4B00':'#8F2D13'))}));
+    const day=t=>{ try{ return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }catch(e){ return ''; } };
+    const chip=(bg,fg)=>'display:inline-block;font-weight:800;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;background:'+bg+';color:'+fg;
+    const rows=(s.invRows||[]).slice().sort((a,b)=>(b.sentAt||0)-(a.sentAt||0));
+    v.invSummary=s.invLoading?'Loading invites…':(rows.length?rows.length+' invite'+(rows.length===1?'':'s'):'No invites yet');
+    v.onInvReload=()=>this.pbLoadInvites(o.code).catch(()=>{});
+    v.invRows=rows.map(inv=>{
+      const st=inv.status==='joined'?'joined':(inv.status==='cancelled'?'cancelled':(inv.expiresAt>Date.now()?'invited':'expired'));
+      return {email:inv.email,
+        status:st==='joined'?'Joined':(st==='invited'?'Invited '+day(inv.sentAt):(st==='expired'?'Expired':'Cancelled')),
+        statusStyle:st==='joined'?chip('#E3F3EA','#2F7F55'):(st==='invited'?chip('#EAF6FC','#0A6C96'):(st==='expired'?chip('#FFF7CC','#5C4B00'):chip('#EEF1F5','#7E8D9C'))),
+        canResend:st!=='joined',canCancel:st==='invited',
+        onResend:()=>this.pbInviteAction('resend',Object.assign({code:o.code},inv)),
+        onCancel:()=>this.pbInviteAction('cancel',Object.assign({code:o.code},inv))}; });
+    return v;
   }
   // Removing a leader deletes their record for this code. Their scores, answers
   // and tool history go with it, so the confirm has to spell that out.
@@ -23736,6 +23943,7 @@ class Component extends DCLogic {
       open:s.openOrg===o.code,
       settingsLabel:s.openOrg===o.code?'Close settings':'Settings',
       onToggleSettings:()=>this.setState({openOrg:s.openOrg===o.code?null:o.code}),
+      ...this.pbInviteVM(o),
       logoUrl:o.logoUrl||'',
       logoUrl:this.orgVal(o,'logoUrl',''),
       onLogoUrl:e=>this.stageOrg(o.code,{logoUrl:e.target.value.trim()}),

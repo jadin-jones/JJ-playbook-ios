@@ -38,6 +38,9 @@ const V=o=>({value:JSON.stringify(o)});
     await setDoc(doc(d,'ttmembers','tia@s.org'),{orgs:['TT36']}); await setDoc(doc(d,'ttmembers','zed@s.org'),{orgs:['TT36']});
     await setDoc(J('ttlib:master'),V({lessons:[]}));
     await setDoc(J('ttinv:TT36:abc'),Object.assign(V({email:'tia@s.org',program:'TT36',status:'invited'}),{tokenHash:'h'}));
+    // Playbook invites (/api/invite): admins only, whatever the key looks like.
+    await setDoc(J('inv:T1:0123456789abcdef0123456789abcdef'),Object.assign(V({email:'ann@a.com',code:'T1',status:'invited'}),{tokenHash:'h'}));
+    await setDoc(J('inv:T1:sample-x'),Object.assign(V({email:'ann@a.com',code:'T1',status:'invited'}),{tokenHash:'h'}));
     await setDoc(J('org:TT36'),V({product:'tt',ttVersion:36,joinCode:'TWIN36'}));
     await setDoc(J('org:TT10'),V({product:'tt',ttVersion:10,joinCode:'TWIN10'}));
     await setDoc(J('ttm:TT36:tia-s-org'),Object.assign(V({name:'Tia',progress:{}}),{ownerEmail:'tia@s.org'}));
@@ -87,6 +90,11 @@ const V=o=>({value:JSON.stringify(o)});
    ['TT invites: Playbook member reads an invite',false,()=>getDoc(J(ann,'ttinv:TT36:abc'))],
    ['TT invites: student writes an invite',false,()=>setDoc(J(tia,'ttinv:TT36:abc'),V({status:'joined'}),{merge:true})],
    ['TT invites: admin reads an invite',true,()=>getDoc(J(adm,'ttinv:TT36:abc'))],
+   ['Playbook invites: member reads an invite to their org (even their own)',false,()=>getDoc(J(ann,'inv:T1:0123456789abcdef0123456789abcdef'))],
+   ['Playbook invites: member reads an inv: key that looks like a sample',false,()=>getDoc(J(ann,'inv:T1:sample-x'))],
+   ['Playbook invites: member writes an invite',false,()=>setDoc(J(ann,'inv:T1:0123456789abcdef0123456789abcdef'),V({status:'joined'}),{merge:true})],
+   ['Playbook invites: member creates an invite',false,()=>setDoc(J(ann,'inv:T1:ffff'),V({email:'ann@a.com'}))],
+   ['Playbook invites: admin reads an invite',true,()=>getDoc(J(adm,'inv:T1:0123456789abcdef0123456789abcdef'))],
    ['TT approved list: student reads it (even listed)',false,()=>getDoc(J(tia,'ttallow:TT36'))],
    ['TT approved list: Playbook member reads it',false,()=>getDoc(J(ann,'ttallow:TT36'))],
    ['TT approved list: student writes it',false,()=>setDoc(J(tia,'ttallow:TT36'),V({emails:[]}))],

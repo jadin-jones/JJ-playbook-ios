@@ -1,7 +1,11 @@
 /* Builds an invite email from the wording in invite-products.js.
  *
- *   render(product, programId, { email, link, code, site, expiresAt })
+ *   render(product, programId, { email, link, code, site, expiresAt, org })
  *     -> { from, subject, text, html }
+ *
+ * A product with a programs list (Twin Thieves) accepts only those ids and
+ * fills {lessonCount}. One without (the Playbook) takes any program id, the
+ * organization's code, and fills {org} from d.org.
  *
  * Plain text and HTML carry the same words. The HTML follows the
  * jadin-jones.com brand: navy header and footer (#033266, the logo's and the
@@ -34,18 +38,18 @@ function fmtDate(ms) {
 
 function render(productKey, programId, d) {
   const p = PRODUCTS[productKey];
-  if (!p || !p.programs[programId]) throw new Error('Unknown product or program');
+  if (!p || (p.programs ? !p.programs[programId] : !programId)) throw new Error('Unknown product or program');
   const e = p.email;
-  const vals = { product: p.name, lessonCount: String(p.programs[programId].lessonCount), email: d.email,
-    date: fmtDate(d.expiresAt), site: String(d.site || '').replace(/^https?:\/\//, ''), CODE: d.code };
-  const fill = t => String(t).replace(/\{(product|lessonCount|email|date|site|CODE)\}/g, (m, k) => vals[k]);
+  const vals = { product: p.name, lessonCount: p.programs ? String(p.programs[programId].lessonCount) : '', email: d.email,
+    date: fmtDate(d.expiresAt), site: String(d.site || '').replace(/^https?:\/\//, ''), CODE: d.code, org: String(d.org || '') };
+  const fill = t => String(t).replace(/\{(product|lessonCount|email|date|site|CODE|org)\}/g, (m, k) => vals[k]);
   const siteUrl = /^https?:\/\//.test(String(d.site || '')) ? String(d.site).replace(/\/+$/, '') : 'https://' + vals.site;
   // HTML: the same text, with the code, email and date picked out and the site a link.
-  const fillHtml = t => brand(esc(t).replace(/\{(product|lessonCount|email|date|site|CODE)\}/g, (m, k) =>
+  const fillHtml = t => brand(esc(t).replace(/\{(product|lessonCount|email|date|site|CODE|org)\}/g, (m, k) =>
     k === 'site' ? '<a href="' + esc(siteUrl) + '" style="color:' + BLUE + ';text-decoration:underline">' + esc(vals.site) + '</a>'
     : (k === 'CODE' || k === 'date' || k === 'email') ? '<strong>' + esc(vals[k]) + '</strong>' : esc(vals[k])), BLUE);
   // The headline: uppercase, the product's name in lime.
-  const head = brand(esc(e.lead).replace(/\{(product|lessonCount|email|date|site|CODE)\}/g, (m, k) =>
+  const head = brand(esc(e.lead).replace(/\{(product|lessonCount|email|date|site|CODE|org)\}/g, (m, k) =>
     k === 'product' ? '<span style="color:' + LIME + '">' + esc(vals.product) + '</span>' : esc(vals[k])), LIME);
 
   const subject = fill(e.subject);

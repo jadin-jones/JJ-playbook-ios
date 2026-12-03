@@ -65,9 +65,10 @@ service cloud.firestore {
       }
       // Twin Thieves keys never count as preview or sample records: tt-join
       // names ttm: records after the email, so sample-x@... would match.
+      // Nor do the Playbook's invites (inv:, /api/invite): admins only.
       function isPreviewOrSample() {
         return docId.matches('.*:(__preview__|sample-[^:]*)')
-          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib'])
+          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib', 'inv'])
           && !(parts().size() > 1 && parts()[1] in ['TT36', 'TT10']);
       }
       function ownsExisting() {
