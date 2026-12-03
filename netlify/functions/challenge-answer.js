@@ -32,7 +32,7 @@ const { withCors } = require('../lib/http');
 const { allow, HOUR } = require('../lib/rate-limit');
 const { getContact, patchContact, missingHubspotEnv } = require('../lib/hubspot');
 const { verifiedMember, reply } = require('../lib/member-auth');
-const { propForQuestion } = require('../lib/form-questions');
+const { propForQuestion, formValue } = require('../lib/form-questions');
 
 const COLL = 'jj_playbook';
 const PROP = 'playbook_challenge_responses';
@@ -72,7 +72,10 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
 
     // The same question as one on a website form (lib/form-questions): the
     // answer also goes in that form's property, so both sides see one answer.
-    const formProp = propForQuestion(prompt) || propForQuestion(title) || propForQuestion(question);
+    const formQ = propForQuestion(prompt) || propForQuestion(title) || propForQuestion(question);
+    // A number or choice field only takes a fitting answer (lib/form-questions).
+    const formVal = formQ ? formValue(formQ, answer) : null;
+    const formProp = formVal != null ? formQ : '';
 
     const contact = await getContact(c.email, [PROP]);
     if (!contact) return reply(200, { ok: true, hubspot: 'no-contact' });
@@ -91,7 +94,7 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     const out = JSON.stringify(list);
     if (out.length > MAX_PROP) return reply(413, { error: 'Saved in the Playbook; HubSpot was not updated (too much text).', code: 'hubspot-full' });
     const patch = { [PROP]: out };
-    if (formProp) patch[formProp] = answer;
+    if (formProp) patch[formProp] = formVal;
     const ok = await patchContact(c.email, patch);
     return reply(200, Object.assign({ ok: true, hubspot: ok ? 'saved' : 'no-contact' }, formProp && ok ? { formProperty: formProp } : {}));
   } catch (e) {

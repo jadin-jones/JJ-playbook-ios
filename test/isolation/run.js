@@ -1419,7 +1419,23 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
         && fq.propForQuestion('What is the toughest challenge you think you\u2019ll have to overcome to achieve that goal') === 'ctc_obstacle'
         && fq.propForQuestion('Over the last two weeks, what is one example when you were the buffalo?') === ''
         && fq.propForQuestion('') === '' && fq.FORM_QUESTIONS.every(([k]) => PORTAL_PROPS.indexOf(k) >= 0));
+      ok('form questions: number and choice fields only take a fitting answer; free-text fields take any answer',
+        fq.formValue('ctc_direct_reports', ' 12 ') === '12' && fq.formValue('ctc_direct_reports', 'about twelve') === null
+        && fq.formValue('ctc_time_in_role', '1 TO 5 years.') === '1 to 5 years' && fq.formValue('ctc_time_in_role', 'a while') === null
+        && fq.formValue('ctc_attendance', 'virtual') === 'Virtual' && fq.formValue('ctc_strengths', 'Listening') === 'Listening'
+        && fq.formValue('ctc_strengths', '  ') === null);
     }
+    // A challenge asking a number question: a sentence is kept out of the number field, so the save still works.
+    st.docs['jj_playbook/challenges:ACME26'].value = JSON.stringify(Object.assign(JSON.parse(st.docs['jj_playbook/challenges:ACME26'].value),
+      { items: JSON.parse(st.docs['jj_playbook/challenges:ACME26'].value).items.concat([{ id: 'chN', title: 'Team size', prompt: 'How many people report directly to you?', createdAt: 5 }]) }));
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'chN', answer: 'About a dozen' });
+    ok('challenge-answer: an answer a number or choice field cannot take is not written there; the save still succeeds',
+      j.code === 200 && j.body.hubspot === 'saved' && !j.body.formProperty && Object.keys(patches()[0].body.properties).join() === 'playbook_challenge_responses');
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'chN', answer: '12' });
+    ok('challenge-answer: a fitting answer to a number question fills that field',
+      j.code === 200 && j.body.formProperty === 'ctc_direct_reports' && patches()[0].body.properties.ctc_direct_reports === '12');
     hs.status = 500; j = await ca('T', { id: 'ch1', answer: 'Down' }); hs.status = null;
     ok('challenge-answer: a HubSpot failure is a 502 that says the Playbook copy is kept', j.code === 502 && /Saved in the Playbook/.test(j.body.error));
 
