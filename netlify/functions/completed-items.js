@@ -1,4 +1,4 @@
-/* A leader's Completed Items: what they submitted, read from HubSpot.
+/* A leader's Completed Files (the Completed Items feature): what they submitted, read from HubSpot.
  *
  * POST /api/completed-items   Authorization: Bearer <Firebase ID token>
  *   {}  (nothing in the body is used)
@@ -12,8 +12,8 @@
  * It reads one HubSpot contact by email and answers
  *   { ok, items:[{ key, title, kind:'qa'|'result', fields:[{ label, value }],
  *                  summary?, updatedAt }] }
- * with three possible items: Intake form, Be the Buffalo Challenge and
- * Playbook Assessment. Empty fields are left out, and an item with none is
+ * with four possible items: Intake form, Be the Buffalo Challenge,
+ * Playbook Assessment and 2027 Goals & Commitments. Empty fields are left out, and an item with none is
  * left out. updatedAt (ms, or null) is the newest change among the item's
  * shown fields, from HubSpot's property history; items come newest first. No contact in HubSpot → { ok, items:[] }. Read-only: nothing is
  * written anywhere (apart from the rate limit's own count).
@@ -44,7 +44,10 @@ const ITEMS = [
     ['playbook_assessment_total', 'Total score'],
     ['playbook_assessment_type', 'Leader type'],
     ['playbook_assessment_focus', 'Focus area'],
-    ['playbook_assessment_scores', 'Scores']] }
+    ['playbook_assessment_scores', 'Scores']] },
+  { key: 'goals2027', title: '2027 Goals & Commitments', kind: 'qa', fields: [
+    ['team_goal_2027', '2027 Team Goal'],
+    ['n2027_commitment', '2027 Commitment']] }
 ];
 const PROPS = ITEMS.reduce((a, it) => a.concat(it.fields.map(f => f[0])), []);
 
@@ -93,7 +96,7 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     return reply(200, { ok: true, items: contact ? group(contact.properties, contact.history) : [] });
   } catch (e) {
     console.error('completed-items', e && e.message);
-    return reply(502, { error: 'Could not load your completed items right now. Try again in a moment.' });
+    return reply(502, { error: 'Could not load your completed files right now. Try again in a moment.' });
   }
 });
 

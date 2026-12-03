@@ -2676,7 +2676,7 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ showCompleted }}" hint-placeholder-val="{{ false }}">
 <div style="padding:18px 14px 0;animation:jjIn .28s ease both">
-<h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Completed Items</h2>
+<h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Completed Files</h2>
 <p style="color:#37475C;font-size:13.5px;line-height:1.6;margin:7px 0 4px">What you have submitted to the program, and challenges from your program team.</p>
 <sc-if value="{{ ci.hasOpen }}" hint-placeholder-val="{{ false }}">
 <div style="font-weight:900;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;margin:18px 2px 9px">Challenges</div>
@@ -12843,7 +12843,7 @@ class Component extends DCLogic {
       try{ j=await r.json(); }catch(e){}
       ok=r.ok&&j.ok; }catch(e){}
     if(ok) this.setState({ciItems:Array.isArray(j.items)?j.items:[],ciState:'ready'});
-    else this.setState({ciState:'error',ciErr:j.error||'Could not load your completed items. Check your connection and try again.'});
+    else this.setState({ciState:'error',ciErr:j.error||'Could not load your completed files. Check your connection and try again.'});
   }
   async answerChallenge(c){
     const s=this.state;
@@ -24118,7 +24118,7 @@ class Component extends DCLogic {
         ? 'This organization\u2019s own copy. Edits here reach nobody else.'
         : 'The shared program every organization starts from. Edits here reach all of them.'),
       coach:'What the in-app assistant reads before it answers \u2014 for every organization you run.',
-      challenges:'Questions posed to the members of one organization, answered under Completed Items. Answers are saved to the member\u2019s account and copied to their HubSpot contact.',
+      challenges:'Questions posed to the members of one organization, answered under Completed Files. Answers are saved to the member\u2019s account and copied to their HubSpot contact.',
       settings:'Codes, stores, wording, toggles \u2014 and how this organization is actually using the app.'}[s.adminTab]||'';
     const A={isSettings:s.adminTab==='settings',isScores:s.adminTab==='scores',isOrgs:grp==='orgs'&&!s.activeOrg,isRoster:s.adminTab==='roster'&&!s.selectedLeader,isLeader:s.adminTab==='roster'&&!!s.selectedLeader,isContent:s.adminTab==='content',isCoach:s.adminTab==='coach',isChallenges:s.adminTab==='challenges',
       orgs:[],roster:[],modules:[],leaderAnswers:[],newOrgFields:[]};
@@ -26803,7 +26803,7 @@ class Component extends DCLogic {
          {k:'me',g:'●',l:'My Profile',v:'ttme',n:0}]
       : [{k:'playbook',g:'▲',l:this.wordFor('tabPlaybook','Playbook'),v:'home',n:0,gc:W?'#00A3E0':'#FFFFFF'},
          {k:'toolkit',g:'🧰',l:this.wordFor('tabToolkit','Toolkit'),v:'toolkit',n:0},
-         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Items':'Completed'),v:'completed',n:0},
+         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Files':'Completed'),v:'completed',n:0},
          {k:'assess',g:'◎',l:this.wordFor('tabAssess','Assessment'),v:'score',n:0,gc:'#00A3E0'},
          {k:'hub',g:'✉',l:this.wordFor('tabHub',this.ccGroup()?'Inbox':'Resources'),v:'hub',n:nu+ne+nc,mail:true}]
           .concat(v.hasCoachTab?[{k:'notes',g:'✎',l:v.coachTabLabel,v:'notes',
