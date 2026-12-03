@@ -11,10 +11,11 @@
  *
  * It reads one HubSpot contact by email and answers
  *   { ok, items:[{ key, title, kind:'qa'|'result', fields:[{ label, value }],
- *                  summary? }] }
+ *                  summary?, updatedAt }] }
  * with three possible items: Intake form, Be the Buffalo Challenge and
  * Playbook Assessment. Empty fields are left out, and an item with none is
- * left out. No contact in HubSpot → { ok, items:[] }. Read-only: nothing is
+ * left out. updatedAt (ms, or null) is the newest change among the item's
+ * shown fields, from HubSpot's property history; items come newest first. No contact in HubSpot → { ok, items:[] }. Read-only: nothing is
  * written anywhere (apart from the rate limit's own count).
  *
  * Env: FIREBASE_*, HUBSPOT_TOKEN.
@@ -22,7 +23,7 @@
 const { missingEnv } = require('../lib/firebase-admin');
 const { withCors } = require('../lib/http');
 const { allow, HOUR } = require('../lib/rate-limit');
-const { getContact, missingHubspotEnv } = require('../lib/hubspot');
+const { getContactWithHistory, missingHubspotEnv } = require('../lib/hubspot');
 const { verifiedMember, reply } = require('../lib/member-auth');
 
 const ITEMS = [
@@ -60,18 +61,24 @@ function scoresText(v) {
   return s;
 }
 
-function group(props) {
+/* The newest timestamp in one property's history (0 if none). */
+const lastChange = (history, k) => (Array.isArray(history && history[k]) ? history[k] : [])
+  .reduce((m, x) => { const t = Date.parse(x && x.timestamp); return t > m ? t : m; }, 0);
+
+function group(props, history) {
   return ITEMS.map(it => {
-    const fields = it.fields.map(([k, label]) => ({ label, value: k === 'playbook_assessment_scores' ? scoresText(props[k]) : text(props[k]) }))
+    const shown = it.fields.map(([k, label]) => ({ k, label, value: k === 'playbook_assessment_scores' ? scoresText(props[k]) : text(props[k]) }))
       .filter(f => f.value);
-    if (!fields.length) return null;
-    const out = { key: it.key, title: it.title, kind: it.kind, fields };
+    if (!shown.length) return null;
+    const fields = shown.map(f => ({ label: f.label, value: f.value }));
+    const at = shown.reduce((m, f) => Math.max(m, lastChange(history, f.k)), 0);
+    const out = { key: it.key, title: it.title, kind: it.kind, fields, updatedAt: at || null };
     if (it.key === 'assessment') {
       const total = text(props.playbook_assessment_total), type = text(props.playbook_assessment_type), focus = text(props.playbook_assessment_focus);
       out.summary = [total && 'Total ' + total, type, focus && 'Focus: ' + focus].filter(Boolean).join(' · ');
     }
     return out;
-  }).filter(Boolean);
+  }).filter(Boolean).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
 exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async function (event) {
@@ -82,8 +89,8 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     const c = await verifiedMember(event);
     if (c.refuse) return c.refuse;
     if (!(await allow('completed-items', c.uid, 60, HOUR))) return reply(429, { error: 'Too many requests. Try again later.', code: 'wait' });
-    const contact = await getContact(c.email, PROPS);
-    return reply(200, { ok: true, items: contact ? group(contact.properties) : [] });
+    const contact = await getContactWithHistory(c.email, PROPS);
+    return reply(200, { ok: true, items: contact ? group(contact.properties, contact.history) : [] });
   } catch (e) {
     console.error('completed-items', e && e.message);
     return reply(502, { error: 'Could not load your completed items right now. Try again in a moment.' });

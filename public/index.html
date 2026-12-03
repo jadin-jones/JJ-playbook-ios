@@ -2678,36 +2678,22 @@ sc-if,sc-for{display:none!important}
 <div style="padding:18px 14px 0;animation:jjIn .28s ease both">
 <h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Completed Items</h2>
 <p style="color:#37475C;font-size:13.5px;line-height:1.6;margin:7px 0 4px">What you have submitted to the program, and challenges from your program team.</p>
-<sc-if value="{{ ci.hasChallenges }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ ci.hasOpen }}" hint-placeholder-val="{{ false }}">
 <div style="font-weight:900;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;margin:18px 2px 9px">Challenges</div>
-<sc-for list="{{ ci.challenges }}" as="cc" hint-placeholder-count="1">
+<sc-for list="{{ ci.open }}" as="cc" hint-placeholder-count="1">
 <div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px">
 <div style="font-weight:900;font-size:16px;color:#0C1B2E">{{ cc.title }}</div>
 <sc-if value="{{ cc.hasPrompt }}" hint-placeholder-val="{{ true }}">
 <p style="font-size:13.5px;line-height:1.6;color:#37475C;margin:6px 0 0;white-space:pre-wrap;text-wrap:pretty">{{ cc.prompt }}</p>
 </sc-if>
-<sc-if value="{{ cc.answered }}" hint-placeholder-val="{{ false }}">
-<div style="background:#F6F9FC;border-left:3px solid #00A3E0;border-radius:8px;padding:11px 13px;margin-top:11px">
-<p style="font-size:13.5px;line-height:1.6;color:#0C1B2E;margin:0;white-space:pre-wrap;text-wrap:pretty">{{ cc.answer }}</p>
-</div>
-<div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-<span style="flex:1;font-size:11.5px;color:#7E8D9C">{{ cc.answeredOn }}</span>
-<button sc-camel-on-click="{{ cc.onEdit }}" style="flex:none;background:none;border:none;padding:6px 0;font-family:inherit;font-weight:900;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#0A6C96;cursor:pointer">Edit answer</button>
-</div>
-</sc-if>
-<sc-if value="{{ cc.editing }}" hint-placeholder-val="{{ true }}">
 <textarea value="{{ cc.draft }}" sc-camel-on-change="{{ cc.onDraft }}" placeholder="Your answer…" maxlength="5000" style="width:100%;min-height:110px;margin-top:11px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:11px 12px;font-size:14px;font-family:inherit;color:#0C1B2E;line-height:1.55;resize:vertical"></textarea>
 <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:9px">
-<sc-if value="{{ cc.canCancel }}" hint-placeholder-val="{{ false }}">
-<button sc-camel-on-click="{{ cc.onCancel }}" style="flex:none;background:none;border:none;padding:10px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;cursor:pointer">Cancel</button>
-</sc-if>
 <button sc-camel-on-click="{{ cc.onSubmit }}" style="{{ cc.submitStyle }}">{{ cc.submitLabel }}</button>
 </div>
-</sc-if>
 </div>
 </sc-for>
 </sc-if>
-<div style="font-weight:900;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;margin:18px 2px 9px">Submitted</div>
+<div style="font-weight:900;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;margin:18px 2px 9px">Completed</div>
 <sc-if value="{{ ci.loading }}" hint-placeholder-val="{{ false }}">
 <div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px;color:#7E8D9C;font-size:13px">Loading your submissions…</div>
 </sc-if>
@@ -2727,18 +2713,42 @@ sc-if,sc-for{display:none!important}
 <p style="font-size:13px;line-height:1.55;color:#7E8D9C;margin:5px 0 0">Your intake form, Be the Buffalo Challenge and Playbook Assessment will appear here once you have submitted them.</p>
 </div>
 </sc-if>
-<sc-for list="{{ ci.items }}" as="cit" hint-placeholder-count="0">
-<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;padding:15px 16px;margin:0 0 12px">
-<div style="font-weight:900;font-size:16px;color:#0C1B2E">{{ cit.title }}</div>
-<sc-if value="{{ cit.hasSummary }}" hint-placeholder-val="{{ false }}">
-<div style="background:#EAF6FC;border:1px solid #BEDDF3;border-radius:9px;padding:10px 12px;margin-top:9px;font-weight:800;font-size:13.5px;color:#0A6C96">{{ cit.summary }}</div>
+<sc-for list="{{ ci.done }}" as="cd" hint-placeholder-count="3">
+<div style="background:#FFFFFF;border:1px solid #DCE6F0;border-radius:14px;margin:0 0 10px;overflow:hidden">
+<button sc-camel-on-click="{{ cd.onToggle }}" aria-expanded="{{ cd.ariaExpanded }}" style="width:100%;display:flex;align-items:center;gap:12px;background:none;border:none;padding:15px 16px;font-family:inherit;text-align:left;cursor:pointer">
+<span style="flex:1;min-width:0">
+<span style="display:block;font-weight:900;font-size:15.5px;color:#0C1B2E">{{ cd.title }}</span>
+<span style="display:block;font-size:12px;color:#7E8D9C;margin-top:3px">{{ cd.dateLabel }}</span>
+</span>
+<span style="{{ cd.chevStyle }}">▾</span>
+</button>
+<sc-if value="{{ cd.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding:0 16px 15px">
+<sc-if value="{{ cd.hasSummary }}" hint-placeholder-val="{{ false }}">
+<div style="background:#EAF6FC;border:1px solid #BEDDF3;border-radius:9px;padding:10px 12px;font-weight:800;font-size:13.5px;color:#0A6C96">{{ cd.summary }}</div>
 </sc-if>
-<sc-for list="{{ cit.fields }}" as="cf" hint-placeholder-count="3">
+<sc-for list="{{ cd.fields }}" as="cf" hint-placeholder-count="3">
 <div style="padding:11px 0 0;margin-top:11px;border-top:1px solid #EAF1F8">
-<div style="font-weight:800;font-size:12px;line-height:1.45;color:#5E6E80">{{ cf.label }}</div>
+<div style="font-weight:800;font-size:12px;line-height:1.45;color:#5E6E80;white-space:pre-wrap">{{ cf.label }}</div>
+<sc-if value="{{ cf.hasValue }}" hint-placeholder-val="{{ true }}">
 <p style="font-size:14px;line-height:1.6;color:#0C1B2E;margin:4px 0 0;white-space:pre-wrap;text-wrap:pretty">{{ cf.value }}</p>
+</sc-if>
 </div>
 </sc-for>
+<sc-if value="{{ cd.canEdit }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;justify-content:flex-end;margin-top:8px">
+<button sc-camel-on-click="{{ cd.onEdit }}" style="flex:none;background:none;border:none;padding:6px 0;font-family:inherit;font-weight:900;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#0A6C96;cursor:pointer">Edit answer</button>
+</div>
+</sc-if>
+<sc-if value="{{ cd.editing }}" hint-placeholder-val="{{ false }}">
+<textarea value="{{ cd.draft }}" sc-camel-on-change="{{ cd.onDraft }}" placeholder="Your answer…" maxlength="5000" style="width:100%;min-height:110px;margin-top:11px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:11px 12px;font-size:14px;font-family:inherit;color:#0C1B2E;line-height:1.55;resize:vertical"></textarea>
+<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:9px">
+<button sc-camel-on-click="{{ cd.onCancel }}" style="flex:none;background:none;border:none;padding:10px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;cursor:pointer">Cancel</button>
+<button sc-camel-on-click="{{ cd.onSubmit }}" style="{{ cd.submitStyle }}">{{ cd.submitLabel }}</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
 </div>
 </sc-for>
 </div>
@@ -12720,42 +12730,57 @@ class Component extends DCLogic {
       .then(r=>{ if(!r.ok) console.warn('challenge-answer',r.status); })
       .catch(e=>console.warn('challenge-answer',e&&e.message));
   }
+  /* Completed Items: challenges not yet answered keep their answer box at
+     the top; everything done (the HubSpot items and answered challenges) is
+     one list of collapsed rows, newest first, each with its date. */
   completedRender(v){
     const s=this.state;
     const ans=(s.resp&&s.resp.challenges)||{};
     const list=Array.isArray(s.challenges)?s.challenges:[];
     const items=Array.isArray(s.ciItems)?s.ciItems:[];
     const st=s.ciState||'';
-    const day=t=>t?new Date(t).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'';
+    const open=s.ciOpen||{};
+    const day=t=>t?new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
     const btn=on=>'flex:none;border:none;border-radius:10px;padding:12px 18px;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:.09em;text-transform:uppercase;cursor:'
       +(on?'pointer':'default')+';background:'+(on?'#0C2647':'#EAF1F8')+';color:'+(on?'#FFFFFF':'#9DAAB8');
+    const setDraft=(id,val)=>this.setState({chDraft:Object.assign({},this.state.chDraft||{},{[id]:val})});
+    const editor=(c,a)=>{
+      const busy=s.chBusy===c.id, d=(s.chDraft||{})[c.id], val=d!=null?d:(a?a.answer:'');
+      const ready=!!String(val).trim()&&!busy;
+      return {draft:val,
+        onDraft:e=>setDraft(c.id,e.target.value),
+        onSubmit:()=>{ if(ready) this.answerChallenge(c); },
+        canCancel:!!a,
+        onCancel:()=>{ const dr=Object.assign({},this.state.chDraft||{}); delete dr[c.id];
+          this.setState({chEdit:null,chDraft:dr}); },
+        submitLabel:busy?'Saving…':(a?'Save answer':'Submit answer'),
+        submitStyle:btn(ready)}; };
+    const row=(key,title,at,extra)=>{
+      const isOpen=!!open[key];
+      return Object.assign({key,title,date:at||0,dateLabel:day(at),open:isOpen,ariaExpanded:isOpen?'true':'false',
+        onToggle:()=>this.setState({ciOpen:Object.assign({},this.state.ciOpen||{},{[key]:!isOpen})}),
+        chevStyle:'flex:none;font-size:13px;line-height:1;color:#7E8D9C;transition:transform .2s;transform:rotate('+(isOpen?'180deg':'0deg')+')',
+        hasSummary:false,summary:'',fields:[],isChallenge:false,editing:false,canEdit:false},extra); };
+    const done=items.map(it=>row('hs:'+(it.key||it.title),it.title||'',it.updatedAt||0,{
+        hasSummary:!!it.summary, summary:it.summary||'',
+        fields:(it.fields||[]).map(f=>({label:f.label||'',value:f.value||'',hasValue:!!f.value}))}))
+      .concat(list.filter(c=>ans[c.id]).map(c=>{ const a=ans[c.id], editing=s.chEdit===c.id;
+        return row('ch:'+c.id,c.title||'Challenge',a.answeredAt||0,Object.assign({
+          // While it is being edited the answer is in the box, not above it too.
+          fields:[{label:c.prompt||c.title||'',value:a.answer||'',hasValue:!editing}],
+          isChallenge:true, editing, canEdit:!editing,
+          onEdit:()=>this.setState({chEdit:c.id})},editor(c,a))); }))
+      .sort((x,y)=>y.date-x.date);
     v.ci={
       loading:st==='loading',
       hasError:st==='error', error:s.ciErr||'',
       onRetry:()=>this.loadCompleted(),
       isPreview:st==='preview',
-      hasChallenges:list.length>0,
-      challenges:list.map(c=>{
-        const a=ans[c.id], editing=!a||s.chEdit===c.id, busy=s.chBusy===c.id;
-        const d=(s.chDraft||{})[c.id], val=d!=null?d:(a?a.answer:'');
-        const ready=!!String(val).trim()&&!busy;
-        return {key:c.id, title:c.title||'Challenge', prompt:c.prompt||'', hasPrompt:!!c.prompt,
-          answered:!!a&&!editing, editing, answer:a?a.answer:'',
-          answeredOn:a?('Answered '+day(a.answeredAt)):'',
-          draft:val,
-          onDraft:e=>this.setState({chDraft:Object.assign({},this.state.chDraft||{},{[c.id]:e.target.value})}),
-          onSubmit:()=>{ if(ready) this.answerChallenge(c); },
-          onEdit:()=>this.setState({chEdit:c.id}),
-          canCancel:!!a&&editing,
-          onCancel:()=>{ const dr=Object.assign({},this.state.chDraft||{}); delete dr[c.id];
-            this.setState({chEdit:null,chDraft:dr}); },
-          submitLabel:busy?'Saving…':(a?'Save answer':'Submit answer'),
-          submitStyle:btn(ready)}; }),
-      hasItems:items.length>0,
-      items:items.map(it=>({key:it.key||it.title, title:it.title||'',
-        hasSummary:!!it.summary, summary:it.summary||'',
-        fields:(it.fields||[]).map(f=>({label:f.label||'',value:f.value||''}))})),
-      empty:st==='ready'&&!items.length
+      open:list.filter(c=>!ans[c.id]).map(c=>Object.assign({key:c.id,title:c.title||'Challenge',
+        prompt:c.prompt||'',hasPrompt:!!c.prompt},editor(c,null))),
+      hasOpen:list.some(c=>!ans[c.id]),
+      done, hasDone:done.length>0,
+      empty:st==='ready'&&!done.length
     };
   }
   /* ---- Attaching a file to coach knowledge ----
@@ -26595,8 +26620,8 @@ class Component extends DCLogic {
          {k:'me',g:'●',l:'My Profile',v:'ttme',n:0}]
       : [{k:'playbook',g:'▲',l:this.wordFor('tabPlaybook','Playbook'),v:'home',n:0,gc:W?'#00A3E0':'#FFFFFF'},
          {k:'toolkit',g:'🧰',l:this.wordFor('tabToolkit','Toolkit'),v:'toolkit',n:0},
-         {k:'assess',g:'◎',l:this.wordFor('tabAssess','Assessment'),v:'score',n:0,gc:'#00A3E0'},
          {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Items':'Completed'),v:'completed',n:0},
+         {k:'assess',g:'◎',l:this.wordFor('tabAssess','Assessment'),v:'score',n:0,gc:'#00A3E0'},
          {k:'hub',g:'✉',l:this.wordFor('tabHub',this.ccGroup()?'Inbox':'Resources'),v:'hub',n:nu+ne+nc,mail:true}]
           .concat(v.hasCoachTab?[{k:'notes',g:'✎',l:v.coachTabLabel,v:'notes',
              n:this.notesUnread()?1:0,gc:'#FADA01'}]:[])
