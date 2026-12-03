@@ -1486,6 +1486,51 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     global.fetch = realFetch;
   }
 
+  // ---- Notifications: "Not now" on the launch prompt is remembered on the device. ----
+  await (async () => {
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const grab = name => {
+      const m = html.match(new RegExp('\\n  (?:async )?' + name + '\\([^)]*\\)\\{'));
+      if (!m) return '';
+      const a = m.index + 1, b = html.slice(a + 1).search(/\n  (?:async )?[A-Za-z_$][\w$]*\([^)]*\)\{/);
+      const body = html.slice(a, b < 0 ? undefined : a + 1 + b);
+      return body.slice(0, body.lastIndexOf('}') + 1).trim();
+    };
+    const names = ['pushAskDue', 'pushAskLaterHere', 'setPushAskLater', 'dismissPushAsk', 'pushOffHere', 'setPushOffHere', 'enablePush'];
+    const srcs = names.map(grab);
+    if (srcs.some(x => !x)) return ok('push ask: methods found', false, names.filter((_, i) => !srcs[i]).join());
+    const store = {};
+    const localStorage = {
+      getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }
+    };
+    const Notification = { permission: 'default', requestPermission: async () => 'default' };
+    const navigator = {};
+    const Obj = new Function('localStorage', 'Notification', 'navigator', 'PUSH_VAPID_KEY',
+      'return ({' + srcs.join(',\n') + '});')(localStorage, Notification, navigator, 'x');
+    // One "launch" of the app on this device: fresh in-memory state, same localStorage.
+    const launch = () => Object.assign(Object.create(Obj), {
+      state: { role: 'leader', previewMode: false, pushOn: false, pushBusy: false },
+      isTT: () => false, isNativeApp: () => false, pushSupported: () => true, fbMessaging: () => null, nativePush: () => null,
+      setState(p) { Object.assign(this.state, p); }
+    });
+    const a = launch();
+    ok('push ask: offered on a first open', a.pushAskDue() === true);
+    a.state.pushAsk = true; await a.dismissPushAsk();
+    ok('push ask: "Not now" closes it and writes jj_push_ask_later on the device', a.state.pushAsk === false && store.jj_push_ask_later === '1' && a.pushAskDue() === false);
+    const b = launch();
+    ok('push ask: not offered again on the next open after "Not now"', b.pushAskDue() === false);
+    ok('push ask: "Not now" does not switch notifications off (jj_push_off untouched)', !('jj_push_off' in store));
+    await b.enablePush();
+    ok('push ask: an automatic enablePush leaves the dismissal in place', store.jj_push_ask_later === '1');
+    await b.enablePush(true);
+    ok('push ask: the Settings switch (enablePush(true)) clears the dismissal', !('jj_push_ask_later' in store) && launch().pushAskDue() === true);
+    const n = launch(); n.isNativeApp = () => true; n._nativePermChecked = true; n._nativeGranted = false;
+    store.jj_push_ask_later = '1';
+    ok('push ask: the iOS app path is unchanged (it never shows this prompt)', n.pushAskDue() === true);
+    delete store.jj_push_ask_later;
+    ok('push ask: no in-memory-only dismissal left', !/_pushAskLater/.test(html));
+  })();
+
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
