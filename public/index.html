@@ -7672,9 +7672,13 @@ Or upload a file — text, .vtt, .srt or an MP4
 <option value="{{ co.value }}" selected="{{ co.sel }}">{{ co.label }}</option>
 </sc-for>
 </sc-raw-select>
-<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin-bottom:6px">{{ admin.chal.summary }}</div>
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+<div style="flex:1;min-width:0;font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">{{ admin.chal.summary }}</div>
+<button sc-camel-on-click="{{ admin.chal.onRefresh }}" style="flex:none;background:none;border:none;padding:6px 0;font-family:inherit;font-weight:900;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0A6C96;cursor:pointer">{{ admin.chal.refreshLabel }}</button>
+</div>
 <sc-for list="{{ admin.chal.rows }}" as="chr" hint-placeholder-count="0">
-<div style="display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid #EAF1F8">
+<div data-ch-row="1" style="padding:12px 0;border-top:1px solid #EAF1F8">
+<div style="display:flex;align-items:flex-start;gap:10px">
 <span style="flex:1;min-width:0">
 <span style="display:block;font-weight:800;font-size:14px;color:#0C1B2E">{{ chr.title }}</span>
 <span style="display:block;font-size:12.5px;line-height:1.5;color:#37475C;margin-top:3px;white-space:pre-wrap;text-wrap:pretty">{{ chr.prompt }}</span>
@@ -7682,6 +7686,49 @@ Or upload a file — text, .vtt, .srt or an MP4
 </span>
 <button sc-camel-on-click="{{ chr.onEdit }}" style="flex:none;background:none;border:none;padding:8px;font-family:inherit;font-weight:900;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0A6C96;cursor:pointer">Edit</button>
 <button sc-camel-on-click="{{ chr.onDel }}" style="flex:none;background:none;border:none;padding:8px;font-family:inherit;font-weight:900;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#D5502B;cursor:pointer">Remove</button>
+</div>
+<div data-ch-track="1" style="background:#F6F9FC;border:1px solid #DCE6F0;border-radius:10px;padding:10px 12px;margin-top:9px">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="flex:1;min-width:0;font-weight:800;font-size:12.5px;color:#0C1B2E">{{ chr.trackLabel }}</span>
+<sc-if value="{{ chr.trackReady }}" hint-placeholder-val="{{ true }}">
+<button sc-camel-on-click="{{ chr.onTrack }}" aria-expanded="{{ chr.trackAria }}" style="flex:none;background:none;border:none;padding:4px 0;font-family:inherit;font-weight:900;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0A6C96;cursor:pointer">{{ chr.trackBtn }}</button>
+</sc-if>
+</div>
+<sc-if value="{{ chr.trackReady }}" hint-placeholder-val="{{ true }}">
+<div style="height:6px;border-radius:3px;background:#DCE6F0;margin-top:7px;overflow:hidden"><div style="{{ chr.trackBar }}"></div></div>
+</sc-if>
+<sc-if value="{{ chr.trackOpen }}" hint-placeholder-val="{{ false }}">
+<div>
+<sc-if value="{{ chr.noMembers }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:12.5px;line-height:1.5;color:#7E8D9C;margin:10px 0 0">No members have joined this organization yet.</p>
+</sc-if>
+<sc-if value="{{ chr.hasDone }}" hint-placeholder-val="{{ true }}">
+<div style="font-weight:900;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#1E8E5A;margin:12px 0 2px">{{ chr.doneHead }}</div>
+<sc-for list="{{ chr.done }}" as="chd" hint-placeholder-count="2">
+<div style="padding:9px 0;border-top:1px solid #EAF1F8">
+<div style="display:flex;align-items:baseline;gap:8px">
+<span style="flex:1;min-width:0;font-weight:800;font-size:13px;color:#0C1B2E">{{ chd.name }}</span>
+<span style="flex:none;font-size:11.5px;color:#7E8D9C">{{ chd.dateLabel }}</span>
+</div>
+<p style="font-size:13px;line-height:1.55;color:#37475C;margin:4px 0 0;white-space:pre-wrap;text-wrap:pretty">{{ chd.answer }}</p>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{ chr.hasTodo }}" hint-placeholder-val="{{ true }}">
+<div style="font-weight:900;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#D5502B;margin:12px 0 2px">{{ chr.todoHead }}</div>
+<sc-for list="{{ chr.todo }}" as="cht" hint-placeholder-count="2">
+<div style="padding:7px 0;border-top:1px solid #EAF1F8;display:flex;align-items:baseline;gap:8px">
+<span style="flex:1;min-width:0;font-weight:700;font-size:13px;color:#0C1B2E">{{ cht.name }}</span>
+<span style="flex:none;font-size:11.5px;color:#9DAAB8;overflow:hidden;text-overflow:ellipsis;max-width:55%">{{ cht.email }}</span>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{ chr.noTodo }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:12.5px;line-height:1.5;color:#1E8E5A;font-weight:700;margin:10px 0 0">Everyone has answered.</p>
+</sc-if>
+</div>
+</sc-if>
+</div>
 </div>
 </sc-for>
 <div style="background:#F6F9FC;border:1.5px dashed #C6D4E2;border-radius:12px;padding:14px;margin-top:14px">
@@ -7693,7 +7740,7 @@ Or upload a file — text, .vtt, .srt or an MP4
 <button sc-camel-on-click="{{ admin.chal.onCancel }}" style="width:100%;margin-top:7px;background:none;border:none;padding:10px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;cursor:pointer">Cancel</button>
 </sc-if>
 </div>
-<p style="font-size:11.5px;color:#9DAAB8;margin:11px 0 0;line-height:1.55">Only members of the selected organization see these. Each answer is also written to the member&rsquo;s HubSpot contact, in pb_challenge_responses.</p>
+<p style="font-size:11.5px;color:#9DAAB8;margin:11px 0 0;line-height:1.55">Only members of the selected organization see these. Each answer is also written to the member&rsquo;s HubSpot contact, in pb_challenge_responses. Completion counts the members who have joined the organization (its Leaders list).</p>
 </sc-if>
 </div>
 </sc-if>
@@ -10275,6 +10322,28 @@ async function sset(key,val){ await fbReady(); await authReady(); try{ const s=J
   localStorage.setItem('jj:'+key,s); return true; }catch(e){ console.error('sset',key,e); return false; } }
 async function sdel(key){ await fbReady(); await authReady(); try{ const db=fb(); if(db){ await withTimeout(db.collection(COLL).doc(key).delete(),9000); return true; }
   localStorage.removeItem('jj:'+key); return true; }catch(e){ console.error('sdel',key,e); return false; } }
+/* Studio, Challenges: who in one organization has answered a challenge.
+   roster: that organization's resp: records (its members, as Leaders lists
+   them). all: every Playbook resp: record an admin could load. An answer is
+   saved in the record of whichever program the member had open, so a member
+   of two organizations may have answered in the other one's record: answers
+   are matched to the roster by email. A blank answer does not count. */
+function chTracker(chId,roster,all){
+  const key=r=>String((r&&r.email)||'').trim().toLowerCase()||('id:'+((r&&r.idkey)||''));
+  const ansBy={};
+  (all||[]).forEach(r=>{ const a=r&&r.challenges&&r.challenges[chId];
+    if(!a||!String(a.answer||'').trim()) return;
+    const k=key(r); if(!ansBy[k]||(a.answeredAt||0)>(ansBy[k].answeredAt||0)) ansBy[k]=a; });
+  const seen={}, done=[], todo=[];
+  (roster||[]).forEach(r=>{ if(!r||!r.name||r.idkey==='__preview__') return;
+    const k=key(r); if(seen[k]) return; seen[k]=1;
+    const a=ansBy[k];
+    if(a) done.push({key:k,name:r.name,email:r.email||'',answer:String(a.answer),answeredAt:a.answeredAt||0});
+    else todo.push({key:k,name:r.name,email:r.email||''}); });
+  done.sort((x,y)=>(y.answeredAt-x.answeredAt)||x.name.localeCompare(y.name));
+  todo.sort((x,y)=>x.name.localeCompare(y.name));
+  return {done,todo,total:done.length+todo.length};
+}
 async function slistDocs(prefix){
   await fbReady();
   await authReady();
@@ -12726,6 +12795,29 @@ class Component extends DCLogic {
     const list=(rec&&Array.isArray(rec.items))?rec.items.filter(x=>x&&x.id):[];
     this.setState({chByOrg:Object.assign({},this.state.chByOrg||{},{[code]:list})});
     return list; }
+  /* Studio: the members and answers behind each challenge's tracker. Admins
+     list resp: records directly, as the Leaders roster does (the rules
+     already let admins read every record); nothing here writes. Every
+     Playbook organization is read, so an answer given in another program's
+     record still counts (see chTracker). chResp[CODE] is that org's records;
+     an org that could not be read is left out, and its tracker says so. */
+  async loadChallengeResponses(force){
+    if(this._chRespBusy) return this._chRespBusy;
+    const s=this.state;
+    if(!force&&s.chResp&&Date.now()-(s.chRespAt||0)<120000) return;
+    this.setState({chRespLoading:true});
+    this._chRespBusy=(async()=>{
+      const codes=this.chOrgs().map(o=>o.code);
+      const lists=await Promise.all(codes.map(c=>slistDocs('resp:'+c+':').then(r=>r,e=>{
+        console.warn('challenge responses',c,e&&e.message); return null; })));
+      const by={};
+      codes.forEach((c,i)=>{ if(Array.isArray(lists[i]))
+        by[c]=lists[i].filter(x=>x&&x.name&&x.idkey!=='__preview__'); });
+      this.setState({chResp:by,chRespAt:Date.now(),chRespLoading:false});
+    })().catch(e=>{ console.warn('challenge responses',e&&e.message);
+      this.setState({chResp:this.state.chResp||{},chRespAt:Date.now(),chRespLoading:false}); })
+      .finally(()=>{ this._chRespBusy=null; });
+    return this._chRespBusy; }
   async saveOrgChallenges(code,items){
     const prev=(this.state.chByOrg||{})[code];
     const put=v=>this.setState({chByOrg:Object.assign({},this.state.chByOrg||{},{[code]:v})});
@@ -23987,7 +24079,8 @@ class Component extends DCLogic {
       if(k==='scores') this.loadScores(this.state.scoreOrg||cur);
       if(k==='settings') this.loadActivity(cur);
       if(k==='content'&&cur) this.setContentOrg(cur);
-      if(k==='challenges'){ const c=this.chOrgCode(); if(c) this.loadOrgChallenges(c).catch(()=>{}); }
+      if(k==='challenges'){ const c=this.chOrgCode(); if(c) this.loadOrgChallenges(c).catch(()=>{});
+        this.loadChallengeResponses().catch(()=>{}); }
       if(k==='tt') this.ttStudioLoad().catch(()=>{}); };
     const primary=[{k:'orgs',l:'Organizations',g:'orgs'},{k:'content',l:'Master program',g:'program'},
       {k:'coach',l:'Coach knowledge',g:'coach'},{k:'challenges',l:'Challenges',g:'challenges'},{k:'tt',l:'Twin Thieves',g:'tt'}];
@@ -24125,6 +24218,33 @@ class Component extends DCLogic {
       const ready=!!(code&&t&&pr);
       const clear={chAdminEdit:null,chTitle:'',chPrompt:''};
       const cur=()=>((this.state.chByOrg||{})[code])||[];
+      /* Completion: the selected org's roster, answers from every Playbook
+         record (chTracker). Loaded on opening the tab; kicked once here if
+         the tab was already open. */
+      if(!s.chResp&&!s.chRespLoading&&!this._chRespBusy) setTimeout(()=>this.loadChallengeResponses().catch(()=>{}),0);
+      const respBy=s.chResp||{};
+      const roster=Array.isArray(respBy[code])?respBy[code]:null;
+      const allResp=[].concat.apply([],Object.keys(respBy).map(k=>respBy[k]||[]));
+      const trOpen=s.chTrackOpen||{};
+      const dateOf=t=>t?new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+      const trackOf=c=>{
+        if(!roster) return {trackLabel:(s.chRespLoading||!s.chResp)?'Loading responses\u2026':'Could not load the members of '+orgName,
+          trackReady:false,trackBar:'width:0%',done:[],todo:[]};
+        const t=chTracker(c.id,roster,allResp), pct=t.total?Math.round(100*t.done.length/t.total):0;
+        const open=!!trOpen[c.id];
+        return {trackReady:true, trackOpen:open,
+          trackLabel:t.done.length+' of '+t.total+' completed',
+          trackBar:'height:100%;border-radius:3px;background:#1E8E5A;width:'+pct+'%',
+          trackBtn:open?'Hide responses':'Show responses',
+          trackAria:open?'true':'false',
+          onTrack:()=>this.setState({chTrackOpen:Object.assign({},this.state.chTrackOpen||{},{[c.id]:!open})}),
+          doneHead:'Completed \u00b7 '+t.done.length, todoHead:'Not completed \u00b7 '+t.todo.length,
+          hasDone:t.done.length>0, noDone:t.done.length===0, hasTodo:t.todo.length>0,
+          noTodo:t.todo.length===0&&t.total>0, noMembers:t.total===0,
+          done:t.done.map(d=>({key:d.key,name:d.name,email:d.email,answer:d.answer,
+            dateLabel:d.answeredAt?'Answered '+dateOf(d.answeredAt):''})),
+          todo:t.todo.map(d=>({key:d.key,name:d.name,email:d.email}))};
+      };
       A.chal={
         hasOrgs:orgs.length>0, noOrgs:orgs.length===0,
         orgVal:code,
@@ -24132,7 +24252,10 @@ class Component extends DCLogic {
         onOrg:e=>{ const c=e.target.value; this.setState(Object.assign({chOrg:c},clear));
           if(!(this.state.chByOrg&&this.state.chByOrg[c])) this.loadOrgChallenges(c).catch(()=>{}); },
         summary:!loaded?'Loading\u2026':(list.length?(list.length+' challenge'+(list.length===1?'':'s')+' posted to '+orgName):('No challenges posted to '+orgName+' yet')),
-        rows:list.map(c=>({key:c.id, title:c.title||'Untitled', prompt:c.prompt||'',
+        respLoading:!!s.chRespLoading,
+        refreshLabel:s.chRespLoading?'Refreshing\u2026':'Refresh responses',
+        onRefresh:()=>{ if(!this.state.chRespLoading) this.loadChallengeResponses(true).catch(()=>{}); },
+        rows:list.map(c=>Object.assign(trackOf(c),{key:c.id, title:c.title||'Untitled', prompt:c.prompt||'',
           meta:'Posted '+(c.createdAt?new Date(c.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''),
           onEdit:()=>this.setState({chAdminEdit:c.id,chTitle:c.title||'',chPrompt:c.prompt||''}),
           /* Its members stop seeing it; answers already given stay in their

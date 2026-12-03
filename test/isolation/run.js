@@ -1406,6 +1406,38 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && /<sc-raw-select value="\{\{ admin\.chal\.orgVal \}\}" sc-camel-on-change="\{\{ admin\.chal\.onOrg \}\}"/.test(html)
       && /this\.saveOrgChallenges\(code,next\)/.test(html));
 
+    // Studio: completion tracker and answers per challenge.
+    const chTracker = new Function(html.slice(html.indexOf('function chTracker(chId,roster,all){'), html.indexOf('async function slistDocs(prefix){')) + 'return chTracker;')();
+    const R = (name, email, idkey, challenges, code) => ({ name, email, idkey, code, challenges });
+    const acme = [
+      R('Tia', 'Tia@s.org ', 't1', { ch1: { answer: 'Mine', answeredAt: 200 } }),
+      R('Ben', 'ben@s.org', 'b1', {}),
+      R('Ava', 'ava@s.org', 'a1', { ch1: { answer: '   ', answeredAt: 300 } }),
+      R('Oli', 'oli@s.org', 'o1', null),
+      R('Admin Preview', '', '__preview__', { ch1: { answer: 'preview', answeredAt: 1 } }),
+      R('Tia again', 'tia@s.org', 't2', {})];
+    // Oli answered while OTHER26 was open: the answer sits in that org's record.
+    const other = [R('Oli', 'OLI@s.org', 'o2', { ch1: { answer: 'From the other org', answeredAt: 500 } }), R('Zed', 'zed@s.org', 'z1', { ch1: { answer: 'Not in ACME', answeredAt: 50 } })];
+    const tr = chTracker('ch1', acme, acme.concat(other));
+    ok('challenge tracker: "X of Y" over the org roster, deduped by email, preview record left out; blank answers do not count',
+      tr.total === 4 && tr.done.length === 2 && tr.todo.map(x => x.name).join() === 'Ava,Ben');
+    ok('challenge tracker: each completer carries name, answer text and answered date, newest first; an answer given in another org\'s record counts, and only roster members are listed',
+      tr.done.map(x => x.name + ':' + x.answer + ':' + x.answeredAt).join('|') === 'Oli:From the other org:500|Tia:Mine:200'
+      && !tr.done.concat(tr.todo).some(x => x.name === 'Zed'));
+    const tr2 = chTracker('ch9', [], acme);
+    ok('challenge tracker: an org with no members is 0 of 0', tr2.total === 0 && tr2.done.length === 0);
+    const lr = html.slice(html.indexOf('  async loadChallengeResponses(force){'), html.indexOf('  async saveOrgChallenges(code,items){'));
+    ok('challenge tracker: Studio reads each Playbook org\'s resp: records the way Leaders does (admin list), and writes nothing',
+      /this\.chOrgs\(\)\.map\(o=>o\.code\)/.test(lr) && /slistDocs\('resp:'\+c\+':'\)/.test(lr)
+      && !/sset\(|sdel\(|authFetch\(/.test(lr) && /x\.idkey!=='__preview__'/.test(lr));
+    ok('challenge tracker: opening the Challenges tab loads responses; Refresh reloads them',
+      /if\(k==='challenges'\)\{[^\n]*\n\s*this\.loadChallengeResponses\(\)/.test(html) && /this\.loadChallengeResponses\(true\)/.test(html));
+    ok('challenge tracker: each challenge row shows the count, a Completed list with answers and dates, and a Not-completed list',
+      /<div data-ch-track="1"/.test(html) && /\{\{ chr\.trackLabel \}\}/.test(html)
+      && /<sc-for list="\{\{ chr\.done \}\}" as="chd"/.test(html) && /\{\{ chd\.name \}\}[\s\S]{0,200}\{\{ chd\.dateLabel \}\}[\s\S]{0,300}\{\{ chd\.answer \}\}/.test(html)
+      && /<sc-for list="\{\{ chr\.todo \}\}" as="cht"/.test(html)
+      && /trackLabel:t\.done\.length\+' of '\+t\.total\+' completed'/.test(html));
+
     ok('completed-items: only a phone bar of six or more tabs is tightened; five or fewer (Twin Thieves included) keep 1fr, 2px gaps and 9px labels',
       /const crowded=!W&&navDef\.length>5;/.test(html)
       && /repeat\('\+navDef\.length\+','\+\(crowded\?'minmax\(0,1fr\)':'1fr'\)\+'\);gap:'\+\(crowded\?'0':'2px'\)/.test(html)
