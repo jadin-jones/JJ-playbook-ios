@@ -532,13 +532,33 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#00A3E0;box-sh
    rows share what the headings leave. Only the Twin Thieves list carries
    these attributes. */
 [data-tt-side="1"] [data-tt-side-row="1"]{display:flex;align-items:center;min-height:max(36px,calc((var(--tt-h) - var(--tt-hh,0px)) / var(--tt-n,40)))}
-[data-tt-side="1"] [data-tt-side-row="1"]{box-sizing:border-box;padding:2px 0;align-items:stretch}
+[data-tt-side="1"] [data-tt-side-row="1"]{box-sizing:border-box;padding:1px 4px;align-items:stretch}
 [data-tt-side="1"] [data-tt-side-row="1"]>button{margin-bottom:0!important;transition:background .15s,border-color .15s}
-/* Its rows are tabs on navy: hover lifts the fill and the outline (the
-   current lesson keeps its yellow). */
-[data-tt-side="1"] [data-tt-side-row="1"]>button:not([data-tt-cur="1"]):hover{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.2)!important}
-[data-tt-side="1"] [data-tt-side-row="1"]>button:focus-visible{outline:2px solid #F5C518;outline-offset:1px}
+/* Its rows have no box; hover gives a light fill (the current lesson keeps its navy). */
+[data-tt-side="1"] [data-tt-side-row="1"]>button:not([data-tt-cur="1"]):hover{background:#EEF2F7!important}
+[data-tt-side="1"] [data-tt-side-row="1"]>button:focus-visible{outline:2px solid #13213B;outline-offset:1px}
 @keyframes jjFall{0%{transform:translateY(0) rotate(0deg);opacity:0}8%{opacity:.95}100%{transform:translateY(112vh) rotate(540deg);opacity:.15}}
+/* The Twin Thieves lesson player's own control bar (ttpInstall). Only
+   [data-ttp-box] carries these. */
+/* No double-tap zoom on the player, so quick taps on its buttons all count. */
+[data-ttp-box="1"]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[data-ttp-box="1"] [data-ttp-bar="1"]{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:4px;padding:22px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#FFFFFF;transition:opacity .2s;font-family:Montserrat,system-ui,sans-serif}
+[data-ttp-box="1"][data-idle="1"][data-paused="0"] [data-ttp-bar="1"]{opacity:0;pointer-events:none}
+[data-ttp-box="1"][data-idle="1"][data-paused="0"]{cursor:none}
+[data-ttp-box="1"] [data-ttp-bar="1"] button{flex:none;min-width:36px;height:36px;padding:0 6px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:8px;color:#FFFFFF;cursor:pointer;font-family:inherit;font-weight:800;font-size:12.5px}
+[data-ttp-box="1"] [data-ttp-bar="1"] button:hover{background:rgba(255,255,255,.16)}
+[data-ttp-box="1"] [data-ttp-bar="1"] button:focus-visible,[data-ttp-box="1"] [data-ttp-seek="1"]:focus-visible,[data-ttp-box="1"]:focus-visible{outline:2px solid #FADA01;outline-offset:1px}
+[data-ttp-box="1"] [data-ttp-bar="1"] button[hidden]{display:none}
+[data-ttp-box="1"] [data-ttp-act="play"][data-state="playing"] [data-ttp-i="play"],[data-ttp-box="1"] [data-ttp-act="play"][data-state="paused"] [data-ttp-i="pause"],
+[data-ttp-box="1"] [data-ttp-act="mute"][data-state="muted"] [data-ttp-i="on"],[data-ttp-box="1"] [data-ttp-act="mute"][data-state="on"] [data-ttp-i="muted"]{display:none}
+[data-ttp-box="1"] [data-ttp-seek="1"]{flex:1;min-width:40px;margin:0 6px;height:24px;accent-color:#FADA01;cursor:pointer;background:transparent}
+[data-ttp-box="1"] [data-ttp-time="1"]{flex:none;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 4px}
+[data-ttp-box="1"]:fullscreen{width:100%;height:100%}
+[data-ttp-box="1"]:fullscreen video{height:100%!important;max-height:none!important;object-fit:contain}
+[data-ttp-box="1"]:-webkit-full-screen{width:100%;height:100%}
+[data-ttp-box="1"]:-webkit-full-screen video{height:100%!important;max-height:none!important;object-fit:contain}
+@media (pointer:coarse){[data-ttp-box="1"] [data-ttp-bar="1"] button{min-width:42px;height:42px}}
+@media (max-width:420px){[data-ttp-box="1"] [data-ttp-time="1"]{display:none}}
 @keyframes jjPop{0%{opacity:0;transform:scale(.72)}60%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
 @keyframes jjSweep{from{opacity:0;transform:translateX(-70px)}to{opacity:1;transform:translateX(0)}}
 @keyframes jjCellRise{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -1845,7 +1865,18 @@ sc-if,sc-for{display:none!important}
 </button>
 </sc-if>
 <sc-if value="{{ item.hasFileVideo }}" hint-placeholder-val="{{ false }}">
-<video ref="{{ item.videoRef }}" sc-camel-poster="{{ item.posterAttr }}" controls="{{ true }}" sc-camel-plays-inline="{{ true }}" preload="auto" sc-camel-disable-picture-in-picture="{{ true }}" sc-camel-controls-list="nodownload noplaybackrate" style="display:block;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0C2647"></video>
+<div data-ttp-box="1" data-idle="0" data-paused="1" tabindex="0" aria-label="Session video player" style="position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0C2647;outline:none">
+<video ref="{{ item.videoRef }}" sc-camel-poster="{{ item.posterAttr }}" sc-camel-plays-inline="{{ true }}" preload="auto" data-ttp="1" draggable="false" controlslist="nodownload noplaybackrate noremoteplayback" disableremoteplayback="disableremoteplayback" style="position:absolute;inset:0;display:block;width:100%;height:100%;background:#0C2647"></video>
+<div data-ttp-bar="1" role="group" aria-label="Video controls">
+<button type="button" data-ttp-act="play" data-state="paused" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="play"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"></path></svg></button>
+<input type="range" data-ttp-seek="1" min="0" max="1000" step="1" value="0" aria-label="Seek">
+<span data-ttp-time="1">0:00 / 0:00</span>
+<button type="button" data-ttp-act="mute" data-state="on" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="on"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="muted"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<button type="button" data-ttp-act="speed" aria-label="Playback speed 1×. Change speed">1×</button>
+<button type="button" data-ttp-act="pip" aria-label="Picture in Picture" hidden="hidden"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><rect x="12" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"></rect></svg></button>
+<button type="button" data-ttp-act="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</div>
 </sc-if>
 <sc-if value="{{ item.hasFileFail }}" hint-placeholder-val="{{ false }}">
 <div style="width:100%;aspect-ratio:16/9;border-radius:14px;background:#0C2647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;text-align:center">
@@ -1884,7 +1915,18 @@ sc-if,sc-for{display:none!important}
 </button>
 </sc-if>
 <sc-if value="{{ mv.file }}" hint-placeholder-val="{{ false }}">
-<video ref="{{ mv.ref }}" sc-camel-poster="{{ mv.posterAttr }}" controls="{{ true }}" sc-camel-plays-inline="{{ true }}" preload="auto" sc-camel-disable-picture-in-picture="{{ true }}" sc-camel-controls-list="nodownload noplaybackrate" style="display:block;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0C2647"></video>
+<div data-ttp-box="1" data-idle="0" data-paused="1" tabindex="0" aria-label="Session video player" style="position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0C2647;outline:none">
+<video ref="{{ mv.ref }}" sc-camel-poster="{{ mv.posterAttr }}" sc-camel-plays-inline="{{ true }}" preload="auto" data-ttp="1" draggable="false" controlslist="nodownload noplaybackrate noremoteplayback" disableremoteplayback="disableremoteplayback" style="position:absolute;inset:0;display:block;width:100%;height:100%;background:#0C2647"></video>
+<div data-ttp-bar="1" role="group" aria-label="Video controls">
+<button type="button" data-ttp-act="play" data-state="paused" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="play"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"></path></svg></button>
+<input type="range" data-ttp-seek="1" min="0" max="1000" step="1" value="0" aria-label="Seek">
+<span data-ttp-time="1">0:00 / 0:00</span>
+<button type="button" data-ttp-act="mute" data-state="on" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="on"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="muted"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<button type="button" data-ttp-act="speed" aria-label="Playback speed 1×. Change speed">1×</button>
+<button type="button" data-ttp-act="pip" aria-label="Picture in Picture" hidden="hidden"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><rect x="12" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"></rect></svg></button>
+<button type="button" data-ttp-act="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</div>
 </sc-if>
 <sc-if value="{{ mv.embed }}" hint-placeholder-val="{{ false }}">
 <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#F3F7FB">
@@ -1982,7 +2024,18 @@ sc-if,sc-for{display:none!important}
 </button>
 </sc-if>
 <sc-if value="{{ item.chvFile }}" hint-placeholder-val="{{ false }}">
-<video ref="{{ item.chvRef }}" controls="{{ true }}" sc-camel-plays-inline="{{ true }}" preload="auto" sc-camel-disable-picture-in-picture="{{ true }}" sc-camel-controls-list="nodownload noplaybackrate" style="display:block;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0C2647"></video>
+<div data-ttp-box="1" data-idle="0" data-paused="1" tabindex="0" aria-label="Challenge video player" style="position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0C2647;outline:none">
+<video ref="{{ item.chvRef }}" sc-camel-plays-inline="{{ true }}" preload="auto" data-ttp="1" draggable="false" controlslist="nodownload noplaybackrate noremoteplayback" disableremoteplayback="disableremoteplayback" style="position:absolute;inset:0;display:block;width:100%;height:100%;background:#0C2647"></video>
+<div data-ttp-bar="1" role="group" aria-label="Video controls">
+<button type="button" data-ttp-act="play" data-state="paused" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="play"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"></path></svg></button>
+<input type="range" data-ttp-seek="1" min="0" max="1000" step="1" value="0" aria-label="Seek">
+<span data-ttp-time="1">0:00 / 0:00</span>
+<button type="button" data-ttp-act="mute" data-state="on" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="on"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="muted"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<button type="button" data-ttp-act="speed" aria-label="Playback speed 1×. Change speed">1×</button>
+<button type="button" data-ttp-act="pip" aria-label="Picture in Picture" hidden="hidden"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><rect x="12" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"></rect></svg></button>
+<button type="button" data-ttp-act="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</div>
 </sc-if>
 <sc-if value="{{ item.chvEmbed }}" hint-placeholder-val="{{ false }}">
 <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#F3F7FB">
@@ -5393,10 +5446,12 @@ sc-if,sc-for{display:none!important}
 <svg sc-camel-view-box="-62 4 364 256" style="width:100%;height:auto;display:block;margin:14px 0 2px;overflow:visible">
 <polygon points="150,10 10,250 -58,250" fill="#0A1F3A"></polygon>
 {{ ttPyrTiers }}
+<defs><filter id="ttInkNavy" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.047 0 0 0 0 0.149 0 0 0 0 0.278 0 0 0 1 0"></feColorMatrix></filter></defs>
 <sc-for list="{{ ttPyrCells }}" as="c" hint-placeholder-count="9">
-<g data-tt-block="{{ c.fund }}" data-tt-empty="{{ c.empty }}" sc-camel-on-click="{{ c.onTap }}" style="{{ c.gStyle }}">
+<g data-tt-block="{{ c.fund }}" data-tt-empty="{{ c.empty }}" data-tt-gold="{{ c.goldAttr }}" sc-camel-on-click="{{ c.onTap }}" style="{{ c.gStyle }}">
 <polygon points="{{ c.points }}" fill="{{ c.fill }}" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
-<image sc-camel-href="{{ c.icon }}" x="{{ c.ix }}" y="{{ c.iy }}" width="{{ c.isz }}" height="{{ c.isz }}" opacity="{{ c.iconOpacity }}" sc-camel-preserve-aspect-ratio="xMidYMid meet" style="pointer-events:none"></image>
+<image sc-camel-href="{{ c.icon }}" x="{{ c.ix }}" y="{{ c.iy }}" width="{{ c.isz }}" height="{{ c.isz }}" opacity="{{ c.iconOpacity }}" filter="{{ c.iconFilter }}" sc-camel-preserve-aspect-ratio="xMidYMid meet" style="pointer-events:none"></image>
+<sc-if value="{{ c.gold }}" hint-placeholder-val="{{ false }}"><circle cx="{{ c.chkX }}" cy="{{ c.chkY }}" r="5.2" fill="#0C2647" style="pointer-events:none"></circle><path d="{{ c.chkPath }}" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></path></sc-if>
 </g>
 </sc-for>
 <sc-for list="{{ ttPyrLabels }}" as="l" hint-placeholder-count="12">
@@ -5405,7 +5460,7 @@ sc-if,sc-for{display:none!important}
 </foreignObject>
 </sc-for>
 <sc-if value="{{ ttPyrHasSel }}" hint-placeholder-val="{{ false }}">
-<polygon points="{{ ttPyrSel }}" fill="none" stroke="#FADA01" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none"></polygon>
+<polygon points="{{ ttPyrSel }}" fill="none" stroke="{{ ttPyrSelStroke }}" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none"></polygon>
 </sc-if>
 </svg>
 <div style="text-align:center;font-size:10.5px;color:#A9BDD6;letter-spacing:.04em;margin-top:6px">{{ ttPyrCaption }}</div>
@@ -5459,10 +5514,21 @@ sc-if,sc-for{display:none!important}
 </button>
 </sc-if>
 <sc-if value="{{ ttVideoFrame }}" hint-placeholder-val="{{ false }}">
-<iframe src="{{ ttVideoSrc }}" title="Lesson video" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen="allowfullscreen" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+<iframe sc-camel-src="{{ ttVideoSrc }}" title="Lesson video" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen="allowfullscreen" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
 </sc-if>
 <sc-if value="{{ ttVideoFile }}" hint-placeholder-val="{{ false }}">
-<video src="{{ ttVideoSrc }}" poster="{{ ttVideoPoster }}" controls="controls" autoplay="autoplay" playsinline="playsinline" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>
+<div data-ttp-box="1" data-idle="0" data-paused="1" tabindex="0" aria-label="Lesson video player" style="position:absolute;inset:0;background:#000;outline:none">
+<video data-ttp="1" sc-camel-src="{{ ttVideoSrc }}" sc-camel-poster="{{ ttVideoPoster }}" autoplay="autoplay" playsinline="playsinline" webkit-playsinline="true" draggable="false" controlslist="nodownload noplaybackrate noremoteplayback" disableremoteplayback="disableremoteplayback" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>
+<div data-ttp-bar="1" role="group" aria-label="Video controls">
+<button type="button" data-ttp-act="play" data-state="paused" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="play"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"></path></svg></button>
+<input type="range" data-ttp-seek="1" min="0" max="1000" step="1" value="0" aria-label="Seek">
+<span data-ttp-time="1">0:00 / 0:00</span>
+<button type="button" data-ttp-act="mute" data-state="on" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="on"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="muted"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<button type="button" data-ttp-act="speed" aria-label="Playback speed 1×. Change speed">1×</button>
+<button type="button" data-ttp-act="pip" aria-label="Picture in Picture" hidden="hidden"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><rect x="12" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"></rect></svg></button>
+<button type="button" data-ttp-act="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</div>
 </sc-if>
 </div>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;margin-top:12px">
@@ -5516,10 +5582,12 @@ sc-if,sc-for{display:none!important}
 <section style="{{ ttFitCardStyle }}">
 <p style="margin:0 0 auto;font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#FADA01">Where this fits</p>
 <svg sc-camel-view-box="-6 4 312 252" style="width:100%;height:auto;display:block;margin:6px auto 0;overflow:visible" aria-hidden="true">
+<defs><filter id="ttInkNavy" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.047 0 0 0 0 0.149 0 0 0 0 0.278 0 0 0 1 0"></feColorMatrix></filter></defs>
 <sc-for list="{{ ttCells }}" as="c" hint-placeholder-count="9">
-<g sc-camel-on-click="{{ c.onTap }}" style="{{ c.gStyle }}">
+<g data-tt-fit-block="{{ c.fund }}" data-tt-gold="{{ c.goldAttr }}" sc-camel-on-click="{{ c.onTap }}" style="{{ c.gStyle }}">
 <polygon points="{{ c.points }}" fill="{{ c.fill }}" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
-<image href="{{ c.icon }}" x="{{ c.ix }}" y="{{ c.iy }}" width="{{ c.isz }}" height="{{ c.isz }}" opacity="{{ c.iconOpacity }}" sc-camel-preserve-aspect-ratio="xMidYMid meet" style="pointer-events:none"></image>
+<image href="{{ c.icon }}" x="{{ c.ix }}" y="{{ c.iy }}" width="{{ c.isz }}" height="{{ c.isz }}" opacity="{{ c.iconOpacity }}" filter="{{ c.iconFilter }}" sc-camel-preserve-aspect-ratio="xMidYMid meet" style="pointer-events:none"></image>
+<sc-if value="{{ c.gold }}" hint-placeholder-val="{{ false }}"><circle cx="{{ c.chkX }}" cy="{{ c.chkY }}" r="5.2" fill="#0C2647" style="pointer-events:none"></circle><path d="{{ c.chkPath }}" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"></path></sc-if>
 </g>
 </sc-for>
 <sc-for list="{{ ttCellLabels }}" as="l" hint-placeholder-count="12">
@@ -5781,10 +5849,14 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ ttStudioIsVersions }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 12px;margin-bottom:12px">
 <p style="margin:0 4px 4px;font-weight:900;font-size:14px;text-transform:uppercase;color:#0C1B2E">10-lesson version</p>
-<p style="margin:0 4px 10px;font-size:12.5px;color:#7E8D9C">{{ ttV10Count }}. Tick "Include in 10-lesson version" below, then set the order here. Editing a lesson changes it in both versions.</p>
+<p style="margin:0 4px 10px;font-size:12.5px;color:#7E8D9C">{{ ttV10Count }}. Tick "Include in 10-lesson version" below, then set the order here. Editing a lesson changes it in both versions. Each slot can sit under its own fundamental in this version; the 36-lesson version keeps the library's.</p>
 <sc-if value="{{ ttV10Empty }}" hint-placeholder-val="{{ false }}"><p style="margin:0 4px 6px;font-size:13px;color:#8F2D13">No lessons chosen yet.</p></sc-if>
 <sc-for list="{{ ttV10 }}" as="t" hint-placeholder-count="3">
-<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #EEF3F8;padding:8px 4px"><span style="flex:none;width:24px;font-weight:900;color:#0C2647">{{ t.num }}</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:700;font-size:12px;color:#7E8D9C">Library: {{ t.title }}</span><input type="text" value="{{ t.name }}" sc-camel-on-change="{{ t.onName }}" placeholder="{{ t.title }}" aria-label="Name in this version" style="{{ ttInp }};margin-top:4px;padding:7px 10px;font-size:13px"></span><button sc-camel-on-click="{{ t.onUp }}" style="{{ ttBtnMini }}">↑</button><button sc-camel-on-click="{{ t.onDown }}" style="{{ ttBtnMini }}">↓</button><button sc-camel-on-click="{{ t.onRemove }}" style="{{ ttBtnMini }}">✕</button></div>
+<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #EEF3F8;padding:8px 4px"><span style="flex:none;width:24px;font-weight:900;color:#0C2647">{{ t.num }}</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:700;font-size:12px;color:#7E8D9C">Library: {{ t.title }}</span><input type="text" value="{{ t.name }}" sc-camel-on-change="{{ t.onName }}" placeholder="{{ t.title }}" aria-label="Name in this version" style="{{ ttInp }};margin-top:4px;padding:7px 10px;font-size:13px"><sc-raw-select data-tt-v10-fund="1" value="{{ t.fundVal }}" sc-camel-on-change="{{ t.onFund }}" aria-label="Fundamental in this version" style="{{ ttInp }};margin-top:4px;padding:7px 10px;font-size:13px">
+<sc-for list="{{ t.fundOpts }}" as="fo" hint-placeholder-count="10">
+<option value="{{ fo.value }}">{{ fo.label }}</option>
+</sc-for>
+</sc-raw-select><sc-if value="{{ t.hasFundNote }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:11px;color:#7E8D9C;margin-top:3px">{{ t.fundNote }}</span></sc-if></span><button sc-camel-on-click="{{ t.onUp }}" style="{{ ttBtnMini }}">↑</button><button sc-camel-on-click="{{ t.onDown }}" style="{{ ttBtnMini }}">↓</button><button sc-camel-on-click="{{ t.onRemove }}" style="{{ ttBtnMini }}">✕</button></div>
 </sc-for>
 </div>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 12px">
@@ -5857,10 +5929,11 @@ sc-if,sc-for{display:none!important}
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:12px;margin-bottom:12px">
 <p style="margin:2px 4px 6px;font-weight:900;font-size:13px;color:#0C1B2E">{{ mg.dom }} <span style="font-weight:700;font-size:11px;color:#7E8D9C">· {{ mg.count }}</span></p>
 <sc-for list="{{ mg.rows }}" as="mr" hint-placeholder-count="2">
-<div style="display:flex;align-items:center;gap:10px;border-top:1px solid #EEF3F8;padding:9px 4px">
-<span style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ mr.name }}</span><span style="display:block;font-size:12px;color:#7E8D9C">{{ mr.email }}{{ mr.ver }}</span></span>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border-top:1px solid #EEF3F8;padding:9px 4px">
+<span style="flex:1 1 180px;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ mr.name }}</span><span style="display:block;font-size:12px;color:#7E8D9C">{{ mr.email }}{{ mr.ver }}</span></span>
 <span style="{{ mr.statusStyle }}">{{ mr.status }}</span>
 <sc-if value="{{ mr.hasProg }}" hint-placeholder-val="{{ true }}"><span style="flex:none;font-weight:800;font-size:12px;color:#0C2647">{{ mr.prog }}</span></sc-if>
+<sc-if value="{{ mr.hasLast }}" hint-placeholder-val="{{ false }}"><span data-tt-last="1" style="flex:none;font-size:12px;color:#4F5F75">{{ mr.last }}</span></sc-if>
 <sc-if value="{{ mr.canResend }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ mr.onResend }}" style="{{ ttBtnMini }}">Resend</button></sc-if>
 <sc-if value="{{ mr.canCancel }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ mr.onCancel }}" style="{{ ttBtnMini }}">Cancel invite</button></sc-if>
 <sc-if value="{{ mr.canRestore }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ mr.onRestore }}" style="flex:none;background:#2F7F55;border:2px solid #2F7F55;color:#fff;border-radius:9px;padding:6px 10px;font-family:inherit;font-weight:900;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Restore access</button></sc-if>
@@ -8099,9 +8172,9 @@ Or upload an image
 </button>
 <sc-if value="{{ tb.hasTTList }}" hint-placeholder-val="{{ false }}">
 <div data-tt-list="1" data-tt-side="1" style="{{ ttSideListStyle }}">
-<sc-for list="{{ ttSideDark }}" as="sl" hint-placeholder-count="8">
-<sc-if value="{{ sl.isHead }}" hint-placeholder-val="{{ false }}"><div data-tt-group="{{ sl.fund }}" data-tt-focus="{{ sl.focus }}" style="{{ sl.headStyle }}"><span>{{ sl.text }}</span><span style="{{ sl.countStyle }}">{{ sl.count }}</span></div></sc-if>
-<sc-if value="{{ sl.isRow }}" hint-placeholder-val="{{ true }}"><div data-tt-side-row="1"><button data-tt-cur="{{ sl.cur }}" sc-camel-on-click="{{ sl.onTap }}" style="{{ sl.style }}"><span style="{{ sl.numStyle }}">{{ sl.num }}</span><span style="{{ sl.titleStyle }}">{{ sl.title }}</span><sc-if value="{{ sl.done }}" hint-placeholder-val="{{ false }}"><span style="flex:none;margin-left:auto;color:#7FD6A4;font-weight:900;font-size:14px" aria-label="Completed">✓</span></sc-if></button></div></sc-if>
+<sc-for list="{{ ttSideLight }}" as="sl" hint-placeholder-count="8">
+<sc-if value="{{ sl.isHead }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="{{ sl.ruleStyle }}"></div><div data-tt-group="{{ sl.fund }}" data-tt-focus="{{ sl.focus }}" style="{{ sl.headStyle }}"><span>{{ sl.text }}</span><span style="{{ sl.countStyle }}">{{ sl.count }}</span></div></sc-if>
+<sc-if value="{{ sl.isRow }}" hint-placeholder-val="{{ true }}"><div data-tt-side-row="1" style="{{ sl.wrapStyle }}"><button data-tt-cur="{{ sl.cur }}" sc-camel-on-click="{{ sl.onTap }}" style="{{ sl.style }}"><span aria-hidden="true" style="{{ sl.numStyle }}"><sc-if value="{{ sl.tick }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="13" height="13" style="display:block"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if><sc-if value="{{ sl.noTick }}" hint-placeholder-val="{{ true }}">{{ sl.num }}</sc-if></span><span style="{{ sl.titleStyle }}">{{ sl.title }}<sc-if value="{{ sl.done }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"> (completed)</span></sc-if></span></button></div></sc-if>
 </sc-for>
 </div>
 </sc-if>
@@ -8160,8 +8233,17 @@ Or upload an image
 </div>
 <sc-if value="{{ welcomeHasVideo }}" hint-placeholder-val="{{ false }}">
 <div style="margin:14px -18px 0;background:#000">
-<div style="position:relative">
-<video ref="{{ welcomeRef }}" sc-camel-src="{{ welcomeUrl }}" sc-camel-poster="{{ welcomePoster }}" controls="{{ true }}" playsinline="{{ true }}" webkit-playsinline="true" x5-playsinline="true" preload="metadata" style="display:block;width:100%;height:auto;max-height:62vh;background:#000"></video>
+<div data-ttp-box="1" data-idle="0" data-paused="1" tabindex="0" aria-label="Welcome video player" style="position:relative;outline:none">
+<video ref="{{ welcomeRef }}" sc-camel-src="{{ welcomeUrl }}" sc-camel-poster="{{ welcomePoster }}" playsinline="{{ true }}" webkit-playsinline="true" x5-playsinline="true" preload="metadata" data-ttp="1" draggable="false" controlslist="nodownload noplaybackrate noremoteplayback" disableremoteplayback="disableremoteplayback" style="display:block;width:100%;height:auto;max-height:62vh;background:#000"></video>
+<div data-ttp-bar="1" role="group" aria-label="Video controls">
+<button type="button" data-ttp-act="play" data-state="paused" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="play"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"></path></svg></button>
+<input type="range" data-ttp-seek="1" min="0" max="1000" step="1" value="0" aria-label="Seek">
+<span data-ttp-time="1">0:00 / 0:00</span>
+<button type="button" data-ttp-act="mute" data-state="on" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="on"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-ttp-i="muted"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"></path><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<button type="button" data-ttp-act="speed" aria-label="Playback speed 1×. Change speed">1×</button>
+<button type="button" data-ttp-act="pip" aria-label="Picture in Picture" hidden="hidden"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><rect x="12" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"></rect></svg></button>
+<button type="button" data-ttp-act="full" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
 <sc-if value="{{ welcomeUnstarted }}" hint-placeholder-val="{{ true }}">
 <button sc-camel-on-click="{{ onWelcomePlay }}" aria-label="Play" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(7,20,38,.28);border:none;cursor:pointer;padding:0">
 <span style="width:64px;height:64px;border-radius:50%;background:#FADA01;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35)">
@@ -8571,6 +8653,99 @@ function ttVideo(u,start){
   if(isDirectVideo(u)) return {kind:'file',src:u+(st?'#t='+st:'')};
   return {kind:'frame',src:embedUrl(u)};
 }
+/* The Twin Thieves lesson player's own control bar: play, seek, time, mute,
+   speed (1x/1.25x/1.5x/2x), Picture in Picture and fullscreen. It replaces
+   the browser's controls, which in Chrome and Edge always carry a ⋮ menu
+   with Download; right-click on the player is blocked too. It runs on any
+   [data-ttp-box] holding a video[data-ttp], through listeners on document
+   (media events are caught on their way down), so the template only draws
+   the bar. A deterrent only: the video still reaches the browser. On an
+   iPhone, fullscreen is Apple's own player, which has no Download. */
+const TTP_SPEEDS=[1,1.25,1.5,2];
+const ttpHooks={onError:null};
+let ttpRate=1;
+function ttpFmt(t){ t=Math.max(0,Math.floor(t||0)); const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;
+  return (h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(x).padStart(2,'0'); }
+function ttpPipOk(v){
+  try{ if(document.pictureInPictureEnabled&&typeof v.requestPictureInPicture==='function') return true;
+    return typeof v.webkitSetPresentationMode==='function'&&!!(v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode('picture-in-picture')); }catch(e){ return false; }
+}
+function ttpUpdate(box){
+  const v=box&&box.querySelector('video[data-ttp]'); if(!v) return;
+  const q=x=>box.querySelector(x), d=isFinite(v.duration)?v.duration:0, paused=v.paused||v.ended;
+  const sk=q('[data-ttp-seek]');
+  if(sk&&!box._ttpDrag){ sk.value=d?String(Math.round(v.currentTime/d*1000)):'0'; }
+  if(sk){ sk.style.setProperty('--ttp-pct',(d?Math.min(100,v.currentTime/d*100):0)+'%'); sk.setAttribute('aria-valuetext',ttpFmt(v.currentTime)+' of '+ttpFmt(d)); }
+  const tm=q('[data-ttp-time]'); if(tm) tm.textContent=ttpFmt(v.currentTime)+' / '+ttpFmt(d);
+  const pl=q('[data-ttp-act="play"]'); if(pl){ pl.setAttribute('aria-label',paused?'Play':'Pause'); pl.setAttribute('data-state',paused?'paused':'playing'); }
+  const mu=q('[data-ttp-act="mute"]'); if(mu){ mu.setAttribute('aria-label',v.muted?'Unmute':'Mute'); mu.setAttribute('data-state',v.muted?'muted':'on'); }
+  const sp=q('[data-ttp-act="speed"]'); if(sp){ const r=v.playbackRate||1; sp.textContent=r+'×'; sp.setAttribute('aria-label','Playback speed '+r+'×. Change speed'); }
+  const pp=q('[data-ttp-act="pip"]'); if(pp) pp.hidden=!ttpPipOk(v);
+  box.setAttribute('data-paused',paused?'1':'0');
+}
+function ttpWake(box){
+  if(!box) return; box.setAttribute('data-idle','0'); clearTimeout(box._ttpIdle);
+  box._ttpIdle=setTimeout(()=>{ const v=box.querySelector('video[data-ttp]'); if(v&&!v.paused) box.setAttribute('data-idle','1'); },2600);
+}
+function ttpAct(box,act){
+  const v=box.querySelector('video[data-ttp]'); if(!v) return;
+  if(act==='play'){ if(v.paused||v.ended){ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } else v.pause(); }
+  else if(act==='mute') v.muted=!v.muted;
+  else if(act==='speed'){ const i=TTP_SPEEDS.indexOf(v.playbackRate); ttpRate=TTP_SPEEDS[(i+1)%TTP_SPEEDS.length]; v.defaultPlaybackRate=ttpRate; v.playbackRate=ttpRate; }
+  else if(act==='pip'){
+    try{ if(document.pictureInPictureElement===v) document.exitPictureInPicture();
+      else if(typeof v.requestPictureInPicture==='function'&&document.pictureInPictureEnabled){ const p=v.requestPictureInPicture(); if(p&&p.catch) p.catch(()=>{}); }
+      else if(typeof v.webkitSetPresentationMode==='function') v.webkitSetPresentationMode(v.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture'); }catch(e){}
+  }
+  else if(act==='full'){
+    try{ const fs=document.fullscreenElement||document.webkitFullscreenElement;
+      if(fs){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+      else if(box.requestFullscreen){ const p=box.requestFullscreen(); if(p&&p.catch) p.catch(()=>{}); }
+      else if(box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+      else if(v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }catch(e){}
+  }
+  ttpUpdate(box); ttpWake(box);
+}
+(function ttpInstall(){
+  const boxOf=t=>t&&t.closest?t.closest('[data-ttp-box]'):null;
+  ['timeupdate','play','pause','ended','loadedmetadata','durationchange','volumechange','ratechange','seeked',
+   'enterpictureinpicture','leavepictureinpicture','webkitpresentationmodechanged'].forEach(n=>document.addEventListener(n,e=>{
+    const v=e.target; if(!v||!v.matches||!v.matches('video[data-ttp]')) return;
+    if(n==='loadedmetadata'&&v.playbackRate!==ttpRate){ v.defaultPlaybackRate=ttpRate; v.playbackRate=ttpRate; }
+    if(n==='play'||n==='pause') ttpWake(boxOf(v));
+    ttpUpdate(boxOf(v)); },true));
+  document.addEventListener('error',e=>{ const v=e.target;
+    if(v&&v.matches&&v.matches('video[data-ttp]')&&ttpHooks.onError) ttpHooks.onError(v); },true);
+  // No "Save video as": the player has no context menu.
+  document.addEventListener('contextmenu',e=>{ if(boxOf(e.target)) e.preventDefault(); },true);
+  document.addEventListener('click',e=>{ const box=boxOf(e.target); if(!box) return;
+    const b=e.target.closest('[data-ttp-act]');
+    // Already done on the touch's release (below): not twice.
+    if(b){ if(b._ttpUp&&Date.now()-b._ttpUp<800){ b._ttpUp=0; return; } ttpAct(box,b.getAttribute('data-ttp-act')); return; }
+    if(e.target.matches('video[data-ttp]')){
+      // A tap on a phone first brings the bar back; a click plays or pauses.
+      if(box._ttpTouch&&box.getAttribute('data-idle')==='1'){ ttpWake(box); return; }
+      ttpAct(box,'play'); } });
+  document.addEventListener('pointerdown',e=>{ const box=boxOf(e.target); if(box){ box._ttpTouch=e.pointerType==='touch'; if(!box._ttpTouch) ttpWake(box); } },true);
+  /* A touch acts on its release: browsers can drop the click of a second
+     quick tap (taken as a double tap), so tapping speed twice still counts. */
+  document.addEventListener('pointerup',e=>{ if(e.pointerType!=='touch') return; const box=boxOf(e.target); if(!box) return;
+    const b=e.target.closest('[data-ttp-act]'); if(!b||box.getAttribute('data-idle')==='1') return;
+    b._ttpUp=Date.now(); ttpAct(box,b.getAttribute('data-ttp-act')); },true);
+  document.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') ttpWake(boxOf(e.target)); },true);
+  document.addEventListener('input',e=>{ const sk=e.target; if(!sk.matches||!sk.matches('[data-ttp-seek]')) return;
+    const box=boxOf(sk), v=box&&box.querySelector('video[data-ttp]'); if(!v) return;
+    box._ttpDrag=true; const d=isFinite(v.duration)?v.duration:0; if(d) v.currentTime=Number(sk.value)/1000*d; ttpUpdate(box); ttpWake(box); },true);
+  document.addEventListener('change',e=>{ const sk=e.target; if(sk.matches&&sk.matches('[data-ttp-seek]')){ const box=boxOf(sk); if(box){ box._ttpDrag=false; ttpUpdate(box); } } },true);
+  document.addEventListener('keydown',e=>{ const box=boxOf(e.target); if(!box) return;
+    if(e.target!==box&&!e.target.matches('video[data-ttp]')) return;
+    const v=box.querySelector('video[data-ttp]'); if(!v) return;
+    const k=e.key;
+    if(k===' '||k==='k'){ e.preventDefault(); ttpAct(box,'play'); }
+    else if(k==='ArrowRight'||k==='ArrowLeft'){ e.preventDefault(); v.currentTime=Math.max(0,v.currentTime+(k==='ArrowRight'?5:-5)); }
+    else if(k==='m') ttpAct(box,'mute');
+    else if(k==='f') ttpAct(box,'full'); });
+})();
 /* A JPG or PNG for a video cover. One over 1920 px on its long side, or over
    600 KB, is redrawn at most 1920 px as a JPEG at 85% (on navy, for PNG
    transparency); a smaller one is uploaded as it is. */
@@ -8592,6 +8767,15 @@ async function shrinkImage(f){
    exactly what was typed (spaces too); only saving trims the ends, and a
    name that is empty or the library's own is dropped. */
 const ttNameInput=val=>String(val==null?'':val).slice(0,120);
+/* Studio → Twin Thieves → Versions: the 10-lesson version's own fundamentals.
+   Only real fundamentals, and only where one differs from the lesson's
+   library fundamental (the same means "the library's"); the 36-lesson
+   version never has any. */
+function ttCleanFunds(funds,by){
+  const m={}, f10=(funds&&funds['10'])||{};
+  Object.keys(f10).forEach(id=>{ const f=String(f10[id]||''); if(by[id]&&!by[id].closing&&TT_FUND_ORDER.indexOf(f)>=0&&f!==by[id].fund) m[id]=f; });
+  return Object.keys(m).length?{'10':m}:{};
+}
 function ttCleanNames(names,by){
   const out={};
   Object.keys(names||{}).forEach(ver=>{ const m={};
@@ -8599,6 +8783,23 @@ function ttCleanNames(names,by){
       if(t&&t!==String((by[id]||{}).title||'')) m[id]=t; });
     if(Object.keys(m).length) out[ver]=m; });
   return out;
+}
+/* Studio → Twin Thieves → Members: "Last opened" from the time Firebase Auth
+   keeps (t, ms; /api/tt-invite lastopened). Today, Yesterday, "3 days ago"
+   up to a week, then the date ("Oct 12", with the year if not this one).
+   Never: no time, or none after the joining session (joinedAt plus an hour,
+   since joining itself renews the sign-in). Days are calendar days here. */
+function ttLastOpenedText(t,joinedAt,now){
+  now=now||Date.now(); t=Number(t)||0; const j=Number(joinedAt)||0;
+  if(!t||(j&&t<=j+3600000)) return 'Never';
+  const day=x=>{ const d=new Date(x); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); };
+  const n=Math.round((day(now)-day(t))/86400000);
+  if(n<=0) return 'Today';
+  if(n===1) return 'Yesterday';
+  if(n<=7) return n+' days ago';
+  const d=new Date(t), o={month:'short',day:'numeric'};
+  if(d.getFullYear()!==new Date(now).getFullYear()) o.year='numeric';
+  try{ return d.toLocaleDateString('en-US',o); }catch(e){ return ''; }
 }
 /* Studio → Twin Thieves → Lessons → Import lesson content. The file is a
    list of 36 entries {lesson, fundamental, title, concept, story, summary,
@@ -10511,6 +10712,8 @@ class Component extends DCLogic {
 
   constructor(p){
     super(p);
+    // The Twin Thieves player tells the lesson page when its video fails to load.
+    ttpHooks.onError=v=>{ try{ this.ttVideoError(v); }catch(e){} };
     this.state={
       booting:false, role:null, view:'gate', tab:'playbook',
       name:'', email:'', idkey:'', code:'', org:null, program:null, resp:null,
@@ -16081,14 +16284,20 @@ class Component extends DCLogic {
   /* This version's lessons in order, numbered, then the closing Thank you!
      A lesson shows this version's own name when Studio set one
      (lib.names['36'|'10'][id]), else the library's; libTitle keeps the
-     library's. Progress is kept by lesson id, so a name never touches it. */
+     library's. Progress is kept by lesson id, so a name never touches it.
+     The 10-lesson version may also file a lesson under its own fundamental
+     (lib.funds['10'][id], from Studio → Versions): fund is then that one and
+     libFund the library's. The 36-lesson version always has the library's. */
   ttLessons(ver){
     const lib=this.ttLib(), by={}; (lib.lessons||[]).forEach(l=>{ by[l.id]=l; });
     const v=(ver||this.ttVersion())===10?10:36;
     const ids=v===10?(lib.order10||[]):(lib.order36||[]);
     const nm=(lib.names&&lib.names[String(v)])||{};
+    const fv=v===10?((lib.funds&&lib.funds['10'])||{}):{};
     const list=ids.map(id=>by[id]).filter(l=>l&&!l.closing)
-      .map((l,i)=>Object.assign({},l,{n:i+1,libTitle:l.title,title:String(nm[l.id]||'').trim()||l.title}));
+      .map((l,i)=>{ const o=Object.assign({},l,{n:i+1,libTitle:l.title,title:String(nm[l.id]||'').trim()||l.title});
+        const f=fv[l.id]; if(f&&f!==l.fund&&TT_FUND_ORDER.indexOf(f)>=0) Object.assign(o,{fund:f,libFund:l.fund});
+        return o; });
     if(by[TT_THANKS_ID]) list.push(Object.assign({},by[TT_THANKS_ID],{n:0}));
     return list;
   }
@@ -16123,6 +16332,37 @@ class Component extends DCLogic {
         gStyle:'cursor:pointer;'+(n?'':'opacity:.42;')+(on&&n?'filter:drop-shadow(0 0 8px rgba(250,218,1,.6))':''),
         onTap:()=>pick(m,n)}); });
     return {cells,cellLabels:base.cellLabels,sel};
+  }
+  /* The fundamentals this member has finished: every one of its lessons in
+     their own version is marked complete. Overview and Thank you! are in no
+     block; a fundamental with no lessons in the version is never gold. */
+  ttGoldFunds(list){
+    const gold=new Set();
+    TT_PYR.forEach(p=>{ const ls=(list||[]).filter(l=>!l.closing&&l.fund===p.id);
+      if(ls.length&&ls.every(l=>this.ttDone(l.id))) gold.add(p.id); });
+    return gold;
+  }
+  /* Gold on a Twin Thieves pyramid (the home page's or "Where this fits"):
+     a finished block is filled gold with a navy icon and label and a small
+     check. pyr is pyramidVM's (or ttPyramidVM's) cells and labels, which are
+     copied, never changed; hl is the block that also carries "THIS LESSON"
+     (two more labels). The Playbook's pyramid never comes here. */
+  ttGoldCells(pyr,gold,hl){
+    const onPyr=t=>byRow(TT_PYR.filter(m=>(m.tier||0)===t)).filter(m=>m.pyramid!==false&&!partRoot(m));
+    const order=[3,2,1].reduce((a,t)=>a.concat(onPyr(t)),[]);
+    if(!pyr||order.length!==pyr.cells.length) return pyr;
+    const labels=pyr.cellLabels.slice(); let li=0;
+    /* The block icons are blue artwork; on a yellow block (gold, or "THIS
+       LESSON") they are drawn navy (the ttInkNavy filter), to read clearly. */
+    const ink=c=>Object.assign(c,{iconFilter:c.fill==='#FADA01'?'url(#ttInkNavy)':''});
+    const cells=pyr.cells.map((c,i)=>ink((()=>{ const m=order[i], k=pyrLines(m).length+(m.id===hl?2:0), g=gold.has(m.id);
+      if(g) for(let j=li;j<li+k&&j<labels.length;j++) labels[j]=Object.assign({},labels[j],{style:String(labels[j].style).replace('color:#FFFFFF','color:#0C2647')});
+      li+=k;
+      if(!g) return Object.assign({},c,{fund:m.id,gold:false,goldAttr:'0'});
+      const x=c.ix+c.isz+4, y=c.iy+3;
+      return Object.assign({},c,{fund:m.id,gold:true,goldAttr:'1',fill:'#FADA01',icon:iconFor(m,'#0C2647'),iconOpacity:1,
+        chkX:x.toFixed(1),chkY:y.toFixed(1),chkPath:'M'+(x-2.4).toFixed(1)+' '+y.toFixed(1)+'l1.6 1.7l3.2-3.4'}); })()));
+    return Object.assign({},pyr,{cells,cellLabels:labels});
   }
   /* The level labels in the wedge left of the pyramid, as on the Playbook
      home, dimmed for a level with no lessons in this version. */
@@ -16190,6 +16430,48 @@ class Component extends DCLogic {
     return true;
   }
   ttOpen(id){ this.setState({view:'ttlesson',tab:'lessons',ttLessonId:id,ttTab:'overview',ttPlay:false,ttSeek:0,ttMenu:false,ttFocus:null},()=>this.ttScrollSide()); window.scrollTo(0,0); }
+  /* Lesson videos in Firebase Storage play from a short-lived link that
+     /api/tt-video gives a signed-in member (about 4 hours). A video that is
+     not in this project's Storage (url null), the design preview, or a link
+     the server could not give plays from the library's own link, so a video
+     never stops playing because of this. _ttLinks: lesson id → {url, exp,
+     at}. */
+  ttVideoLinkFor(l){
+    const own=/^https:\/\/firebasestorage\.(googleapis\.com|app)\//i.test(String(l.videoUrl||''));
+    if(!own||this.state.ttDemo||this._ttSignedBroken) return {src:l.videoUrl};
+    const k=(this._ttLinks||{})[l.id];
+    // A signed link is used while it has 10 minutes left; "use the library's link" until it runs out.
+    if(k&&!k.busy&&(k.url?k.exp-Date.now()>10*60000:k.exp>Date.now())) return {src:k.url||l.videoUrl};
+    return {src:''};
+  }
+  async ttVideoLink(l,force){
+    const links=this._ttLinks||(this._ttLinks={}), k=links[l.id];
+    if(this.ttVideoLinkFor(l).src&&!force) return;
+    if(k&&k.busy) return;
+    links[l.id]={busy:true,exp:0};
+    let out={url:null,exp:Date.now()+5*60000,at:Date.now()};
+    try{
+      await authReady();
+      const r=await authFetch('/api/tt-video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lesson:l.id})},15000);
+      let j={}; try{ j=await r.json(); }catch(e){}
+      if(r.ok&&j.ok) out={url:j.url||null,exp:j.url?Number(j.expiresAt)||0:Date.now()+3600000,at:Date.now()};
+    }catch(e){}
+    links[l.id]=out;
+    this.setState({ttLinkTick:Date.now()});
+  }
+  /* The player failed to load. A short-lived link that has run out (left
+     paused for hours) gets a fresh one, at the same place; one that fails
+     straight away means signed links don't work here, so the library's own
+     links are used from then on. */
+  ttVideoError(video){
+    const s=this.state; if(s.view!=='ttlesson'||!s.ttPlay) return;
+    const l=this.ttLessons().find(x=>x.id===s.ttLessonId); if(!l) return;
+    const k=(this._ttLinks||{})[l.id]; if(!k||!k.url||String(video.currentSrc||video.src||'').indexOf(k.url)!==0) return;
+    const at=Math.floor(video.currentTime||0);
+    if(Date.now()-k.at<60000){ this._ttSignedBroken=true; return this.setState({ttLinkTick:Date.now(),ttSeek:at}); }
+    delete this._ttLinks[l.id];
+    this.setState({ttSeek:at},()=>this.ttVideoLink(l,true));
+  }
   /* The lesson list scrolls inside itself (sidebar or phone menu) to the
      current lesson, or to the heading of the fundamental picked on the
      pyramid, without moving the page. */
@@ -16539,8 +16821,8 @@ class Component extends DCLogic {
     try{ const url=URL.createObjectURL(new Blob([r.html],{type:'text/html'})); window.open(url,'_blank','noopener'); }
     catch(e){ this.toast('Could not open the preview',true); }
   }
-  async ttLoadMembers(){
-    if(this.state.ttDemo) return this.setState({ttInvites:this.state.ttInvites||[
+  async ttLoadMembers(force){
+    if(this.state.ttDemo) return this.setState({ttLast:{'ava@school.org':Date.now()-3*86400000,'ben@school.org':null,'cam@acme.com':Date.now()-20*86400000},ttLastAt:Date.now(),ttInvites:this.state.ttInvites||[
       {email:'dana@school.org',program:'TT36',status:'invited',sentAt:Date.now()-2*86400000,expiresAt:Date.now()+5*86400000,delivery:'off'},
       {email:'eli@school.org',program:'TT36',status:'invited',sentAt:Date.now()-9*86400000,expiresAt:Date.now()-2*86400000,delivery:'off'},
       {email:'ava@school.org',program:'TT36',status:'joined',sentAt:Date.now()-6*86400000,expiresAt:Date.now()+86400000,joinedAt:Date.now()-5*86400000,delivery:'off'}],
@@ -16559,6 +16841,23 @@ class Component extends DCLogic {
         if(e) removed.push({code,email:e,idkey:slug(e),name:String(r.name||''),at:r.at||0}); }); }catch(e){}
     }
     this.setState({ttMembers:rows,ttInvites:invs,ttRemoved:removed,ttMemBusy:false});
+    this.ttLoadLastOpened(rows.map(r=>r.email),force).catch(()=>{});
+  }
+  /* Last opened for the members listed (admins only, from Auth through
+     /api/tt-invite; nothing is stored). Asked again only for new addresses,
+     after 10 minutes, or on Reload. */
+  async ttLoadLastOpened(list,force){
+    const emails=Array.from(new Set((list||[]).map(e=>String(e||'').trim().toLowerCase()).filter(Boolean)));
+    const s=this.state, have=s.ttLast||{};
+    if(!force&&s.ttLastAt&&Date.now()-s.ttLastAt<600000&&emails.every(e=>e in have)) return;
+    if(!emails.length) return;
+    const times={}; let failed=false;
+    for(let i=0;i<emails.length;i+=200){
+      const r=await this.ttInviteApi({action:'lastopened',emails:emails.slice(i,i+200)});
+      if(!r.ok){ failed=true; break; }
+      Object.assign(times,r.times||{});
+    }
+    this.setState(failed?{ttLastFailed:true}:{ttLast:times,ttLastAt:Date.now(),ttLastFailed:false});
   }
   /* Remove: a rev: marker (the code alone can't bring them back), then the
      code out of ttmembers/{email}.orgs. Their ttm: record and its progress
@@ -16786,8 +17085,20 @@ class Component extends DCLogic {
         onToggle10:()=>{ const n10=in10?o10.filter(x=>x!==id):o10.concat([id]); this.setState({ttLib:Object.assign({},lib,{order10:n10}),ttVerDirty:true}); },
         onUp:()=>this.setState({ttLib:Object.assign({},lib,{order36:move(o36,i,-1)}),ttVerDirty:true}),
         onDown:()=>this.setState({ttLib:Object.assign({},lib,{order36:move(o36,i,1)}),ttVerDirty:true})}; });
-    v.ttV10=o10.map((id,i)=>{ const l=by[id]||{};
+    /* A 10-lesson slot's own fundamental: the library's unless changed here.
+       Saved with the versions; the 36-lesson version and the library keep
+       theirs, and progress (by lesson id) is untouched. */
+    const setFund10=(id,val)=>{ const L=this.state.ttLib||lib, all=JSON.parse(JSON.stringify(L.funds||{}));
+      const m=all['10']||(all['10']={}), lf=((L.lessons||[]).find(x=>x.id===id)||{}).fund;
+      if(val&&val!==lf&&TT_FUND_ORDER.indexOf(val)>=0) m[id]=val; else delete m[id];
+      this.setState({ttLib:Object.assign({},L,{funds:all}),ttVerDirty:true}); };
+    const f10=(lib.funds&&lib.funds['10'])||{};
+    const fundOpts=TT_FUND_ORDER.map(k=>({value:k,label:TT_FUND_NAMES[k]}));
+    v.ttV10=o10.map((id,i)=>{ const l=by[id]||{}, own=f10[id]&&f10[id]!==l.fund&&TT_FUND_ORDER.indexOf(f10[id])>=0;
       return {num:String(i+1),title:l.title||id,
+        fundVal:own?f10[id]:(l.fund||'overview'),fundOpts:fundOpts.map(o=>Object.assign({},o,{label:o.label+(o.value===l.fund?' (library)':'')})),
+        fundNote:own?'Library: '+(TT_FUND_NAMES[l.fund]||l.fund):'',hasFundNote:!!own,
+        onFund:e=>setFund10(id,e.target.value),
         name:(names['10']||{})[id]||'',onName:e=>setName('10',id,e.target.value),
         onUp:()=>this.setState({ttLib:Object.assign({},lib,{order10:move(o10,i,-1)}),ttVerDirty:true}),
         onDown:()=>this.setState({ttLib:Object.assign({},lib,{order10:move(o10,i,1)}),ttVerDirty:true}),
@@ -16795,7 +17106,7 @@ class Component extends DCLogic {
     v.ttV10Count=o10.length+' of 10 chosen'+(o10.length>10?' (more than 10)':'');
     v.ttV10Empty=!o10.length;
     v.ttVerDirty=!!s.ttVerDirty;
-    v.onTTVerSave=()=>{ this.ttSaveLib(Object.assign({},lib,{names:ttCleanNames(lib.names,by)}),'Versions saved'); this.setState({ttVerDirty:false}); };
+    v.onTTVerSave=()=>{ this.ttSaveLib(Object.assign({},lib,{names:ttCleanNames(lib.names,by),funds:ttCleanFunds(lib.funds,by)}),'Versions saved'); this.setState({ttVerDirty:false}); };
     // Codes: one card per program.
     v.ttCodeCards=['TT36','TT10'].map(id=>{ const o=this.ttOrgRec(id), ver=id==='TT10'?10:36;
       const edit=(s.ttCodeEdit||{})[id]||{};
@@ -16842,6 +17153,10 @@ class Component extends DCLogic {
     const groups={};
     mem.forEach(m=>{ const dom=String(m.email||'').split('@')[1]||'(no email)'; (groups[dom]=groups[dom]||[]).push(m); });
     const day=t=>{ try{ return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }catch(e){ return ''; } };
+    const lastMap=s.ttLast||{};
+    const lastFor=m=>{ const e=String(m.email||'').toLowerCase();
+      if(!(e in lastMap)) return s.ttLastFailed?'Last opened: unavailable':'';
+      return 'Last opened '+ttLastOpenedText(lastMap[e],m.joinedAt); };
     const chip=(bg,fg)=>'display:inline-block;font-weight:800;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;background:'+bg+';color:'+fg;
     // Invite panel
     v.ttInvOpen=!!s.ttInvOpen;
@@ -16875,13 +17190,15 @@ class Component extends DCLogic {
           :(inv&&inv.status==='cancelled'?'cancelled':(inv&&inv.expiresAt>Date.now()?'invited':'expired'));
         return {name:m.name||m.email,email:m.isMember?m.email+' · ':'',ver:m.code==='TT10'?'10 lessons':'36 lessons',
           prog:m.noRecord?'':(m.isMember?done+' of '+tot:''),hasProg:!!m.isMember&&!m.noRecord,
+          // Last opened: current Twin Thieves members only (never a removed one or an invite).
+          hasLast:!!m.isMember&&!m.removed&&!m.noRecord&&!!lastFor(m),last:lastFor(m),
           status:st==='removed'?'Removed':st==='joined'?'Joined':(st==='invited'?'Invited '+day(inv.sentAt):(st==='expired'?'Expired':'Cancelled')),
           statusStyle:st==='removed'?chip('#FDECE6','#8F2D13'):st==='joined'?chip('#E3F3EA','#2F7F55'):(st==='invited'?chip('#EAF6FC','#0A6C96'):(st==='expired'?chip('#FFF7CC','#5C4B00'):chip('#EEF1F5','#7E8D9C'))),
           canResend:!m.isMember&&(st==='invited'||st==='expired'||st==='cancelled'),canCancel:!m.isMember&&st==='invited',canRemove:!!m.isMember&&!m.removed,
           canRestore:!!m.removed,onRestore:()=>this.ttRestore(m.code,[String(m.email||'').toLowerCase()]),
           onResend:()=>this.ttInviteAction('resend',inv),onCancel:()=>this.ttInviteAction('cancel',inv),
           onRemove:()=>this.ttRemoveMember(m)}; })}));
-    v.onTTMemReload=()=>this.ttLoadMembers();
+    v.onTTMemReload=()=>this.ttLoadMembers(true);
   }
   /* Preview a lesson exactly as a member sees it, from Studio (drafts included). */
   ttPreviewAsMember(lib,id){
@@ -16952,37 +17269,48 @@ class Component extends DCLogic {
           +(d?'background:#2F7F55;color:#fff':(l.closing?'background:#FADA01;color:#0C2647':'background:#EAF1F8;color:#0C2647')),
         titleStyle:'font-size:12.5px;line-height:1.3;color:#0C1B2E;font-weight:'+(me||inF?'800':'600'),
         onTap:()=>this.ttOpen(l.id)}; };
-    /* The same row in the desktop sidebar, which is navy: each lesson a tab
-       with a faint outline and fill, the current one in yellow. */
-    const rowDark=l=>{ const r=row(l), me=r.cur==='1', inF=!!focus&&!l.closing&&l.fund===focus;
-      return Object.assign(r,{
-        style:'box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;text-align:left;font-family:inherit;cursor:pointer;border-radius:10px;padding:6px 10px;margin:0;border:1px solid '
-          +(me?'#F5C518;background:rgba(245,197,24,.16)':(inF?'rgba(158,197,240,.45);background:rgba(158,197,240,.12)':'rgba(255,255,255,.08);background:rgba(255,255,255,.03)')),
-        numStyle:'flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:10.5px;'
-          +(me?'background:#F5C518;color:#13213B':(r.done?'background:#2F7F55;color:#FFFFFF':(l.closing?'background:#2F4A78;color:#F5C518':'background:#2F4A78;color:#FFFFFF'))),
-        titleStyle:'font-size:12.5px;line-height:1.3;color:'+(me?'#FFFFFF':'#E8EEF7')+';font-weight:'+(me||inF?'800':'600')}); };
-    const side=[], sideDark=[];
+    /* The same row in the desktop sidebar, which is light: no box, a ringed
+       number circle (green with a tick once done), the current lesson a
+       solid navy row with a yellow circle. A picked fundamental's group sits
+       on soft yellow (its last row rounds the bottom). */
+    const rowLight=(l,last)=>{ const r=row(l), me=r.cur==='1', inF=!!focus&&!l.closing&&l.fund===focus;
+      const ring=inF?'#E0B000':(l.closing?'#E0B000':'#9AABC2');
+      // Done: a drawn tick (an icon, so AA's 3:1 for graphics applies) in place of the number.
+      return Object.assign(r,{tick:r.done&&!me,noTick:!(r.done&&!me),
+        wrapStyle:inF?('background:#FFF6D6;'+(last?'border-radius:0 0 10px 10px;padding-bottom:5px':'')):'',
+        style:'box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;text-align:left;font-family:inherit;cursor:pointer;border:0;border-radius:8px;padding:5px 10px;margin:0;'
+          +'background:'+(me?'#13213B':'transparent'),
+        numStyle:'box-sizing:border-box;flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:10.5px;'
+          +(me?'background:#F5C518;border:2px solid #F5C518;color:#13213B'
+            :(r.done?'background:#2E8B57;border:2px solid #2E8B57;color:#FFFFFF'
+              :'background:#FFFFFF;border:2px solid '+ring+';color:'+(l.closing?'#8A6A10':'#13213B'))),
+        titleStyle:'font-size:12.5px;line-height:1.3;color:'+(me?'#FFFFFF':'#1F2D45')+';font-weight:'+(me?'700':'500')}); };
+    const side=[], sideLight=[];
     groups.forEach((g,gi)=>{ const dn=g.lessons.filter(l=>this.ttDone(l.id)).length, on=g.fund===focus, all=dn===g.lessons.length;
       const head={isHead:true,isRow:false,fund:g.fund,focus:on?'1':'0',text:g.name,count:(all?'✓ ':'')+dn+'/'+g.lessons.length};
       side.push(Object.assign({},head,{
         headStyle:'box-sizing:border-box;height:22px;margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-radius:8px;font-weight:800;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;'
           +(on?'background:#00A3E0;color:#FFFFFF':'color:#7E8D9C'),
         countStyle:'flex:none;font-size:10px;letter-spacing:.04em;font-weight:800;color:'+(on?'#FFFFFF':(all?'#2F7F55':'#9DAAB8'))}));
-      // Navy: a thin line above every group but the first (inside the heading's 30px).
-      sideDark.push(Object.assign({},head,{
-        headStyle:'box-sizing:border-box;height:28px;margin-top:'+(gi?'2px':'0')+';padding:'+(gi?'8px':'2px')+' 10px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;'
-          +(gi?'border-top:1px solid rgba(255,255,255,.12);':'')+'color:'+(on?'#FFFFFF':'#9EC5F0'),
-        countStyle:'flex:none;font-size:10px;letter-spacing:.04em;font-weight:600;color:'+(on?'#FFFFFF':'#CFE0F5')}));
-      g.lessons.forEach(l=>{ side.push(row(l)); sideDark.push(rowDark(l)); }); });
-    const thanks=list.find(l=>l.closing); if(thanks){ side.push(row(thanks)); sideDark.push(rowDark(thanks)); }
-    v.ttSide=side; v.ttSideDark=sideDark;
+      /* Light: a thin line above every heading (9px with its margins), then the
+         26px heading. The first group's line is the list's own top edge. */
+      sideLight.push(Object.assign({},head,{
+        ruleStyle:gi?'height:1px;background:#E3E8EF;margin:4px 4px':'height:4px',
+        headStyle:'box-sizing:border-box;height:26px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 14px 0;font-weight:800;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;'
+          +(on?'background:#FFF6D6;border-radius:10px 10px 0 0;color:#6B4E00':'color:#13213B'),
+        countStyle:'flex:none;font-size:10px;letter-spacing:.04em;font-weight:700;color:'+(on?'#8A6A10':'#5B6B82')}));
+      g.lessons.forEach((l,i)=>{ side.push(row(l)); sideLight.push(rowLight(l,i===g.lessons.length-1)); }); });
+    const thanks=list.find(l=>l.closing); if(thanks){ side.push(row(thanks)); sideLight.push(Object.assign(rowLight(thanks,false),{wrapStyle:'margin-top:6px'})); }
+    v.ttSide=side; v.ttSideLight=sideLight;
     /* The desktop/iPad sidebar list fills the height down to My Profile, which
        sits just under it near the bottom of the window. Headings keep their
-       30px (--tt-hh in all); lesson rows share the rest (rows spread by CSS;
+       35px with its line (--tt-hh in all); lesson rows share the rest (rows spread by CSS;
        a long list scrolls inside). */
     const nRows=Math.max(1,side.filter(r=>r.isRow).length), hh=groups.length*24;
-    v.ttSideListStyle='position:relative;height:calc(100vh - 256px);min-height:120px;overflow-y:auto;margin:6px 0 10px;padding:2px 4px 4px 2px;scrollbar-color:rgba(255,255,255,.28) transparent;'
-      +'--tt-h:calc(100vh - 280px);--tt-n:'+nRows+';--tt-hh:'+(groups.length*30)+'px';
+    /* Its top edge is a fixed line, clear of the Playbook button: rows scroll
+       away under the line, never up against the button. */
+    v.ttSideListStyle='position:relative;height:calc(100vh - 308px);min-height:120px;overflow-y:auto;margin:10px -4px 8px;padding:0 0 4px;border-top:1px solid #E3E8EF;scrollbar-color:#C9D3E0 transparent;'
+      +'--tt-h:calc(100vh - 306px);--tt-n:'+nRows+';--tt-hh:'+(groups.length*35+6)+'px';
     // The phone menu's list; --tt-n spreads its rows over the height (CSS above).
     v.ttDrawerListStyle='flex:1;min-height:0;overflow-y:auto;position:relative;padding:0 10px 10px calc(10px + env(safe-area-inset-left));--tt-n:'+nRows+';--tt-hh:'+hh+'px';
     v.ttPhone=!W; v.ttWide=!!W;
@@ -17001,9 +17329,12 @@ class Component extends DCLogic {
       const count={}; groups.forEach(g=>{ count[g.fund]=g.lessons.length; });
       const pick=(m,n)=>{ if(!n) return this.setState({ttFocus:m.id,ttMenu:false});
         this.setState(W?{ttFocus:m.id}:{ttFocus:m.id,ttMenu:true},()=>this.ttScrollSide()); };
-      const pyr=this.ttPyramidVM(count,focus,pick);
+      // A fundamental finished in this version is gold (ttGoldFunds).
+      const gold=this.ttGoldFunds(list);
+      const pyr=this.ttGoldCells(this.ttPyramidVM(count,focus,pick),gold,null);
       v.ttPyrCells=pyr.cells; v.ttPyrLabels=pyr.cellLabels; v.ttPyrTiers=this.ttTierText(count);
-      v.ttPyrSel=pyr.sel; v.ttPyrHasSel=!!pyr.sel;
+      // The picked block's outline is white on a gold block, so it still shows.
+      v.ttPyrSel=pyr.sel; v.ttPyrHasSel=!!pyr.sel; v.ttPyrSelStroke=gold.has(focus)?'#FFFFFF':'#FADA01';
       const rgb=hexRgb('#0C2647');
       v.ttHeroStyle='border-radius:18px;padding:20px 16px 18px;color:#FFFFFF;overflow:hidden;background:radial-gradient(120% 90% at 50% -10%,'+shade(rgb,0.42)+' 0%,'+shade(rgb,0.18)+' 50%,#0C2647 100%)';
       v.ttPyrCaption=(W?'Click':'Tap')+' a block to see its lessons';
@@ -17020,10 +17351,14 @@ class Component extends DCLogic {
       v.ttSub=v.ttFund+' · '+v.ttProgressText;
       const vid=ttVideo(cur.videoUrl,s.ttSeek);
       v.ttHasVideo=vid.kind!=='none'; v.ttNoVideo=!v.ttHasVideo;
-      v.ttShowPoster=!s.ttPlay; v.ttPlaying=!!s.ttPlay;
-      v.ttVideoFrame=s.ttPlay&&vid.kind==='frame'; v.ttVideoFile=s.ttPlay&&vid.kind==='file';
-      v.ttVideoSrc=vid.src||'';
-      v.onTTPlay=()=>{ if(!v.ttHasVideo) return this.toast('No video added for this lesson yet'); this.setState({ttPlay:true}); };
+      /* A video file in Firebase Storage plays from a short-lived link
+         (/api/tt-video); until it arrives the cover stays up. */
+      const link=vid.kind==='file'?this.ttVideoLinkFor(cur):{src:vid.src};
+      const waiting=!!s.ttPlay&&vid.kind==='file'&&!link.src;
+      v.ttShowPoster=!s.ttPlay||waiting; v.ttPlaying=!!s.ttPlay;
+      v.ttVideoFrame=s.ttPlay&&vid.kind==='frame'; v.ttVideoFile=s.ttPlay&&vid.kind==='file'&&!waiting;
+      v.ttVideoSrc=vid.kind==='file'?(link.src?link.src+(s.ttSeek?'#t='+Math.max(0,Math.floor(s.ttSeek)):''):''):(vid.src||'');
+      v.onTTPlay=()=>{ if(!v.ttHasVideo) return this.toast('No video added for this lesson yet'); this.setState({ttPlay:true}); if(vid.kind==='file') this.ttVideoLink(cur); };
       /* The cover before it plays: the lesson's thumbnail if it has one (a
          light veil keeps the play button readable), else the usual navy. */
       const thumb=ttCssUrl(cur.thumbUrl);
@@ -17033,12 +17368,13 @@ class Component extends DCLogic {
           :'background:radial-gradient(circle at 50% 45%,#1E4C7D,#0C2647 70%)');
       v.ttSummary=cur.summary||''; v.ttHasSummary=!!cur.summary; v.ttNoSummary=!cur.summary;
       v.ttChapters=(cur.chapters||[]).filter(c=>c&&c.label).map(c=>({t:c.t,label:c.label,
-        onTap:()=>{ if(!v.ttHasVideo) return this.toast('No video added for this lesson yet'); this.setState({ttPlay:true,ttSeek:ttSecs(c.t)}); window.scrollTo({top:0,behavior:'smooth'}); }}));
+        onTap:()=>{ if(!v.ttHasVideo) return this.toast('No video added for this lesson yet'); this.setState({ttPlay:true,ttSeek:ttSecs(c.t)}); if(vid.kind==='file') this.ttVideoLink(cur); window.scrollTo({top:0,behavior:'smooth'}); }}));
       v.ttHasChapters=v.ttChapters.length>0;
       // Transcripts are kept in the library but not shown (Studio no longer edits them).
       // Where this fits: the Playbook pyramid, this lesson's block lit, display-only.
       const hl=TT_PYR.some(p=>p.id===cur.fund)?cur.fund:null;
-      const pyr=this.pyramidVM(TT_PYR,{highlight:hl,readOnly:true});
+      // Finished fundamentals are gold here too, as on the pyramid page.
+      const pyr=this.ttGoldCells(this.pyramidVM(TT_PYR,{highlight:hl,readOnly:true}),this.ttGoldFunds(list),hl);
       v.ttCells=pyr.cells; v.ttCellLabels=pyr.cellLabels;
       /* The questions (with the handouts and Mark complete at their foot) are
          full width. Below them, on wide screens, "In the book" (left) and
@@ -25782,12 +26118,12 @@ class Component extends DCLogic {
     v.mainStyle=sidebar
       ? 'grid-column:2;grid-row:2;min-width:0;max-width:900px;padding:6px 30px '+(56+tourPad)+'px'
       : 'flex:1;padding:'+(W?('8px 26px '+(56+tourPad)+'px'):('0 0 '+(92+tourPad)+'px'));
-    /* A Twin Thieves member's desktop sidebar is navy (the pyramid card's
-       colour); the Playbook's stays as it is. */
-    const ttNavy=sidebar&&this.isTT()&&!isAdminOnly;
-    v.navProductLabelStyle='font-weight:800;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:'+(ttNavy?'#8FB8EA':'#9DAAB8')+';padding:0 16px 12px';
+    /* A Twin Thieves member's desktop sidebar is a white panel that stays in
+       view; the Playbook's stays as it is. */
+    const ttLight=sidebar&&this.isTT()&&!isAdminOnly;
+    v.navProductLabelStyle='font-weight:800;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:'+(ttLight?'#5B6B82':'#9DAAB8')+';padding:0 '+(ttLight?'10px 10px':'16px 12px');
     v.navOuterStyle=s.mapFull?'display:none':(sidebar
-      ? (ttNavy?'grid-column:1;grid-row:2;background:#13213B;padding:26px 18px 40px':'grid-column:1;grid-row:2;border-right:1px solid #DCE6F0;padding:26px 18px 40px')
+      ? (ttLight?'grid-column:1;grid-row:2;align-self:start;position:sticky;top:76px;margin:14px 0 14px 16px;background:#FFFFFF;border:1px solid #DFE5EE;border-radius:16px;padding:18px 12px 12px':'grid-column:1;grid-row:2;border-right:1px solid #DCE6F0;padding:26px 18px 40px')
       : 'position:fixed;bottom:0;left:0;right:0;z-index:40;justify-content:center;pointer-events:none;display:'
         +(s.chatTyping?'none':'flex'));
     this.ttRender(v,W);
@@ -25818,16 +26154,15 @@ class Component extends DCLogic {
       const active=isAdminOnly?true:((ttSideNav&&t.k==='lessons')?s.view==='tthome':(s.tab===t.k));
       const tabKey=t.k;
       const photo=(t.k==='me'&&navAv)?navAv:'';
-      // Navy: Playbook is a lighter navy button with its yellow triangle; My Profile is light text.
-      let navyStyle='', navyHover=null, navyGlyph='';
-      if(ttNavy){
-        const pb=t.k==='lessons', box=pb||active;
-        navyGlyph=pb?'#F5C518':'#CFE0F5';
-        navyStyle='position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;width:100%;padding:13px 15px;border-radius:11px;cursor:pointer;text-align:left;font-family:inherit;transition:background .15s,color .15s;'
-          +'font-weight:'+(active?'900':'700')+';color:'+(box?'#FFFFFF':'#E8EEF7')+';'
-          +(box?'background:#22375C;border:1px solid rgba(255,255,255,.16);':'background:transparent;border:1px solid transparent;')
-          +'box-shadow:'+(active?'0 6px 18px rgba(0,0,0,.28)':'none');
-        navyHover=box?{background:'#2A4470'}:{background:'rgba(255,255,255,.1)',color:'#FFFFFF'};
+      // Light: Playbook is a navy button with its yellow triangle; My Profile is dark text.
+      let lightStyle='', lightHover=null, lightGlyph='';
+      if(ttLight){
+        const pb=t.k==='lessons';
+        lightGlyph=pb?'#F5C518':'#5B6B82';
+        lightStyle='position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;width:100%;padding:12px 14px;border:0;border-radius:11px;cursor:pointer;text-align:left;font-family:inherit;transition:background .15s,color .15s;'
+          +'font-weight:'+(pb||active?'800':'600')+';color:'+(pb?'#FFFFFF':'#1F2D45')+';'
+          +'background:'+(pb?'#1B2C4A':(active?'#EEF2F7':'transparent'))+';box-shadow:'+(pb&&active?'0 6px 16px rgba(19,33,59,.22)':'none');
+        lightHover=pb?{background:'#24385C'}:{background:'#EEF2F7'};
       }
       return {key:tabKey, glyph:t.g,label:t.l,badge:t.n>9?'9+':String(t.n),
         // Twin Thieves: the lesson list sits under Lessons in the desktop sidebar.
@@ -25841,7 +26176,7 @@ class Component extends DCLogic {
         mailSvgStyle:'display:block;width:'+(W?'21px':'18px')+';height:'+(W?'21px':'18px'),
         photoStyle:'flex:none;display:block;overflow:hidden;border-radius:50%;width:'+(W?'30px':'21px')+';height:'+(W?'30px':'21px')+';background:#FADA01;border:1.5px solid '+(active?'#00A3E0':'rgba(255,255,255,.35)'),
         glyphStyle:'font-size:'+(W?'21px':'17px')+';line-height:1;flex:none;width:'+(W?'26px':'auto')+';text-align:center;color:'+(W
-          ? (ttNavy?navyGlyph:(active?'#FADA01':(t.gc||'#7E8D9C')))
+          ? (ttLight?lightGlyph:(active?'#FADA01':(t.gc||'#7E8D9C')))
           : (t.gc||'inherit')),
         labelStyle:W
           ? 'font-size:15.5px;font-weight:800;letter-spacing:.01em'
@@ -25849,8 +26184,8 @@ class Component extends DCLogic {
         badgeStyle:t.n>0
           ? (W?'position:absolute;top:50%;right:16px;transform:translateY(-50%);min-width:22px;height:22px;font-size:11.5px':'position:absolute;top:2px;right:calc(50% - 19px);min-width:16px;height:16px;font-size:9.5px')+';background:#D5502B;color:#FFFFFF;border-radius:999px;padding:0 6px;font-weight:900;display:flex;align-items:center;justify-content:center'
           : 'display:none',
-        hoverStyle:ttNavy?navyHover:(W?(active?{}:{background:'#EAF1F8',color:'#0C1B2E'}):{background:'rgba(255,255,255,.1)'}),
-        style:ttNavy?navyStyle:W
+        hoverStyle:ttLight?lightHover:(W?(active?{}:{background:'#EAF1F8',color:'#0C1B2E'}):{background:'rgba(255,255,255,.1)'}),
+        style:ttLight?lightStyle:W
           ? 'position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;width:100%;padding:14px 16px;border:none;border-radius:11px;cursor:pointer;text-align:left;font-family:inherit;transition:background .15s,color .15s;font-weight:'+(active?'900':'700')+';color:'+(active?'#FFFFFF':'#37475C')+';background:'+(active?'linear-gradient(100deg,#123663,#0C2647)':'transparent')+';box-shadow:'+(active?'0 6px 18px rgba(12,38,71,.22)':'none')
           : 'position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;border:none;border-radius:10px;cursor:pointer;color:'+(active?'#FFFFFF':'rgba(255,255,255,.62)')+';background:'+(active?'rgba(255,255,255,.14)':'transparent'),
         onTap:()=>{ if(isAdminOnly){ this.go('admin'); return; }

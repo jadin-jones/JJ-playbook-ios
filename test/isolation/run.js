@@ -100,7 +100,10 @@ function loadFn(file, store, users) {
   require.cache[lib] = { id: lib, filename: lib, loaded: true, exports: {
     admin: { firestore: { FieldPath: { documentId: () => '__id' }, Timestamp: { fromMillis: x => x },
       FieldValue: { arrayUnion: (...x) => ({ union: x }), serverTimestamp: () => 0 } } },
-    db: store.db, auth: () => ({ verifyIdToken: async t => { if (!users[t]) throw new Error('bad'); return users[t]; } }),
+    db: store.db, auth: () => ({ verifyIdToken: async t => { if (!users[t]) throw new Error('bad'); return users[t]; },
+      // Auth accounts by email (store.accounts[email] = [UserRecord-like]); each call's size is kept.
+      getUsers: async ids => { (store.authCalls = store.authCalls || []).push(ids.length);
+        return { users: [].concat(...ids.map(i => (store.accounts || {})[i.email] || [])) }; } }),
     missingEnv: () => [] } };
   require.cache[ms] = { id: ms, filename: ms, loaded: true, exports: { isMicrosoft: t => t.firebase.sign_in_provider === 'microsoft.com', isConfirmed: async () => false } };
   return require(path.join(ROOT, 'netlify/functions', file)).handler;
@@ -395,6 +398,32 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     ok('app: Remove keeps the progress record and stores the name on the marker', !!rm && !/sdel\('ttm:/.test(rm) && /name:String\(m\.name\|\|''\)\}/.test(rm));
     ok('app: saving the approved list restores the removed people on it',
       /\.filter\(e=>e&&emails\.indexOf\(e\)>=0\);[\s\S]{0,40}const n=back\.length\?await this\.ttRestore\(id,back,true\):0;/.test(html));
+    // Last opened: Auth's own times, for current Twin Thieves members only; nothing written.
+    {
+      const lo = makeStore(), D = 86400000, now = Date.now(), iso = t => new Date(t).toUTCString();
+      lo.docs['ttmembers/ann@s.org'] = { email: 'ann@s.org', orgs: ['TT36'] };
+      lo.docs['ttmembers/bo@s.org'] = { email: 'bo@s.org', orgs: ['TT10'] };
+      lo.docs['ttmembers/gone@s.org'] = { email: 'gone@s.org', orgs: [] };
+      lo.docs['members/pb@s.org'] = { email: 'pb@s.org', orgs: ['PLAYBOOK26'] };
+      lo.accounts = {
+        'ann@s.org': [{ email: 'ann@s.org', metadata: { lastSignInTime: iso(now - 9 * D), lastRefreshTime: iso(now - 2 * D) } },
+          { email: 'ann@s.org', metadata: { lastSignInTime: iso(now - 30 * D), lastRefreshTime: null } }],
+        'gone@s.org': [{ email: 'gone@s.org', metadata: { lastRefreshTime: iso(now) } }],
+        'pb@s.org': [{ email: 'pb@s.org', metadata: { lastRefreshTime: iso(now) } }] };
+      const lusers = { ADM: U('charlie@jadin-jones.com'), MSA: U('lucas@jadin-jones.com', 'microsoft.com'), T: U('ann@s.org') };
+      const last = (tok, body) => call(loadFn('tt-invite.js', lo, lusers), tok, body).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+      const r1 = await last('ADM', { action: 'lastopened', emails: ['Ann@s.org', 'bo@s.org', 'gone@s.org', 'pb@s.org', 'nobody@s.org', 'not an email'] });
+      const t = r1.body.times || {};
+      ok('last opened: an admin gets Auth\'s latest time for each current Twin Thieves member (the later of refresh and sign-in, any of their accounts)',
+        r1.code === 200 && Math.abs(t['ann@s.org'] - (now - 2 * D)) < 1000 && t['bo@s.org'] === null, JSON.stringify(r1.body));
+      ok('last opened: nobody outside Twin Thieves is answered (a removed member, a Playbook-only member, an unknown address)',
+        Object.keys(t).sort().join() === 'ann@s.org,bo@s.org' && JSON.stringify(lo.authCalls) === '[2]', JSON.stringify(Object.keys(t)) + ' ' + JSON.stringify(lo.authCalls));
+      ok('last opened: nothing is written (only the rate limit\'s own count)', lo.writes.every(w => /^rateLimits\//.test(w)), lo.writes.join());
+      const refused = [await last('T', { action: 'lastopened', emails: ['ann@s.org'] }), await last('MSA', { action: 'lastopened', emails: ['ann@s.org'] }),
+        await last('NOPE', { action: 'lastopened', emails: ['ann@s.org'] }), await last('ADM', { action: 'lastopened', emails: Array.from({ length: 201 }, (_, i) => 'x' + i + '@s.org') })];
+      ok('last opened: a member, a Microsoft admin sign-in and a bad token are refused; over 200 addresses is refused; Auth is never asked',
+        refused.map(r => r.code).join() === '403,403,401,400' && JSON.stringify(lo.authCalls) === '[2]', refused.map(r => r.code).join());
+    }
     ok('app: Studio marks removed members and offers Restore access',
       /st==='removed'\?'Removed'/.test(html) && /canRestore:!!m\.removed,onRestore:\(\)=>this\.ttRestore\(/.test(html) && />Restore access<\/button>/.test(html));
   }
@@ -467,30 +496,127 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     ok('pyramid page: its view model and the grouped list are built only after "if(!tt) return"',
       !!rnd && rnd.indexOf('if(!tt) return;') > 0 && rnd.indexOf('ttGroups(') > rnd.indexOf('if(!tt) return;') && rnd.indexOf('ttPyramidVM(') > rnd.indexOf('if(!tt) return;')
       && (html.match(/this\.ttGroups\(|this\.ttPyramidVM\(|this\.ttTierText\(/g) || []).length === 3);
+    // Gold blocks: a fundamental finished in the member's own version (Twin Thieves only).
+    {
+      let main = ''; try { main = execSync('git show origin/main:public/index.html', { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }).toString(); } catch (e) {}
+      const mk = (prog) => new Function('TT_PYR', 'byRow', 'partRoot', 'pyrLines', 'iconFor', 'prog',
+        'return ({ state:{ttProg:prog},' + method(html, 'ttDone') + ',' + method(html, 'ttGoldFunds') + ',' + method(html, 'ttGoldCells') + '});')(
+        eval(line(/const TT_PYR=\[[\s\S]*?\];\n/).replace(/^const TT_PYR=/, '').replace(/;\n$/, '')), a => a.slice().sort((x, y) => (x.order || 0) - (y.order || 0)),
+        () => false, m => [String(m.name || '').toUpperCase()], (m, c) => 'icon:' + m.id + ':' + c, prog);
+      const L = (id, fund, extra) => Object.assign({ id, fund, title: id }, extra || {});
+      const v36 = [L('tt01', 'overview'), L('tt02', 'energy'), L('tt03', 'energy'), L('tt04', 'energy'), L('tt08', 'execute'), L('ttthanks', 'thanks', { closing: true })];
+      const v10 = [L('tt03', 'energy'), L('tt08', 'execute')];
+      const done = ids => Object.fromEntries(ids.map(i => [i, { doneAt: 1 }]));
+      const g = (prog, list) => Array.from(mk(prog).ttGoldFunds(list)).sort().join(',') || 'none';
+      ok('gold: a fundamental turns gold when every one of its lessons in the member\'s version is complete',
+        g(done(['tt02', 'tt03', 'tt04']), v36) === 'energy', g(done(['tt02', 'tt03', 'tt04']), v36));
+      ok('gold: it stays normal while one of them is missing, and goes back on undo (a lesson marked not complete)',
+        g(done(['tt02', 'tt04']), v36) === 'none' && g(Object.assign(done(['tt02', 'tt03', 'tt04']), { tt03: undefined }), v36) === 'none');
+      ok('gold: a TWIN10 member\'s block counts only their 10-lesson version\'s lessons',
+        g(done(['tt03']), v10) === 'energy' && g(done(['tt03']), v36) === 'none' && g(done(['tt03', 'tt08']), v10) === 'energy,execute');
+      ok('gold: Overview and Thank you! belong to no block; a fundamental with no lessons in the version is never gold',
+        g(done(['tt01', 'ttthanks']), v36) === 'none' && g(done(['tt01', 'tt02', 'tt03', 'tt04', 'tt08', 'ttthanks']), v36) === 'energy,execute'
+        && g({}, []) === 'none');
+      // The cells: gold fill, navy icon (filter) and labels, a check; the input is not changed.
+      const vm = mk(done([]));
+      const tp = eval(line(/const TT_PYR=\[[\s\S]*?\];\n/).replace(/^const TT_PYR=/, '').replace(/;\n$/, ''));
+      const ord = [3, 2, 1].reduce((a, t) => a.concat(tp.filter(m => m.tier === t).sort((x, y) => x.order - y.order)), []);
+      const pyr = { cells: ord.map(m => ({ fill: '#123663', icon: 'blue', ix: 10, iy: 10, isz: 20, iconOpacity: 1 })),
+        cellLabels: ord.map(m => ({ text: m.name, style: 'font-size:8px;color:#FFFFFF' })), sel: '' };
+      const snap = JSON.stringify(pyr);
+      const out = vm.ttGoldCells(pyr, new Set(['energy']), null), ei = ord.findIndex(m => m.id === 'energy');
+      ok('gold: the block is filled #FADA01 with a navy icon and label and a check; the others and pyramidVM\'s own cells are left as they are',
+        out.cells[ei].fill === '#FADA01' && out.cells[ei].gold === true && out.cells[ei].iconFilter === 'url(#ttInkNavy)' && !!out.cells[ei].chkPath
+        && /color:#0C2647/.test(out.cellLabels[ei].style) && out.cells.filter(c => c.gold).length === 1 && out.cells.filter((c, i) => i !== ei).every(c => c.fill === '#123663' && c.iconFilter === '')
+        && out.cellLabels.filter((l, i) => i !== ei).every(l => /color:#FFFFFF/.test(l.style)) && JSON.stringify(pyr) === snap);
+      ok('gold: drawn on the pyramid page and on "Where this fits", from the member\'s progress at every render (so Mark complete or undo shows at once); the picked block\'s outline turns white on gold',
+        /const gold=this\.ttGoldFunds\(list\);\n      const pyr=this\.ttGoldCells\(this\.ttPyramidVM\(count,focus,pick\),gold,null\);/.test(html)
+        && /const pyr=this\.ttGoldCells\(this\.pyramidVM\(TT_PYR,\{highlight:hl,readOnly:true\}\),this\.ttGoldFunds\(list\),hl\);/.test(html)
+        && /v\.ttPyrSelStroke=gold\.has\(focus\)\?'#FFFFFF':'#FADA01';/.test(html) && /stroke="\{\{ ttPyrSelStroke \}\}"/.test(html)
+        && (html.match(/data-tt-gold="\{\{ c\.goldAttr \}\}"/g) || []).length === 2 && (html.match(/this\.ttGoldCells\(/g) || []).length === 2);
+      const pbMarkup = src => { const a = src.indexOf('{{ tierText }}'), b = src.indexOf('Tap an unlocked block to start'); return a > 0 && b > a ? src.slice(a, b) : ''; };
+      // The 10-lesson version's own fundamental for a lesson (lib.funds['10']); the 36-lesson version keeps the library's.
+      {
+        const FO = eval(line(/const TT_FUND_ORDER=\[[^\n]*\];\n/).replace(/^const TT_FUND_ORDER=/, '').replace(/;\n$/, ''));
+        const cleanFunds = new Function('TT_FUND_ORDER', html.slice(html.indexOf('function ttCleanFunds('), html.indexOf('function ttCleanNames(')) + 'return ttCleanFunds;')(FO);
+        const mkV = (lib, ver, prog) => new Function('TT_FUND_ORDER', 'TT_FUND_NAMES', 'TT_THANKS_ID', 'TT_PYR', 'lib', 'ver', 'prog',
+          'return ({ state:{ttProg:prog||{}}, ttLib(){ return lib; }, ttVersion(){ return ver; },' + method(html, 'ttLessons') + ',' + method(html, 'ttGroups') + ',' + method(html, 'ttDone') + ',' + method(html, 'ttGoldFunds') + '});')(
+          FO, { overview: 'Overview', energy: 'Energy', feedback: 'Fast Feedback', execute: 'Execute' }, 'ttthanks', tp, lib, ver, prog);
+        const lessons = [{ id: 'tt01', fund: 'overview', title: 'The Twin Thieves' }, { id: 'tt06', fund: 'energy', title: 'Get To vs. Got To' }, { id: 'tt07', fund: 'energy', title: 'White Belt Mindset' },
+          { id: 'tt31', fund: 'feedback', title: 'Crucial Conversations' }, { id: 'ttthanks', fund: 'thanks', title: 'Thank you!', closing: true }];
+        const base = { lessons, order36: ['tt01', 'tt06', 'tt07', 'tt31'], order10: ['tt06', 'tt07', 'tt31'] };
+        const lib = Object.assign({}, base, { funds: { '10': { tt07: 'feedback' } } });
+        const l10 = mkV(lib, 10).ttLessons(10), l36 = mkV(lib, 36).ttLessons(36);
+        const w10 = l10.find(l => l.id === 'tt07'), w36 = l36.find(l => l.id === 'tt07');
+        ok('versions: a 10-lesson slot\'s own fundamental is what TWIN10 sees (the lesson itself, its number and title unchanged); TWIN36 sees the library\'s',
+          w10.fund === 'feedback' && w10.libFund === 'energy' && w10.title === 'White Belt Mindset' && w10.n === 2 && w36.fund === 'energy' && !('libFund' in w36));
+        ok('versions: the 36-lesson version is exactly as it was without one (same lessons, same fields)',
+          JSON.stringify(l36) === JSON.stringify(mkV(base, 36).ttLessons(36)) && JSON.stringify(mkV(lib, 36).ttGroups(l36)) === JSON.stringify(mkV(base, 36).ttGroups(mkV(base, 36).ttLessons(36))));
+        const g10 = mkV(lib, 10).ttGroups(l10).map(g => g.fund + ':' + g.lessons.map(l => l.id).join('+')).join(' ');
+        const g36 = mkV(lib, 36).ttGroups(l36).map(g => g.fund + ':' + g.lessons.map(l => l.id).join('+')).join(' ');
+        ok('versions: the TWIN10 sidebar and pyramid count it under its own fundamental; TWIN36 under the library\'s', g10 === 'energy:tt06 feedback:tt07+tt31' && g36 === 'overview:tt01 energy:tt06+tt07 feedback:tt31', g10 + ' | ' + g36);
+        const done = { tt07: { doneAt: 1 }, tt31: { doneAt: 1 } };
+        const gold10 = Array.from(mkV(lib, 10, done).ttGoldFunds(l10)).join(), gold36 = Array.from(mkV(lib, 36, done).ttGoldFunds(l36)).join();
+        ok('versions: gold follows the version\'s own fundamental (TWIN10 Fast Feedback complete; TWIN36 not), from the same progress, which is never touched',
+          gold10 === 'feedback' && gold36 === 'feedback' && Array.from(mkV(lib, 10, { tt31: { doneAt: 1 } }).ttGoldFunds(l10)).join() === '' && Array.from(mkV(lib, 36, { tt31: { doneAt: 1 } }).ttGoldFunds(l36)).join() === 'feedback'
+          && JSON.stringify(done) === JSON.stringify({ tt07: { doneAt: 1 }, tt31: { doneAt: 1 } }), gold10 + ' | ' + gold36);
+        const bad = Object.assign({}, base, { funds: { '10': { tt07: 'bogus', tt06: 'energy' }, '36': { tt07: 'feedback' } } });
+        ok('versions: an unknown fundamental, the library\'s own one, or a 36-lesson entry changes nothing',
+          JSON.stringify(mkV(bad, 10).ttLessons(10)) === JSON.stringify(mkV(base, 10).ttLessons(10)) && JSON.stringify(mkV(bad, 36).ttLessons(36)) === JSON.stringify(mkV(base, 36).ttLessons(36)));
+        const by = {}; lessons.forEach(l => { by[l.id] = l; });
+        ok('versions: Save keeps only real changes, 10-lesson only (the same as the library, unknown fundamentals or lessons, and the closing lesson are dropped)',
+          JSON.stringify(cleanFunds({ '10': { tt07: 'feedback', tt06: 'energy', tt31: 'nope', tt99: 'energy', ttthanks: 'energy' }, '36': { tt07: 'execute' } }, by)) === '{"10":{"tt07":"feedback"}}'
+          && JSON.stringify(cleanFunds({}, by)) === '{}' && JSON.stringify(cleanFunds(undefined, by)) === '{}');
+        ok('versions (Studio): the fundamental dropdown is on each 10-lesson slot only, and Save versions saves it with the names',
+          (html.match(/data-tt-v10-fund="1"/g) || []).length === 1 && html.indexOf('data-tt-v10-fund') > html.indexOf('{{ ttV10 }}') && html.indexOf('data-tt-v10-fund') < html.indexOf('{{ ttV36 }}')
+          && /this\.ttSaveLib\(Object\.assign\(\{\},lib,\{names:ttCleanNames\(lib\.names,by\),funds:ttCleanFunds\(lib\.funds,by\)\}\),'Versions saved'\);/.test(html));
+      }
+      ok('gold: the Playbook\'s pyramid is exactly as on main (its markup, pyramidVM, fundLit, fundUnlocked and its one call)',
+        !!main && !!pbMarkup(html) && pbMarkup(html) === pbMarkup(main) && method(html, 'pyramidVM') === method(main, 'pyramidVM')
+        && !!method(html, 'fundLit') && method(html, 'fundLit') === method(main, 'fundLit') && !!method(html, 'fundUnlocked') && method(html, 'fundUnlocked') === method(main, 'fundUnlocked')
+        && (html.match(/Object\.assign\(v,this\.pyramidVM\(allMods\)\);/g) || []).length === 1 && (html.match(/this\.pyramidVM\(/g) || []).length === (main.match(/this\.pyramidVM\(/g) || []).length);
+    }
     ok('grouped list: fundamental headings only in the Twin Thieves sidebar and phone menu',
       (html.match(/data-tt-group="\{\{ sl\.fund \}\}"/g) || []).length === 2
-      && /<div data-tt-list="1" data-tt-side="1"[^\n]*\n<sc-for list="\{\{ ttSideDark \}\}"[^\n]*\n<sc-if value="\{\{ sl\.isHead \}\}"/.test(html)
+      && /<div data-tt-list="1" data-tt-side="1"[^\n]*\n<sc-for list="\{\{ ttSideLight \}\}"[^\n]*\n<sc-if value="\{\{ sl\.isHead \}\}"/.test(html)
       && /<div data-tt-list="1" data-tt-drawer="1"[^\n]*\n<sc-for list="\{\{ ttSide \}\}"[^\n]*\n<sc-if value="\{\{ sl\.isHead \}\}"/.test(html));
     ok('menu: "Playbook" lights on the pyramid page only in the Twin Thieves sidebar; every other menu unchanged',
       /const ttSideNav=!!W&&this\.isTT\(\);/.test(html)
       && /const active=isAdminOnly\?true:\(\(ttSideNav&&t\.k==='lessons'\)\?s\.view==='tthome':\(s\.tab===t\.k\)\);/.test(html)
       && /const active=isAdminOnly\?true:\(s\.tab===t\.k\);/.test(before));
-    // The navy sidebar: Twin Thieves members on a wide screen only; the Playbook's (and Studio's) stays as main has it.
-    ok('navy sidebar: only for a Twin Thieves member on a wide screen; the Playbook sidebar, label and tabs are unchanged otherwise',
-      /const ttNavy=sidebar&&this\.isTT\(\)&&!isAdminOnly;/.test(html)
+    // The light sidebar panel: Twin Thieves members on a wide screen only; the Playbook's (and Studio's) stays as main has it.
+    ok('light sidebar: only for a Twin Thieves member on a wide screen; the Playbook sidebar, label and tabs are unchanged otherwise',
+      /const ttLight=sidebar&&this\.isTT\(\)&&!isAdminOnly;/.test(html)
       && /'grid-column:1;grid-row:2;border-right:1px solid #DCE6F0;padding:26px 18px 40px'/.test(before)
-      && /\? \(ttNavy\?'grid-column:1;grid-row:2;background:#13213B;padding:26px 18px 40px':'grid-column:1;grid-row:2;border-right:1px solid #DCE6F0;padding:26px 18px 40px'\)/.test(html)
+      && /\? \(ttLight\?'grid-column:1;grid-row:2;align-self:start;position:sticky;top:76px;margin:14px 0 14px 16px;background:#FFFFFF;border:1px solid #DFE5EE;border-radius:16px;padding:18px 12px 12px':'grid-column:1;grid-row:2;border-right:1px solid #DCE6F0;padding:26px 18px 40px'\)/.test(html)
       && /<div style="font-weight:800;font-size:9\.5px;letter-spacing:\.2em;text-transform:uppercase;color:#9DAAB8;padding:0 16px 12px">\{\{ navProductLabel \}\}<\/div>/.test(before)
-      && /v\.navProductLabelStyle='font-weight:800;font-size:9\.5px;letter-spacing:\.2em;text-transform:uppercase;color:'\+\(ttNavy\?'#8FB8EA':'#9DAAB8'\)\+';padding:0 16px 12px';/.test(html)
-      && /hoverStyle:ttNavy\?navyHover:\(W\?\(active\?\{\}:\{background:'#EAF1F8',color:'#0C1B2E'\}\):\{background:'rgba\(255,255,255,\.1\)'\}\),\n        style:ttNavy\?navyStyle:W\n/.test(html)
-      && /\? \(ttNavy\?navyGlyph:\(active\?'#FADA01':\(t\.gc\|\|'#7E8D9C'\)\)\)/.test(html)
-      && (html.match(/ttSideDark/g) || []).length === 2 && /<div data-tt-list="1" data-tt-drawer="1"[^\n]*\n<sc-for list="\{\{ ttSide \}\}"/.test(html));
+      && /v\.navProductLabelStyle='font-weight:800;font-size:9\.5px;letter-spacing:\.2em;text-transform:uppercase;color:'\+\(ttLight\?'#5B6B82':'#9DAAB8'\)\+';padding:0 '\+\(ttLight\?'10px 10px':'16px 12px'\);/.test(html)
+      && /hoverStyle:ttLight\?lightHover:\(W\?\(active\?\{\}:\{background:'#EAF1F8',color:'#0C1B2E'\}\):\{background:'rgba\(255,255,255,\.1\)'\}\),\n        style:ttLight\?lightStyle:W\n/.test(html)
+      && /\? \(ttLight\?lightGlyph:\(active\?'#FADA01':\(t\.gc\|\|'#7E8D9C'\)\)\)/.test(html)
+      && (html.match(/ttSideLight/g) || []).length === 2 && /<div data-tt-list="1" data-tt-drawer="1"[^\n]*\n<sc-for list="\{\{ ttSide \}\}"/.test(html));
     ok('lessons: "← All lessons" goes back to the pyramid page', /v\.onTTHome=\(\)=>\{ this\.setState\(\{view:'tthome',tab:'lessons',ttFocus:null\}\);/.test(html));
     const css = html.slice(html.indexOf('/* Twin Thieves lesson menu'), html.indexOf('@keyframes jjFall'));
     ok('pyramid page: the new styles reach only Twin Thieves elements', !!css && css.split('\n').filter(l => /\{/.test(l) && !/^@media/.test(l)).every(l => /^\[data-tt-(drawer|side)="1"\]/.test(l)));
     // Studio → Twin Thieves: names keep their spaces; Import lesson content.
     const tt = new Function(line(/const TT_FUND_NAMES=[\s\S]*?;\n/) + html.slice(html.indexOf('const ttNameInput='), html.indexOf('/* A thumbnail link as a CSS url()'))
-      + '\nreturn {ttNameInput,ttCleanNames,ttNamesRelated,ttImportPlan,ttImportApply,ttImportRevert};')();
+      + '\nreturn {ttNameInput,ttCleanNames,ttNamesRelated,ttImportPlan,ttImportApply,ttImportRevert,ttLastOpenedText};')();
+    {
+      const f = tt.ttLastOpenedText, now = new Date(2026, 9, 14, 15, 0).getTime(), at = (m, d, h) => new Date(2026, m, d, h || 10).getTime();
+      const got = [f(at(9, 14, 1), 0, now), f(at(9, 13, 23), 0, now), f(at(9, 11), 0, now), f(at(9, 7), 0, now), f(at(9, 6), 0, now),
+        f(new Date(2025, 11, 30).getTime(), 0, now), f(null, at(9, 1), now), f(at(9, 1, 10) + 1800000, at(9, 1, 10), now), f(at(9, 2), at(9, 1), now), f(now + 60000, 0, now)];
+      ok('last opened: Today, Yesterday, "3 days ago" up to a week, then the date (with the year if not this one); Never without a time or with none after the joining session',
+        got.join('|') === 'Today|Yesterday|3 days ago|7 days ago|Oct 6|Dec 30, 2025|Never|Never|Oct 2|Today', got.join('|'));
+    }
+    {
+      const lo = html.slice(html.indexOf('  async ttLoadLastOpened('), html.indexOf('  /* Remove: a rev: marker'));
+      ok('last opened (app): asked only from Studio\'s member list, through /api/tt-invite; nothing saved; never the Playbook\'s lastSeenAt',
+        !!lo && (html.match(/action:'lastopened'/g) || []).length === 1 && /this\.ttInviteApi\(\{action:'lastopened'/.test(lo)
+        && !/sset\(|lastSeenAt|localStorage/.test(lo) && (html.match(/this\.ttLoadLastOpened\(/g) || []).length === 1
+        && /this\.ttLoadLastOpened\(rows\.map\(r=>r\.email\),force\)/.test(html.slice(html.indexOf('  async ttLoadMembers(force){'), html.indexOf('  async ttLoadLastOpened('))));
+      ok('last opened (app): shown only on a current member\'s row (not a removed one or an invite)',
+        /hasLast:!!m\.isMember&&!m\.removed&&!m\.noRecord&&!!lastFor\(m\),last:lastFor\(m\),/.test(html)
+        && (html.match(/data-tt-last="1"/g) || []).length === 1 && !/lastSeenAt/.test(html.slice(html.indexOf('const lastMap=s.ttLast'), html.indexOf('const chip='))));
+    }
     {
       const want = 'Week 4: Be the Buffalo';
       let box = ''; for (const ch of want) box = tt.ttNameInput(box + ch);   // typed one key at a time
@@ -499,7 +625,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
         box === want && saved['36'].tt12 === want && !('tt13' in saved['36']) && !('tt14' in saved['36']), JSON.stringify({ box, saved }));
       ok('versions: the name box no longer trims on every key; Save versions cleans the names',
         !/replace\(\/\\s\+\/g,' '\)\.trim\(\)\.slice\(0,120\)/.test(html) && /t=ttNameInput\(val\);/.test(html)
-        && /v\.onTTVerSave=\(\)=>\{ this\.ttSaveLib\(Object\.assign\(\{\},lib,\{names:ttCleanNames\(lib\.names,by\)\}\)/.test(html));
+        && /v\.onTTVerSave=\(\)=>\{ this\.ttSaveLib\(Object\.assign\(\{\},lib,\{names:ttCleanNames\(lib\.names,by\)(,funds:ttCleanFunds\(lib\.funds,by\))?\}\)/.test(html));
       ok('lesson editor: video, thumbnail, handout and chapter boxes keep what is typed; trimmed on save',
         /v\.onTTEdVideo=e=>set\(\{videoUrl:e\.target\.value\}\);/.test(html) && /v\.onTTEdThumb=e=>set\(\{thumbUrl:e\.target\.value\}\);/.test(html)
         && /a\[i\]\.url=e\.target\.value; set\(\{handouts:a\}\);/.test(html) && /a\[i\]\.t=e\.target\.value; set\(\{chapters:a\}\);/.test(html)
@@ -717,6 +843,87 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     }
     const j1 = fs.readFileSync(path.join(ROOT, 'netlify/functions/join.js'), 'utf8'), j2 = fs.readFileSync(path.join(ROOT, 'netlify/functions/tt-join.js'), 'utf8');
     ok('logging: the temporary sign-in error logs are gone', !/verify', e && e\.code, e && e\.message/.test(j1 + j2));
+  }
+
+  // ---- /api/tt-video: a short-lived link to a lesson video, for Twin Thieves members only. ----
+  {
+    const st = makeStore(), signed = [], buckets = [];
+    const B = 'test-6b2ab.firebasestorage.app';
+    const fb = (bk, p) => 'https://firebasestorage.googleapis.com/v0/b/' + bk + '/o/' + encodeURIComponent(p) + '?alt=media&token=tok';
+    st.docs['jj_playbook/ttlib:master'] = V({ order36: ['tt01', 'tt02', 'tt03', 'tt05'], order10: ['tt02'], lessons: [
+      { id: 'tt01', videoUrl: fb(B, '36 Lesson Video Folder/Be the Buffalo.mp4') },
+      { id: 'tt02', videoUrl: fb(B, '10 Lessons Video/Water the Bamboo.mp4') },
+      { id: 'tt03', videoUrl: 'https://youtu.be/abcdefghijk' },
+      { id: 'tt05', videoUrl: fb('someone-else.appspot.com', 'x/y.mp4') },
+      { id: 'tt09', videoUrl: fb(B, '../x.mp4') },
+      { id: 'ttthanks', closing: true, videoUrl: fb(B, '36 Lesson Video Folder/Thank you.mp4') }] });
+    st.docs['ttmembers/m36@s.org'] = { email: 'm36@s.org', orgs: ['TT36'] };
+    st.docs['ttmembers/m10@s.org'] = { email: 'm10@s.org', orgs: ['TT10'] };
+    st.docs['ttmembers/gone@s.org'] = { email: 'gone@s.org', orgs: [] };
+    st.docs['members/pb@s.org'] = { email: 'pb@s.org', orgs: ['PLAYBOOK26'] };
+    const users = { M36: U('m36@s.org'), M10: U('m10@s.org'), G: U('gone@s.org'), PB: U('pb@s.org'), ADM: U('charlie@jadin-jones.com'),
+      MS: U('m36@s.org', 'microsoft.com'), UV: Object.assign(U('m36@s.org'), { email_verified: false }) };
+    const prev = process.env.FIREBASE_PROJECT_ID; process.env.FIREBASE_PROJECT_ID = 'test-6b2ab';
+    const tv = async (tok, body) => { const h = loadFn('tt-video.js', st, users);
+      require.cache[path.join(ROOT, 'netlify/lib/firebase-admin.js')].exports.admin.storage = () => ({ bucket: n => { buckets.push(n);
+        return { file: p => ({ getSignedUrl: async o => { signed.push({ p, o }); return ['https://storage.googleapis.com/' + n + '/' + encodeURIComponent(p) + '?X-Goog-Expires=14400&X-Goog-Signature=s']; } }) }; } });
+      const r = await call(h, tok, body); return { code: r.statusCode, body: JSON.parse(r.body) }; };
+    const t0 = Date.now(), a = await tv('M36', { lesson: 'tt01' });
+    ok('tt-video: a TT36 member gets a 4-hour signed link to their lesson\'s own file (v4, read only), in this project\'s bucket',
+      a.code === 200 && /^https:\/\/storage\.googleapis\.com\//.test(a.body.url) && signed.length === 1 && signed[0].p === '36 Lesson Video Folder/Be the Buffalo.mp4'
+      && signed[0].o.version === 'v4' && signed[0].o.action === 'read' && Math.abs(signed[0].o.expires - (t0 + 4 * 3600000)) < 5000
+      && a.body.expiresAt === signed[0].o.expires && buckets.every(b => b === B), JSON.stringify(a.body) + JSON.stringify(signed));
+    const b10 = [await tv('M10', { lesson: 'tt02' }), await tv('M10', { lesson: 'tt01' }), await tv('M10', { lesson: 'ttthanks' })];
+    ok('tt-video: a TT10 member gets only their version\'s lessons (and the closing Thank you!)', b10.map(r => r.code).join() === '200,403,200', b10.map(r => r.code).join());
+    const n0 = signed.length;
+    const no = [await tv('G', { lesson: 'tt01' }), await tv('PB', { lesson: 'tt01' }), await tv('MS', { lesson: 'tt01' }), await tv('UV', { lesson: 'tt01' }), await tv('NOPE', { lesson: 'tt01' })];
+    ok('tt-video: a removed member, a Playbook-only member, an unconfirmed Microsoft sign-in, an unverified email and a bad token get nothing',
+      no.map(r => r.code).join() === '403,403,403,403,401' && signed.length === n0, no.map(r => r.code).join());
+    const other = [await tv('M36', { lesson: 'tt03' }), await tv('M36', { lesson: 'tt05' }), await tv('ADM', { lesson: 'tt09' })];
+    ok('tt-video: a YouTube link, another bucket\'s file or a path with ".." is never signed (url null: the app plays its own link)',
+      other.every(r => r.code === 200 && r.body.url === null) && signed.length === n0, JSON.stringify(other.map(r => r.body)));
+    const adm = await tv('ADM', { lesson: 'tt02' }), bad = [await tv('M36', { lesson: '../etc' }), await tv('M36', { lesson: 'tt77' }), await tv('M36', { path: 'session-videos/x.mp4' })];
+    ok('tt-video: an admin may ask for any lesson (Preview as a member); a caller never names a file; an unknown lesson is refused',
+      adm.code === 200 && !!adm.body.url && bad.map(r => r.code).join() === '400,404,400' && signed.length === n0 + 1, bad.map(r => r.code).join());
+    ok('tt-video: nothing is written (only the rate limit\'s own count); the download tokens are never touched',
+      st.writes.every(w => /^rateLimits\//.test(w)) && !/setMetadata|makePublic|delete\(|save\(/.test(fs.readFileSync(path.join(ROOT, 'netlify/functions/tt-video.js'), 'utf8')), st.writes.join());
+    process.env.FIREBASE_PROJECT_ID = prev; if (prev === undefined) delete process.env.FIREBASE_PROJECT_ID;
+    // The real SDK signs a v4 link with the service account's own key, with no call out (a made-up key here).
+    {
+      const crypto = require('crypto'), { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+      const fa = require(path.join(ROOT, 'node_modules/firebase-admin'));
+      const app = fa.initializeApp({ credential: fa.credential.cert({ projectId: 'p-test', clientEmail: 'sa@p-test.iam.gserviceaccount.com', privateKey }) }, 'sign-test-' + Date.now());
+      let u = ''; try { [u] = await app.storage().bucket('p-test.firebasestorage.app').file('36 Lesson Video Folder/Be the Buffalo.mp4').getSignedUrl({ version: 'v4', action: 'read', expires: Date.now() + 4 * 3600000 }); } catch (e) { u = 'ERR ' + e.message; }
+      await app.delete().catch(() => {});
+      ok('tt-video: the Admin SDK signs it locally, read-only, for 4 hours (X-Goog-Expires=14400)',
+        /^https:\/\/storage\.googleapis\.com\/p-test\.firebasestorage\.app\/36%20Lesson%20Video%20Folder\/Be%20the%20Buffalo\.mp4\?X-Goog-Algorithm=GOOG4-RSA-SHA256&/.test(u) && /X-Goog-Expires=14400&/.test(u), u.slice(0, 160));
+    }
+    // The app: the Twin Thieves player and its links.
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    let main = ''; try { main = execSync('git show origin/main:public/index.html', { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }).toString(); } catch (e) {}
+    const ttv = (html.match(/<video data-ttp="1"[^>]*>/g) || []);
+    ok('player: the lesson video has no browser controls (no ⋮ menu, no Download), nodownload, no remote playback; right-click is blocked',
+      ttv.length === 1 && !/ controls=/.test(ttv[0]) && /controlslist="nodownload noplaybackrate noremoteplayback"/.test(ttv[0]) && /disableremoteplayback=/.test(ttv[0])
+      && !/disable-picture-in-picture|disablepictureinpicture/i.test(ttv[0]) && /document\.addEventListener\('contextmenu',e=>\{ if\(boxOf\(e\.target\)\) e\.preventDefault\(\); \},true\);/.test(html));
+    ok('player: its own bar has play, seek, time, mute, speed (1x, 1.25x, 1.5x, 2x), Picture in Picture and full screen',
+      /const TTP_SPEEDS=\[1,1\.25,1\.5,2\];/.test(html) && ['play', 'mute', 'speed', 'pip', 'full'].every(a => (html.match(new RegExp('data-ttp-act="' + a + '"', 'g')) || []).length >= 1)
+      && /data-ttp-seek="1"/.test(html) && /data-ttp-time="1"/.test(html));
+    // Every video on the platform (the Playbook's too) has the same player: our bar, no browser controls.
+    const vids = html.match(/<video\s[^>]*>/g) || [];
+    const boxes = (html.match(/<div data-ttp-box="1"[^>]*>/g) || []).length, bars = (html.match(/<div data-ttp-bar="1" role="group" aria-label="Video controls">/g) || []).length;
+    ok('player: every video on the platform (Twin Thieves lessons; the Playbook\'s session, more, challenge and welcome videos) has the same bar and no browser controls, Download or "Save video as"',
+      vids.length === 5 && vids.every(v => /data-ttp="1"/.test(v) && !/ controls=|disable-picture-in-picture|disablepictureinpicture/i.test(v) && /controlslist="nodownload noplaybackrate noremoteplayback"/.test(v))
+      && boxes === 5 && bars === 5 && ['Session video player', 'Challenge video player', 'Welcome video player', 'Lesson video player'].every(l => html.indexOf('aria-label="' + l + '"') > 0),
+      vids.length + ' videos, ' + boxes + ' boxes, ' + bars + ' bars');
+    ok('player: the Playbook\'s own player code is as it was (the refs still set the source, start on the tap, and catch errors; the welcome video keeps its own first-play button)',
+      ['{{ item.videoRef }}', '{{ mv.ref }}', '{{ item.chvRef }}', '{{ welcomeRef }}'].every(r => vids.some(v => v.indexOf('ref="' + r + '"') > 0))
+      && /el\.onerror=\(\)=>this\.setState\(\{vidErr:/.test(html) && /el\.src=media;/.test(html) && /chvRef:el=>\{ if\(!el\|\|el\.dataset\.jjWired\) return; el\.dataset\.jjWired='1';/.test(html)
+      && /v\.welcomeRef=el=>\{ this\._welcomeVid=el;/.test(html) && /<button sc-camel-on-click="\{\{ onWelcomePlay \}\}" aria-label="Play"/.test(html)
+      && (html.match(/<audio\b[^>]*controls=/g) || []).length === 2);
+    const lk = html.slice(html.indexOf('  ttVideoLinkFor(l){'), html.indexOf('  ttToggleDone(id){'));
+    ok('links (app): a Storage file plays from /api/tt-video; the preview, a failed or broken signed link and any other link use the library\'s own link; nothing saved',
+      !!lk && /authFetch\('\/api\/tt-video'/.test(lk) && /if\(!own\|\|this\.state\.ttDemo\|\|this\._ttSignedBroken\) return \{src:l\.videoUrl\};/.test(lk)
+      && /return \{src:k\.url\|\|l\.videoUrl\}/.test(lk) && !/sset\(|localStorage/.test(lk) && (html.match(/\/api\/tt-video'/g) || []).length === 1);
   }
 
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');

@@ -177,22 +177,52 @@ save.
   landscape: the page stays, and that group lights up in the sidebar and
   scrolls into view. Phones: the menu opens on that group. A block with no
   lessons in the version is dimmed and says "No lessons in this section yet."
+- **A 10-lesson slot can have its own fundamental** (Studio → Twin Thieves
+  → Versions → the dropdown on each 10-lesson slot; `lib.funds['10'][id]`,
+  cleaned by `ttCleanFunds`). The default is the library lesson's
+  fundamental, marked "(library)". `ttLessons(10)` then gives that lesson
+  the version's fundamental (and `libFund`).
+  - **Where TWIN10 sees it:** the pyramid counts, the sidebar groups, gold,
+    "Where this fits" and the lesson page's label.
+  - **What stays the library's:** the 36-lesson version, the library lesson
+    (video, summary, questions, PDFs, thumbnail) and Studio's Lessons tab.
+  - **Progress:** it is kept by lesson id, so it never moves.
+- **Gold blocks** (`ttGoldFunds`, `ttGoldCells`). A fundamental whose lessons
+  in the member's own version are all marked complete turns gold (#FADA01)
+  on the pyramid page and on "Where this fits": a navy icon (the `ttInkNavy`
+  filter) and label, and a small navy check.
+  - A TWIN10 member's block counts only their 10 lessons.
+  - Overview and Thank you! belong to no block. A block with no lessons in
+    the version stays dimmed.
+  - It follows the progress at every render, so Mark complete or undo shows
+    at once.
+  - A picked gold block gets a white outline.
+  - On "Where this fits", the current lesson's block was already yellow with
+    "THIS LESSON"; it now also carries the check when that fundamental is
+    finished.
+  - The Playbook's pyramid (`pyramidVM`, its markup, `fundLit`) is untouched;
+    the gold is laid over a copy of its cells.
 - **A lesson sits under its fundamental's heading, so its number can be out
   of order there.** Numbers are places in the version's order; headings come
   from each lesson's Fundamental (Studio → Twin Thieves → Lessons). A lesson
   filed under a later fundamental shows up further down, so the list seems
   to skip its number.
-- **Navy sidebar** (desktop and iPad in landscape, members only; `ttNavy`).
-  The sidebar is #13213B. Its label is #8FB8EA. Playbook is a #22375C button
-  with a light border and the yellow (#F5C518) triangle. Headings are
-  #9EC5F0, semi-bold, with #CFE0F5 counts and a thin white-12% line between
-  groups. Each lesson is a rounded tab (white 8% outline, 3% fill, #E8EEF7
-  text, #2F4A78 number circle); hover raises it to a 10% fill and 20% outline.
-  The current lesson is yellow (outline, tinted fill, yellow circle with a
-  navy number). My Profile is light text. Every text colour passes WCAG AA
-  (lowest 4.9:1, white on a done lesson's green circle). The phone menu,
-  Studio and the Playbook's sidebar are unchanged (`ttSide` stays the phone
-  menu's list; `ttSideDark` is the sidebar's).
+- **Light sidebar** (desktop and iPad in landscape, members only; `ttLight`;
+  replaced the navy one from PR #22). A white panel (1px #DFE5EE border,
+  rounded) that stays in view. Playbook is a navy #1B2C4A button with white
+  bold text and the yellow (#F5C518) triangle. Each group heading
+  (#13213B, bold caps; count #5B6B82) has a thin #E3E8EF line above it.
+  Lesson rows have no box: #1F2D45 text, medium weight, hover #EEF2F7, and a
+  white number circle with a 2px #9AABC2 ring. A done lesson's circle is solid
+  #2E8B57 with a drawn white tick (an icon), plus "(completed)" for screen
+  readers. The current lesson is a solid #13213B row with white text and a
+  yellow circle. A block picked on the pyramid puts its group on #FFF6D6
+  (heading #6B4E00, count #8A6A10, rings #E0B000). Thank you! has a ★ in a
+  ringed circle. There is no line or path between lessons, since they can be
+  done in any order. Text passes WCAG AA (lowest 4.68:1, the picked count);
+  the tick is 4.25:1 as a graphic (AA needs 3:1); the rings are decorative.
+  The phone menu, Studio and the Playbook's sidebar are unchanged (`ttSide`
+  stays the phone menu's list; `ttSideLight` is the sidebar's).
 - **Playbook programs are untouched.** Everything is behind `isTT()`; the
   checks in `test/isolation/run.js` compare the Playbook's own pieces with
   `d5c35ad`.
@@ -264,6 +294,79 @@ first, otherwise Gmail rewrites the address.
    → Apps → Google Workspace → Gmail → Authenticate email → Generate new
    record, add that TXT record at GoDaddy, then Start authentication. SPF
    already allows Google (`_spf.google.com`), and DMARC is `p=none`.
+
+## Last opened (Studio → Twin Thieves → Members)
+
+- Each current Twin Thieves member's row shows "Last opened Today",
+  "Yesterday", "3 days ago" (up to a week), or a date ("Oct 12"). It shows
+  "Never" when there's no time after the joining session. Removed members
+  and invites show nothing.
+- The time is Firebase Auth's own record of the account, read by
+  `/api/tt-invite` `{action:'lastopened', emails}` (admins only, not through
+  Microsoft, up to 200 addresses a call). That is the later of
+  `lastRefreshTime` and `lastSignInTime`. The app renews a sign-in when it is
+  opened and about hourly while it stays open. So someone who stays signed in
+  is still counted when they open the app, within about an hour.
+- Only addresses whose `ttmembers/{email}.orgs` holds TT36 or TT10 are
+  answered. Nothing is stored or logged; Studio asks again only for new
+  addresses, after 10 minutes, or on Refresh. Members never see it, and the
+  Playbook's `lastSeenAt` is never used.
+- **Limits:**
+  - A tab left open keeps renewing, so it counts as opened.
+  - Someone who is also in a Playbook program shows their latest use of either.
+  - "Never" is inferred: no renewal more than an hour after `joinedAt`.
+
+## Lesson video player and short-lived links (October 2026)
+
+- **Own control bar** (`ttpInstall`, `[data-ttp-box]`). It has play, seek,
+  time, mute, speed (1x → 1.25x → 1.5x → 2x), Picture in Picture (shown where
+  the browser has it) and full screen.
+  - There are no browser controls, so Chrome and Edge show no ⋮ menu or
+    Download. The video carries `controlslist="nodownload …"`.
+  - Right-click on the player is blocked, so there's no "Save video as".
+  - The bar hides after 2.6 s of no movement while playing.
+  - On phones: a tap brings the bar back; buttons act on the touch's release,
+    so quick taps all count; there is no double-tap zoom.
+  - Keys: Space/K play or pause, arrows ±5 s, M mute, F full screen.
+  - On an iPhone, full screen is Apple's own player (no Download).
+  - This is a deterrent: the video still reaches the browser.
+- **The whole platform has this player.** The Playbook's session videos
+  (Video 1 and "more videos"), challenge videos and the welcome video use the
+  same bar and the same rules: no browser controls, no Download, no
+  right-click. Their own code is unchanged: their refs still set the source,
+  start on the tap and catch errors, and the welcome video keeps its
+  first-play button. Audio players keep the browser's controls.
+  Short-lived links are still Twin Thieves only.
+- **Short-lived links** (`/api/tt-video`, `ttVideoLinkFor`). A lesson video
+  that is a file in this project's Storage plays from a v4 signed link,
+  read-only, for 4 hours. The service account's key signs it on the server,
+  with no call out.
+  - **Who gets one:** a verified member whose `ttmembers` orgs hold TT36 or
+    TT10, for a lesson in that version (or Thank you!), or an admin, for
+    Preview as a member.
+  - **Which file:** a caller names the lesson, never a file. Only the file
+    `ttlib:master` links to, in this bucket, is signed.
+  - **Seeking:** signed links answer Range requests, so seeking and long
+    videos play as before.
+  - **Renewal:** a link with under 10 minutes left is replaced. A video
+    paused until its link runs out gets a fresh one at the same place.
+  - **Fallbacks:** if the server can't give a link, or a signed link fails
+    within a minute, the library's own link plays instead, so a video never
+    stops because of this. YouTube, Vimeo, Drive and other buckets play from
+    their own links. The design preview never asks.
+- **The old links still work.** Each file's download token is unchanged, and
+  `ttlib:master` (readable by every Twin Thieves member) still holds the
+  token links. Anyone who has one, or digs it out of the library, can play
+  the file without signing in. To retire them:
+  1. Check that the signed links play on live.
+  2. Remove the fallback to the library's link.
+  3. Revoke each video file's download token (Firebase console → Storage →
+     file → access token → Revoke, or set `firebaseStorageDownloadTokens` to
+     a new value). That is a live data change, file by file, and every stored
+     token link then stops working.
+  4. Keep "Link videos from Storage" from writing token links again.
+  5. Check the Storage rules for who may call `getDownloadURL` on those
+     folders.
 
 ## Design preview
 
