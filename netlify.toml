@@ -37,6 +37,18 @@
   to = "/.netlify/functions/inv-join"
   status = 200
 
+# Completed Items: a member's HubSpot submissions (read-only), and the
+# write-back of their answers to admin-posed challenges.
+[[redirects]]
+  from = "/api/completed-items"
+  to = "/.netlify/functions/completed-items"
+  status = 200
+
+[[redirects]]
+  from = "/api/challenge-answer"
+  to = "/.netlify/functions/challenge-answer"
+  status = 200
+
 # The people in a program, for a member of it (V3 keeps them from listing
 # resp: records themselves).
 [[redirects]]

@@ -63,7 +63,15 @@ const ok = (name, cond, detail) => { n++; if (cond) console.log('PASS', name); e
      + "      // Nor do the Playbook's invites (inv:, /api/invite): admins only.\n"
      + "      function isPreviewOrSample() {\n"
      + "        return docId.matches('.*:(__preview__|sample-[^:]*)')\n"
-     + "          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib', 'inv'])\n"]];
+     + "          && !(kind() in ['ttm', 'ttinv', 'ttallow', 'ttlib', 'inv'])\n"],
+    // Prepared Dec 2026: Completed Items challenges, posted per organization (challenges:CODE).
+    ["      // org:CODE (including its leads list), events:CODE, updates:CODE:\n"
+     + "      // program members read, only admins write.\n"
+     + "      function perOrgKind() { return kind() in ['org','events','updates']; }\n",
+     "      // org:CODE (including its leads list), events:CODE, updates:CODE,\n"
+     + "      // challenges:CODE (Completed Items challenges posted to that org):\n"
+     + "      // program members read, only admins write.\n"
+     + "      function perOrgKind() { return kind() in ['org','events','updates','challenges']; }\n"]];
   const want = PUBLISHED.reduce((b, [a, z]) => (b.split(a).length === 2 ? b.replace(a, z) : ''), base);
   ok('rules: main\'s rules (c3c8dd6) are readable', !!base);
   ok('rules: main\'s rules are unchanged apart from the listed changes, in order, at the top',
@@ -489,7 +497,9 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     const method = (src, name) => { const a = src.indexOf('\n  ' + name + '('); if (a < 0) return ''; const b = src.slice(a + 1).search(/\n  (?:async )?[A-Za-z_$][\w$]*\([^)]*\)\{/); return src.slice(a, b < 0 ? undefined : a + 1 + b); };
     ok('pyramid page: the Playbook home pyramid (pyramidVM) is unchanged', !!before && !!method(html, 'pyramidVM') && method(html, 'pyramidVM') === method(before, 'pyramidVM'));
     const pbNav = src => { const m = src.match(/: \[\{k:'playbook'[\s\S]*?\.concat\(\[\{k:'me'[^\n]*\n/); return m ? m[0] : ''; };
-    ok('pyramid page: the Playbook menu items are unchanged', !!before && !!pbNav(html) && pbNav(html) === pbNav(before));
+    // Completed Items (its own section below) is the one entry added since.
+    const ciLine = "         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Items':'Completed'),v:'completed',n:0},\n";
+    ok('pyramid page: the Playbook menu items are unchanged (apart from Completed Items)', !!before && !!pbNav(html) && pbNav(html).indexOf(ciLine) > 0 && pbNav(html).replace(ciLine, '') === pbNav(before));
     const views = []; let at = -1;
     while ((at = html.indexOf("'tthome'", at + 1)) >= 0) {
       const back = html.slice(0, at), lineStart = back.lastIndexOf('\n') + 1, line = html.slice(lineStart, html.indexOf('\n', at));
@@ -1170,6 +1180,310 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && /const anim='animation:jjSweep 1s cubic-bezier\(\.22,\.9,\.3,1\) '\+\(0\.15\+\(ORD\[r\.t\]\+i\)\*0\.22\)/.test(html));
     ok('band: the shared pyramid code (pyramidVM, ttPyramidVM) knows nothing of it',
       ['  pyramidVM(allMods,opts){', '  ttPyramidVM(count,focus,pick){'].every(k => { const a = html.indexOf(k); return a > 0 && !/TWIN THIEVES|BandStyle/.test(html.slice(a, html.indexOf('\n  }\n', a))); }));
+  }
+
+  // ---- Completed Items: /api/completed-items (HubSpot read) and /api/challenge-answer (write-back). ----
+  {
+    /* A fake HubSpot: contacts by email; every request is kept. status forces
+       an answer (e.g. 500) for the next calls. */
+    /* history[email][prop] = [{ value, timestamp }] (newest first, as HubSpot
+       sends it). noCombine: refuse idProperty with propertiesWithHistory (400),
+       to exercise the id-first fallback. */
+    const hs = { contacts: {}, history: {}, calls: [], status: null, noCombine: false };
+    /* The contact properties the live portal has, checked against HubSpot on
+       3 Dec 2026. A PATCH to any other name is refused as HubSpot refuses it
+       (400 VALIDATION_ERROR); a GET for one just leaves it out. The fake once
+       took any name, which let the write-back target pb_challenge_responses,
+       a property the portal never had: every answer's copy failed silently. */
+    const PORTAL_PROPS = ['ctc_responsibilities', 'ctc_time_in_role', 'ctc_direct_reports', 'ctc_strengths', 'ctc_improve',
+      'ctc_12mo_result', 'ctc_obstacle', 'ctc_personal_win', 'ctc_professional_win', 'ctc_attendance', 'buffalo_challenge_example',
+      'playbook_assessment_total', 'playbook_assessment_type', 'playbook_assessment_focus', 'playbook_assessment_scores',
+      'playbook_challenge_responses'];
+    const realFetch = global.fetch;
+    global.fetch = async (url, o) => {
+      o = o || {};
+      const u = new URL(url);
+      const last = decodeURIComponent(u.pathname.split('/').pop());
+      const byEmail = u.searchParams.get('idProperty') === 'email';
+      const email = byEmail ? last : (last.indexOf('id-') === 0 ? last.slice(3) : '');
+      hs.calls.push({ method: o.method || 'GET', url: String(url), email, byEmail, auth: (o.headers || {}).Authorization, body: o.body ? JSON.parse(o.body) : null });
+      const res = (status, j) => ({ status, ok: status >= 200 && status < 300, json: async () => j });
+      if (hs.status) return res(hs.status, { message: 'nope' });
+      const hist = u.searchParams.get('propertiesWithHistory');
+      if (!byEmail && last.indexOf('id-') !== 0) return res(400, {});
+      if (byEmail && hist && hs.noCombine) return res(400, { message: 'idProperty not supported with propertiesWithHistory' });
+      const c = hs.contacts[email];
+      if (!c) return res(404, { message: 'not found' });
+      if ((o.method || 'GET') === 'PATCH') {
+        const sent = JSON.parse(o.body).properties || {};
+        if (Object.keys(sent).some(k => PORTAL_PROPS.indexOf(k) < 0))
+          return res(400, { status: 'error', category: 'VALIDATION_ERROR', message: 'Property values were not valid' });
+        Object.assign(c, sent); return res(200, { id: '1', properties: c }); }
+      const want = (u.searchParams.get('properties') || '').split(',');
+      const props = {}; want.forEach(k => { if (k in c) props[k] = c[k]; });
+      const out = { id: 'id-' + email, properties: props };
+      if (hist) { out.propertiesWithHistory = {}; hist.split(',').forEach(k => { out.propertiesWithHistory[k] = ((hs.history[email] || {})[k]) || []; }); }
+      return res(200, out);
+    };
+    const oldTok = process.env.HUBSPOT_TOKEN;
+    process.env.HUBSPOT_TOKEN = 'hs-test-token';
+
+    const st = makeStore();
+    st.docs['members/tia@s.org'] = { email: 'tia@s.org', orgs: ['ACME26'] };
+    st.docs['members/msm@s.org'] = { email: 'msm@s.org', orgs: ['ACME26'] };
+    st.docs['members/nob@s.org'] = { email: 'nob@s.org', orgs: [] };
+    st.docs['members/kim@s.org'] = { email: 'kim@s.org', orgs: ['ACME26'] };          // no HubSpot contact
+    st.docs['members/oli@s.org'] = { email: 'oli@s.org', orgs: ['OTHER26'] };
+    // Challenges are posted per organization (challenges:CODE).
+    st.docs['jj_playbook/challenges:ACME26'] = V({ items: [
+      { id: 'ch1', title: 'First 30 days', prompt: 'What will you change first?', createdAt: 1 },
+      { id: 'ch2', title: 'Your team', prompt: 'Who needs you most?', createdAt: 2 }] });
+    st.docs['jj_playbook/challenges:OTHER26'] = V({ items: [
+      { id: 'ch9', title: 'Other org only', prompt: 'Not for ACME26', createdAt: 3 }] });
+    // A leftover global list must never be used.
+    st.docs['jj_playbook/program:challenges'] = V({ items: [{ id: 'chG', title: 'Global', prompt: 'Old global', createdAt: 0 }] });
+    hs.contacts['oli@s.org'] = { playbook_challenge_responses: '' };
+    const users = { T: U('tia@s.org'), K: U('kim@s.org'), OL: U('oli@s.org'), ADM: U('charlie@jadin-jones.com'), N: U('nob@s.org'), O: U('out@s.org'),
+      MS: U('msm@s.org', 'microsoft.com'), UV: Object.assign(U('tia@s.org'), { email_verified: false }) };
+    const ci = (tok, body) => call(loadFn('completed-items.js', st, users), tok, body || {}).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+    const ca = (tok, body) => call(loadFn('challenge-answer.js', st, users), tok, body).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+
+    hs.contacts['tia@s.org'] = {
+      ctc_responsibilities: 'Running the floor', ctc_time_in_role: '2 years', ctc_direct_reports: '', ctc_strengths: 'Calm',
+      ctc_improve: 'Delegation', ctc_12mo_result: 'Promote two leads', ctc_obstacle: 'Time', ctc_personal_win: 'Ran a half marathon',
+      ctc_professional_win: 'Hit target', ctc_attendance: 'In person',
+      buffalo_challenge_example: '  ',
+      playbook_assessment_total: '78', playbook_assessment_focus: 'Accountability', playbook_assessment_type: 'Builder',
+      playbook_assessment_scores: '{"Energy":8,"Ownership":7}',
+      playbook_challenge_responses: ''
+    };
+
+    const H = (v, iso) => [{ value: v, timestamp: iso, sourceType: 'FORM' }];
+    hs.history['tia@s.org'] = {
+      ctc_responsibilities: [{ value: 'Running the floor', timestamp: '2026-03-02T10:00:00.000Z' }, { value: 'Old', timestamp: '2026-01-01T00:00:00.000Z' }],
+      ctc_attendance: H('In person', '2026-03-04T09:30:00.000Z'),
+      ctc_direct_reports: H('', '2026-09-09T00:00:00.000Z'),            // blank now: never dates the item
+      buffalo_challenge_example: H('Ran toward the storm', '2026-11-13T15:00:00.000Z'),
+      playbook_assessment_total: H('78', '2026-06-20T12:00:00.000Z'),
+      playbook_assessment_scores: H('{}', '2026-06-21T12:00:00.000Z')
+    };
+
+    // Who may ask.
+    let r = await loadFn('completed-items.js', st, users)({ httpMethod: 'POST', headers: {}, body: '{}' });
+    ok('completed-items: no sign-in is refused (401)', r.statusCode === 401);
+    let j = await ci('UV');
+    ok('completed-items: an unverified email is refused', j.code === 403 && j.body.code === 'unverified');
+    j = await ci('MS');
+    ok('completed-items: a Microsoft sign-in with an unconfirmed mailbox is refused (nOAuth)', j.code === 403 && j.body.code === 'ms-verify');
+    hs.calls.length = 0;
+    j = await ci('N'); const j2 = await ci('O');
+    ok('completed-items: someone in no program is refused, and HubSpot is never asked', j.code === 403 && j.body.code === 'not-member' && j2.code === 403 && hs.calls.length === 0);
+
+    // The read.
+    hs.calls.length = 0;
+    j = await ci('T', { email: 'ceo@s.org' });
+    const c0 = hs.calls[0] || {};
+    ok('completed-items: reads the token\'s contact by email (the body\'s email is ignored) with the HubSpot token',
+      hs.calls.length === 1 && c0.method === 'GET' && c0.email === 'tia@s.org' && c0.auth === 'Bearer hs-test-token'
+      && c0.url.indexOf('https://api.hubapi.com/crm/v3/objects/contacts/tia%40s.org?idProperty=email&properties=') === 0);
+    const asked = new URL(c0.url).searchParams.get('properties').split(',');
+    const askedH = new URL(c0.url).searchParams.get('propertiesWithHistory');
+    ok('completed-items: asks for exactly the 15 properties of the three items, with their history, in one read by email',
+      askedH === asked.join(',') && c0.byEmail && asked.length === 15 && ['ctc_responsibilities', 'ctc_attendance', 'buffalo_challenge_example', 'playbook_assessment_total',
+        'playbook_assessment_focus', 'playbook_assessment_type', 'playbook_assessment_scores'].every(k => asked.indexOf(k) >= 0));
+    const items = j.body.items || [];
+    const intake = items.find(x => x.key === 'intake'), asmt = items.find(x => x.key === 'assessment');
+    ok('completed-items: groups into the items with answers (an item with only blank fields is left out), newest first',
+      j.code === 200 && j.body.ok && items.map(x => x.title).join('|') === 'Playbook Assessment|Intake form');
+    ok('completed-items: each item is dated by the newest change among its shown fields (blank fields do not count)',
+      intake.updatedAt === Date.parse('2026-03-04T09:30:00.000Z') && asmt.updatedAt === Date.parse('2026-06-21T12:00:00.000Z'));
+    ok('completed-items: intake labels are the form\'s questions, in order, and empty fields are omitted',
+      intake.fields.length === 9 && intake.fields[0].label === 'In simple terms, what are you responsible for in your role?'
+      && intake.fields[0].value === 'Running the floor'
+      && intake.fields[5].label === "What is the toughest challenge you think you'll have to overcome to achieve that goal?"
+      && intake.fields[8].label === 'Will you attend in person or virtually?'
+      && !intake.fields.some(f => f.label === 'How many people report directly to you?'));
+    ok('completed-items: the assessment is a result summary, its JSON scores as lines',
+      asmt.kind === 'result' && asmt.summary === 'Total 78 · Builder · Focus: Accountability'
+      && asmt.fields.find(f => f.label === 'Scores').value === 'Energy: 8\nOwnership: 7');
+    hs.contacts['tia@s.org'].buffalo_challenge_example = 'Ran toward the storm';
+    j = await ci('T');
+    ok('completed-items: the Be the Buffalo Challenge appears once it has an answer',
+      j.body.items.map(x => x.title).join('|') === 'Be the Buffalo Challenge|Playbook Assessment|Intake form'
+      && j.body.items[0].fields[0].value === 'Ran toward the storm' && j.body.items[0].updatedAt === Date.parse('2026-11-13T15:00:00.000Z'));
+    hs.noCombine = true; hs.calls.length = 0;
+    const jf = await ci('T'); hs.noCombine = false;
+    ok('completed-items: if HubSpot refuses idProperty with propertiesWithHistory, it finds the contact id by email and reads the history by id',
+      jf.code === 200 && JSON.stringify(jf.body.items) === JSON.stringify(j.body.items) && hs.calls.length === 3
+      && hs.calls[1].byEmail && !new URL(hs.calls[1].url).searchParams.get('properties')
+      && hs.calls[2].url.indexOf('https://api.hubapi.com/crm/v3/objects/contacts/id-tia%40s.org?properties=') === 0
+      && !!new URL(hs.calls[2].url).searchParams.get('propertiesWithHistory'));
+    hs.history['tia@s.org'].ctc_attendance = []; hs.history['tia@s.org'].ctc_responsibilities = [];
+    j = await ci('T');
+    ok('completed-items: an item with no history has no date (null) and sorts last',
+      j.body.items[2].key === 'intake' && j.body.items[2].updatedAt === null);
+    j = await ci('ADM');
+    ok('completed-items: an admin (in no program) may look; no HubSpot contact is an empty list, not an error', j.code === 200 && j.body.ok && j.body.items.length === 0);
+    hs.status = 500; j = await ci('T'); hs.status = null;
+    ok('completed-items: a HubSpot failure is a 502 with no detail leaked', j.code === 502 && !/hs-test-token|500/.test(JSON.stringify(j.body)));
+    delete process.env.HUBSPOT_TOKEN; hs.calls.length = 0; j = await ci('T'); process.env.HUBSPOT_TOKEN = 'hs-test-token';
+    ok('completed-items: without HUBSPOT_TOKEN it says the server is not configured', j.code === 500 && /HUBSPOT_TOKEN/.test(j.body.error) && hs.calls.length === 0);
+
+    // The write-back.
+    const patches = () => hs.calls.filter(c => c.method === 'PATCH');
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'nope', answer: 'x' });
+    ok('challenge-answer: an id posted to none of the caller\'s organizations is 404 and HubSpot is not touched', j.code === 404 && j.body.code === 'no-challenge' && hs.calls.length === 0);
+    const jo = await ca('T', { id: 'ch9', answer: 'x' }), jg = await ca('T', { id: 'chG', answer: 'x' });
+    ok('challenge-answer: another organization\'s challenge, or one only in the old global list, is 404 for this member',
+      jo.code === 404 && jg.code === 404 && hs.calls.length === 0);
+    const jx = await ca('OL', { id: 'ch9', answer: 'Mine' });
+    ok('challenge-answer: a member of that other organization can answer it (question from challenges:OTHER26)',
+      jx.code === 200 && jx.body.hubspot === 'saved' && JSON.parse(hs.contacts['oli@s.org'].playbook_challenge_responses)[0].question === 'Other org only: Not for ACME26');
+    const ja = await ca('ADM', { id: 'ch1', answer: 'x' });
+    ok('challenge-answer: an admin in no organization finds no challenge to answer (404)', ja.code === 404);
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'ch1', answer: '   ' });
+    ok('challenge-answer: an empty answer is refused', j.code === 400 && j.body.code === 'empty');
+    j = await ca('T', { id: 'ch1', answer: 'x'.repeat(5001) });
+    ok('challenge-answer: an answer over 5,000 characters is refused', j.code === 413);
+    j = await ca('N', { id: 'ch1', answer: 'Hi' });
+    ok('challenge-answer: someone in no program is refused', j.code === 403 && j.body.code === 'not-member');
+
+    j = await ca('T', { id: 'ch1', answer: ' Fix the rota ', question: 'Injected?', email: 'ceo@s.org' });
+    let p = patches(), saved = JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses || '[]');
+    ok('challenge-answer: PATCHes the token\'s contact by email with playbook_challenge_responses',
+      j.code === 200 && j.body.hubspot === 'saved' && p.length === 1 && p[0].email === 'tia@s.org'
+      && p[0].url === 'https://api.hubapi.com/crm/v3/objects/contacts/tia%40s.org?idProperty=email'
+      && Object.keys(p[0].body.properties).join() === 'playbook_challenge_responses' && !hs.contacts['ceo@s.org']);
+    ok('challenge-answer: the entry is {id, question, answer, answeredAt}, the question from Firestore, never the body',
+      saved.length === 1 && saved[0].id === 'ch1' && saved[0].question === 'First 30 days: What will you change first?'
+      && saved[0].answer === 'Fix the rota' && !isNaN(Date.parse(saved[0].answeredAt)) && Object.keys(saved[0]).join() === 'id,question,answer,answeredAt');
+    await ca('T', { id: 'ch2', answer: 'Sam' });
+    await ca('T', { id: 'ch1', answer: 'Fix the rota, then hiring' });
+    saved = JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses);
+    ok('challenge-answer: read-modify-write — a new challenge is added, a re-answer replaces its own entry',
+      saved.length === 2 && saved[0].id === 'ch1' && saved[0].answer === 'Fix the rota, then hiring' && saved[1].id === 'ch2' && saved[1].answer === 'Sam');
+    hs.contacts['tia@s.org'].playbook_challenge_responses = 'notes typed by hand';
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'ch1', answer: 'Again' });
+    ok('challenge-answer: a property that is not a JSON array is never overwritten (409)',
+      j.code === 409 && patches().length === 0 && hs.contacts['tia@s.org'].playbook_challenge_responses === 'notes typed by hand');
+    hs.contacts['tia@s.org'].playbook_challenge_responses = '[]';
+    hs.calls.length = 0;
+    j = await ca('K', { id: 'ch1', answer: 'No contact yet' });
+    ok('challenge-answer: no HubSpot contact is ok (nothing to write to)', j.code === 200 && j.body.hubspot === 'no-contact' && patches().length === 0);
+    hs.status = 500; j = await ca('T', { id: 'ch1', answer: 'Down' }); hs.status = null;
+    ok('challenge-answer: a HubSpot failure is a 502 that says the Playbook copy is kept', j.code === 502 && /Saved in the Playbook/.test(j.body.error));
+
+    // The property names themselves: the write-back and every read use names the portal has.
+    const caSrc = fs.readFileSync(path.join(ROOT, 'netlify/functions/challenge-answer.js'), 'utf8');
+    const ciSrc = fs.readFileSync(path.join(ROOT, 'netlify/functions/completed-items.js'), 'utf8');
+    const caProp = (/const PROP = '([a-z0-9_]+)';/.exec(caSrc) || [])[1];
+    const ciProps = (ciSrc.match(/\['([a-z0-9_]+)', /g) || []).map(x => x.slice(2, -3));
+    ok('challenge-answer: writes playbook_challenge_responses, a property the HubSpot portal has (pb_challenge_responses never existed)',
+      caProp === 'playbook_challenge_responses' && PORTAL_PROPS.indexOf(caProp) >= 0 && !/pb_challenge_responses/.test(caSrc));
+    ok('completed-items: every property it reads is one the HubSpot portal has',
+      ciProps.length === 15 && ciProps.every(k => PORTAL_PROPS.indexOf(k) >= 0));
+    // What happened on Dev: a write to a property HubSpot does not have is refused, the
+    // function answers 502 and logs HubSpot's category, and the contact is unchanged.
+    {
+      const fn = loadFn('challenge-answer.js', st, users);
+      const realErr = console.error, logged = [];
+      console.error = (...a) => logged.push(a.join(' '));
+      const saveProp = PORTAL_PROPS.splice(PORTAL_PROPS.indexOf('playbook_challenge_responses'), 1);
+      hs.contacts['tia@s.org'].playbook_challenge_responses = '[]';
+      let jr; try { const r = await call(fn, 'T', { id: 'ch1', answer: 'Lost?' }); jr = { code: r.statusCode, body: JSON.parse(r.body) }; }
+      finally { PORTAL_PROPS.push(saveProp[0]); console.error = realErr; }
+      ok('challenge-answer: a property HubSpot refuses is a 502 (never "saved"), its category is logged without the answer, and the contact is unchanged',
+        jr.code === 502 && jr.body.hubspot !== 'saved' && hs.contacts['tia@s.org'].playbook_challenge_responses === '[]'
+        && logged.some(l => /hubspot PATCH 400 VALIDATION_ERROR/.test(l)) && !logged.some(l => /Lost\?/.test(l)));
+      const jr2 = await call(fn, 'T', { id: 'ch1', answer: 'Found' }).then(r => ({ code: r.statusCode, body: JSON.parse(r.body) }));
+      ok('challenge-answer: with the portal\'s property the answer lands in playbook_challenge_responses',
+        jr2.code === 200 && jr2.body.hubspot === 'saved' && JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses)[0].answer === 'Found');
+    }
+
+    // The app.
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const toml = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
+    ok('completed-items: netlify.toml routes /api/completed-items and /api/challenge-answer',
+      /from = "\/api\/completed-items"\n  to = "\/.netlify\/functions\/completed-items"/.test(toml)
+      && /from = "\/api\/challenge-answer"\n  to = "\/.netlify\/functions\/challenge-answer"/.test(toml));
+    const nav = html.slice(html.indexOf("[{k:'playbook',g:'▲'"), html.indexOf("v.isWide=W&&v.showTabs;"));
+    const order = ['playbook', 'toolkit', 'completed', 'assess', 'hub', 'notes', 'me'].map(k => nav.indexOf("{k:'" + k + "'"));
+    ok('completed-items: the Playbook nav reads Playbook, Toolkit, Completed Items, Assessment, Resources, Sessions, My Profile',
+      order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1]))
+      && /\{k:'completed',g:'✓',l:this\.wordFor\('tabCompleted',W\?'Completed Items':'Completed'\),v:'completed',n:0\}/.test(nav));
+    ok('completed-items: the Twin Thieves nav is unchanged (Playbook and My Profile only)',
+      html.indexOf("? [{k:'lessons',g:'▲',l:'Playbook',v:'tthome',n:0,gc:W?'#00A3E0':'#FFFFFF'},\n         {k:'me',g:'●',l:'My Profile',v:'ttme',n:0}]") > 0);
+    const ans = html.slice(html.indexOf('  async answerChallenge(c){'), html.indexOf('  completedRender(v){'));
+    ok('completed-items: an answer is saved to the member\'s record first; the HubSpot copy comes after and cannot undo it',
+      ans.indexOf('const ok=await this.saveResp();') > 0 && ans.indexOf("authFetch('/api/challenge-answer'") > ans.indexOf("this.toast('Saved to your account');")
+      && !/await authFetch\('\/api\/challenge-answer'/.test(ans) && /\.catch\(e=>console\.warn\('challenge-answer'/.test(ans)
+      && /if\(s\.previewMode\) return/.test(ans));
+    const cr = html.slice(html.indexOf('  completedRender(v){'), html.indexOf('  /* ---- Attaching a file to coach knowledge ----'));
+    ok('completed-items: HubSpot items and answered challenges are one list of rows, collapsed unless opened, dated and sorted newest first',
+      /const isOpen=!!open\[key\];/.test(cr) && /\.sort\(\(x,y\)=>y\.date-x\.date\)/.test(cr)
+      && /row\('hs:'\+\(it\.key\|\|it\.title\),it\.title\|\|'',it\.updatedAt\|\|0/.test(cr)
+      && /row\('ch:'\+c\.id,c\.title\|\|'Challenge',a\.answeredAt\|\|0/.test(cr)
+      && /toLocaleDateString\('en-US',\{month:'short',day:'numeric',year:'numeric'\}\)/.test(cr)
+      && /open:list\.filter\(c=>!ans\[c\.id\]\)/.test(cr));
+    ok('completed-items: each row is a header button (title and date, aria-expanded) that reveals its details',
+      /<button sc-camel-on-click="\{\{ cd\.onToggle \}\}" aria-expanded="\{\{ cd\.ariaExpanded \}\}"[^>]*>\n<span[^>]*>\n<span[^>]*>\{\{ cd\.title \}\}<\/span>\n<span[^>]*>\{\{ cd\.dateLabel \}\}<\/span>/.test(html)
+      && /<sc-if value="\{\{ cd\.open \}\}"/.test(html));
+    ok('completed-items: the app sends no email to /api/completed-items, and skips it in preview',
+      /authFetch\('\/api\/completed-items',\{method:'POST',\s*headers:\{'Content-Type':'application\/json'\},body:'\{\}'\}/.test(html)
+      && /if\(this\.state\.previewMode\)\{ this\.setState\(\{ciState:'preview'/.test(html));
+    ok('completed-items: challenges live per organization in challenges:CODE, a per-org kind in the rules (its members read, admins write)',
+      /sset\('challenges:'\+code,/.test(html) && !/program:challenges/.test(html)
+      && /function perOrgKind\(\) \{ return kind\(\) in \['org','events','updates','challenges'\]; \}/.test(fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8')));
+    const lc = html.slice(html.indexOf('  async loadChallenges(){'), html.indexOf('  // Studio: one organization\'s challenges'));
+    ok('completed-items: a member sees the challenges of the organizations in their members/{email}.orgs only',
+      /db\.collection\('members'\)\.doc\(em\)\.get\(\)/.test(lc) && /codes=Array\.isArray\(o\)\?o:\[\]/.test(lc)
+      && /sget\('challenges:'\+c\)/.test(lc) && /if\(s\.previewMode\) codes=s\.code\?\[s\.code\]:\[\];/.test(lc));
+    ok('completed-items: Studio picks one organization (Playbook orgs only) and posts to it',
+      /chOrgs\(\)\{ return \(this\.state\.orgList\|\|\[\]\)\.filter\(o=>o&&o\.code&&o\.product!=='tt'\); \}/.test(html)
+      && /<sc-raw-select value="\{\{ admin\.chal\.orgVal \}\}" sc-camel-on-change="\{\{ admin\.chal\.onOrg \}\}"/.test(html)
+      && /this\.saveOrgChallenges\(code,next\)/.test(html));
+
+    // Studio: completion tracker and answers per challenge.
+    const chTracker = new Function(html.slice(html.indexOf('function chTracker(chId,roster,all){'), html.indexOf('async function slistDocs(prefix){')) + 'return chTracker;')();
+    const R = (name, email, idkey, challenges, code) => ({ name, email, idkey, code, challenges });
+    const acme = [
+      R('Tia', 'Tia@s.org ', 't1', { ch1: { answer: 'Mine', answeredAt: 200 } }),
+      R('Ben', 'ben@s.org', 'b1', {}),
+      R('Ava', 'ava@s.org', 'a1', { ch1: { answer: '   ', answeredAt: 300 } }),
+      R('Oli', 'oli@s.org', 'o1', null),
+      R('Admin Preview', '', '__preview__', { ch1: { answer: 'preview', answeredAt: 1 } }),
+      R('Tia again', 'tia@s.org', 't2', {})];
+    // Oli answered while OTHER26 was open: the answer sits in that org's record.
+    const other = [R('Oli', 'OLI@s.org', 'o2', { ch1: { answer: 'From the other org', answeredAt: 500 } }), R('Zed', 'zed@s.org', 'z1', { ch1: { answer: 'Not in ACME', answeredAt: 50 } })];
+    const tr = chTracker('ch1', acme, acme.concat(other));
+    ok('challenge tracker: "X of Y" over the org roster, deduped by email, preview record left out; blank answers do not count',
+      tr.total === 4 && tr.done.length === 2 && tr.todo.map(x => x.name).join() === 'Ava,Ben');
+    ok('challenge tracker: each completer carries name, answer text and answered date, newest first; an answer given in another org\'s record counts, and only roster members are listed',
+      tr.done.map(x => x.name + ':' + x.answer + ':' + x.answeredAt).join('|') === 'Oli:From the other org:500|Tia:Mine:200'
+      && !tr.done.concat(tr.todo).some(x => x.name === 'Zed'));
+    const tr2 = chTracker('ch9', [], acme);
+    ok('challenge tracker: an org with no members is 0 of 0', tr2.total === 0 && tr2.done.length === 0);
+    const lr = html.slice(html.indexOf('  async loadChallengeResponses(force){'), html.indexOf('  async saveOrgChallenges(code,items){'));
+    ok('challenge tracker: Studio reads each Playbook org\'s resp: records the way Leaders does (admin list), and writes nothing',
+      /this\.chOrgs\(\)\.map\(o=>o\.code\)/.test(lr) && /slistDocs\('resp:'\+c\+':'\)/.test(lr)
+      && !/sset\(|sdel\(|authFetch\(/.test(lr) && /x\.idkey!=='__preview__'/.test(lr));
+    ok('challenge tracker: opening the Challenges tab loads responses; Refresh reloads them',
+      /if\(k==='challenges'\)\{[^\n]*\n\s*this\.loadChallengeResponses\(\)/.test(html) && /this\.loadChallengeResponses\(true\)/.test(html));
+    ok('challenge tracker: each challenge row shows the count, a Completed list with answers and dates, and a Not-completed list',
+      /<div data-ch-track="1"/.test(html) && /\{\{ chr\.trackLabel \}\}/.test(html)
+      && /<sc-for list="\{\{ chr\.done \}\}" as="chd"/.test(html) && /\{\{ chd\.name \}\}[\s\S]{0,200}\{\{ chd\.dateLabel \}\}[\s\S]{0,300}\{\{ chd\.answer \}\}/.test(html)
+      && /<sc-for list="\{\{ chr\.todo \}\}" as="cht"/.test(html)
+      && /trackLabel:t\.done\.length\+' of '\+t\.total\+' completed'/.test(html));
+
+    ok('completed-items: only a phone bar of six or more tabs is tightened; five or fewer (Twin Thieves included) keep 1fr, 2px gaps and 9px labels',
+      /const crowded=!W&&navDef\.length>5;/.test(html)
+      && /repeat\('\+navDef\.length\+','\+\(crowded\?'minmax\(0,1fr\)':'1fr'\)\+'\);gap:'\+\(crowded\?'0':'2px'\)/.test(html)
+      && /: 'font-size:9px;font-weight:800;letter-spacing:\.06em;text-transform:uppercase'\),/.test(html));
+    if (oldTok === undefined) delete process.env.HUBSPOT_TOKEN; else process.env.HUBSPOT_TOKEN = oldTok;
+    global.fetch = realFetch;
   }
 
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');
