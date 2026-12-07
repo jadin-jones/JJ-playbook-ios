@@ -2676,7 +2676,7 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ showCompleted }}" hint-placeholder-val="{{ false }}">
 <div style="padding:18px 14px 0;animation:jjIn .28s ease both">
-<h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Completed Items</h2>
+<h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Completed Files</h2>
 <p style="color:#37475C;font-size:13.5px;line-height:1.6;margin:7px 0 4px">What you have submitted to the program, and challenges from your program team.</p>
 <sc-if value="{{ ci.hasOpen }}" hint-placeholder-val="{{ false }}">
 <div style="font-weight:900;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;margin:18px 2px 9px">Challenges</div>
@@ -12004,13 +12004,18 @@ class Component extends DCLogic {
     if(typeof Notification==='undefined'||Notification.permission==='denied') return false;
     if(Notification.permission==='granted') return this._mineSubscribed===false;
 
-    /* Dismissed for this launch only. Nothing is written, so it is back next
-       time the app opens. */
-    if(this._pushAskLater) return false;
+    /* "Not now" is remembered on this device (jj_push_ask_later), so the
+       prompt does not come back on the next open. The Settings switch still
+       turns notifications on, and doing so clears it. */
+    if(this.pushAskLaterHere()) return false;
     return true;
   }
+  pushAskLaterHere(){ try{ return localStorage.getItem('jj_push_ask_later')==='1'; }catch(e){ return false; } }
+  setPushAskLater(later){
+    try{ if(later) localStorage.setItem('jj_push_ask_later','1'); else localStorage.removeItem('jj_push_ask_later'); }catch(e){}
+  }
   async dismissPushAsk(){
-    this._pushAskLater=true;
+    this.setPushAskLater(true);
     this.setState({pushAsk:false});
   }
   /* Nothing in the push chain is allowed to hang the button. Each step gets a
@@ -12025,7 +12030,7 @@ class Component extends DCLogic {
   async enablePush(byUser){
     if(this.state.pushBusy) return;
     if(!byUser&&this.pushOffHere()) return;
-    if(byUser) this.setPushOffHere(false);
+    if(byUser){ this.setPushOffHere(false); this.setPushAskLater(false); }
     /* Inside the wrapper the browser's Notification API is not the thing that
        gets a device registered with APNs — the plugin is. Web visitors below
        are untouched. */
@@ -12838,7 +12843,7 @@ class Component extends DCLogic {
       try{ j=await r.json(); }catch(e){}
       ok=r.ok&&j.ok; }catch(e){}
     if(ok) this.setState({ciItems:Array.isArray(j.items)?j.items:[],ciState:'ready'});
-    else this.setState({ciState:'error',ciErr:j.error||'Could not load your completed items. Check your connection and try again.'});
+    else this.setState({ciState:'error',ciErr:j.error||'Could not load your completed files. Check your connection and try again.'});
   }
   async answerChallenge(c){
     const s=this.state;
@@ -12899,10 +12904,23 @@ class Component extends DCLogic {
         onToggle:()=>this.setState({ciOpen:Object.assign({},this.state.ciOpen||{},{[key]:!isOpen})}),
         chevStyle:'flex:none;font-size:13px;line-height:1;color:#7E8D9C;transition:transform .2s;transform:rotate('+(isOpen?'180deg':'0deg')+')',
         hasSummary:false,summary:'',fields:[],isChallenge:false,editing:false,canEdit:false},extra); };
-    const done=items.map(it=>row('hs:'+(it.key||it.title),it.title||'',it.updatedAt||0,{
+    /* The same question on the website form and as a challenge here is one
+       question (netlify/lib/form-questions): a form answer answers the
+       challenge, and only the newer of the two answers is listed. */
+    const nq=q=>String(q==null?'':q).replace(/[\u2018\u2019\u201B\u2032]/g,"'").replace(/[\u201C\u201D\u2033]/g,'"')
+      .toLowerCase().replace(/\s+/g,' ').trim().replace(/[\s.?!:;,]+$/,'');
+    const formAns={};
+    items.forEach(it=>(it.fields||[]).forEach(f=>{ const k=nq(f.question||f.label); if(k&&f.value&&!formAns[k]) formAns[k]={at:it.updatedAt||0,key:it.key||it.title}; }));
+    const chQ=c=>[nq(c.prompt),nq(c.title)].find(k=>k&&formAns[k])||'';
+    const formHit=c=>{ const k=chQ(c); return k?formAns[k]:null; };
+    // An item whose every field is a question answered here more recently is shown as that challenge instead.
+    const hideItem=it=>{ const fs=(it.fields||[]).filter(f=>f.value); if(!fs.length) return false;
+      return fs.every(f=>{ const k=nq(f.question||f.label); return list.some(c=>{ const a=ans[c.id]; return a&&chQ(c)===k&&(a.answeredAt||0)>=(it.updatedAt||0); }); }); };
+    const hideCh=c=>{ const a=ans[c.id], h=formHit(c); return !!(a&&h&&(h.at||0)>(a.answeredAt||0)); };
+    const done=items.filter(it=>!hideItem(it)).map(it=>row('hs:'+(it.key||it.title),it.title||'',it.updatedAt||0,{
         hasSummary:!!it.summary, summary:it.summary||'',
         fields:(it.fields||[]).map(f=>({label:f.label||'',value:f.value||'',hasValue:!!f.value}))}))
-      .concat(list.filter(c=>ans[c.id]).map(c=>{ const a=ans[c.id], editing=s.chEdit===c.id;
+      .concat(list.filter(c=>ans[c.id]&&!hideCh(c)).map(c=>{ const a=ans[c.id], editing=s.chEdit===c.id;
         return row('ch:'+c.id,c.title||'Challenge',a.answeredAt||0,Object.assign({
           // While it is being edited the answer is in the box, not above it too.
           fields:[{label:c.prompt||c.title||'',value:a.answer||'',hasValue:!editing}],
@@ -12914,9 +12932,9 @@ class Component extends DCLogic {
       hasError:st==='error', error:s.ciErr||'',
       onRetry:()=>this.loadCompleted(),
       isPreview:st==='preview',
-      open:list.filter(c=>!ans[c.id]).map(c=>Object.assign({key:c.id,title:c.title||'Challenge',
+      open:list.filter(c=>!ans[c.id]&&!formHit(c)).map(c=>Object.assign({key:c.id,title:c.title||'Challenge',
         prompt:c.prompt||'',hasPrompt:!!c.prompt},editor(c,null))),
-      hasOpen:list.some(c=>!ans[c.id]),
+      hasOpen:list.some(c=>!ans[c.id]&&!formHit(c)),
       done, hasDone:done.length>0,
       empty:st==='ready'&&!done.length
     };
@@ -24113,7 +24131,7 @@ class Component extends DCLogic {
         ? 'This organization\u2019s own copy. Edits here reach nobody else.'
         : 'The shared program every organization starts from. Edits here reach all of them.'),
       coach:'What the in-app assistant reads before it answers \u2014 for every organization you run.',
-      challenges:'Questions posed to the members of one organization, answered under Completed Items. Answers are saved to the member\u2019s account and copied to their HubSpot contact.',
+      challenges:'Questions posed to the members of one organization, answered under Completed Files. Answers are saved to the member\u2019s account and copied to their HubSpot contact.',
       settings:'Codes, stores, wording, toggles \u2014 and how this organization is actually using the app.'}[s.adminTab]||'';
     const A={isSettings:s.adminTab==='settings',isScores:s.adminTab==='scores',isOrgs:grp==='orgs'&&!s.activeOrg,isRoster:s.adminTab==='roster'&&!s.selectedLeader,isLeader:s.adminTab==='roster'&&!!s.selectedLeader,isContent:s.adminTab==='content',isCoach:s.adminTab==='coach',isChallenges:s.adminTab==='challenges',
       orgs:[],roster:[],modules:[],leaderAnswers:[],newOrgFields:[]};
@@ -26798,7 +26816,7 @@ class Component extends DCLogic {
          {k:'me',g:'●',l:'My Profile',v:'ttme',n:0}]
       : [{k:'playbook',g:'▲',l:this.wordFor('tabPlaybook','Playbook'),v:'home',n:0,gc:W?'#00A3E0':'#FFFFFF'},
          {k:'toolkit',g:'🧰',l:this.wordFor('tabToolkit','Toolkit'),v:'toolkit',n:0},
-         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Items':'Completed'),v:'completed',n:0},
+         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Files':'Completed'),v:'completed',n:0},
          {k:'assess',g:'◎',l:this.wordFor('tabAssess','Assessment'),v:'score',n:0,gc:'#00A3E0'},
          {k:'hub',g:'✉',l:this.wordFor('tabHub',this.ccGroup()?'Inbox':'Resources'),v:'hub',n:nu+ne+nc,mail:true}]
           .concat(v.hasCoachTab?[{k:'notes',g:'✎',l:v.coachTabLabel,v:'notes',

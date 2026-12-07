@@ -20,6 +20,11 @@
  * holds something that is not a JSON array it is left alone (409), never
  * overwritten. No contact in HubSpot → { ok, hubspot:'no-contact' }.
  *
+ * When the challenge asks the same question as a website form
+ * (lib/form-questions), the answer is also written to that form's property
+ * (e.g. buffalo_challenge_example), in the same PATCH, so the form side and
+ * the coaching dashboard see the platform answer as the form answer.
+ *
  * Env: FIREBASE_*, HUBSPOT_TOKEN.
  */
 const { db, missingEnv } = require('../lib/firebase-admin');
@@ -27,6 +32,7 @@ const { withCors } = require('../lib/http');
 const { allow, HOUR } = require('../lib/rate-limit');
 const { getContact, patchContact, missingHubspotEnv } = require('../lib/hubspot');
 const { verifiedMember, reply } = require('../lib/member-auth');
+const { propForQuestion, formValue } = require('../lib/form-questions');
 
 const COLL = 'jj_playbook';
 const PROP = 'playbook_challenge_responses';
@@ -64,6 +70,13 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     const title = String(ch.title || '').trim(), prompt = String(ch.prompt || '').trim();
     const question = title && prompt ? title + ': ' + prompt : (title || prompt);
 
+    // The same question as one on a website form (lib/form-questions): the
+    // answer also goes in that form's property, so both sides see one answer.
+    const formQ = propForQuestion(prompt) || propForQuestion(title) || propForQuestion(question);
+    // A number or choice field only takes a fitting answer (lib/form-questions).
+    const formVal = formQ ? formValue(formQ, answer) : null;
+    const formProp = formVal != null ? formQ : '';
+
     const contact = await getContact(c.email, [PROP]);
     if (!contact) return reply(200, { ok: true, hubspot: 'no-contact' });
     const raw = String(contact.properties[PROP] == null ? '' : contact.properties[PROP]).trim();
@@ -80,8 +93,10 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     if (at >= 0) list[at] = entry; else list.push(entry);
     const out = JSON.stringify(list);
     if (out.length > MAX_PROP) return reply(413, { error: 'Saved in the Playbook; HubSpot was not updated (too much text).', code: 'hubspot-full' });
-    const ok = await patchContact(c.email, { [PROP]: out });
-    return reply(200, { ok: true, hubspot: ok ? 'saved' : 'no-contact' });
+    const patch = { [PROP]: out };
+    if (formProp) patch[formProp] = formVal;
+    const ok = await patchContact(c.email, patch);
+    return reply(200, Object.assign({ ok: true, hubspot: ok ? 'saved' : 'no-contact' }, formProp && ok ? { formProperty: formProp } : {}));
   } catch (e) {
     console.error('challenge-answer', e && e.message);
     return reply(502, { error: 'Saved in the Playbook; HubSpot was not updated.', code: 'hubspot' });

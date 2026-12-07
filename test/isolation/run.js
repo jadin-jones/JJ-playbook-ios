@@ -497,8 +497,8 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     const method = (src, name) => { const a = src.indexOf('\n  ' + name + '('); if (a < 0) return ''; const b = src.slice(a + 1).search(/\n  (?:async )?[A-Za-z_$][\w$]*\([^)]*\)\{/); return src.slice(a, b < 0 ? undefined : a + 1 + b); };
     ok('pyramid page: the Playbook home pyramid (pyramidVM) is unchanged', !!before && !!method(html, 'pyramidVM') && method(html, 'pyramidVM') === method(before, 'pyramidVM'));
     const pbNav = src => { const m = src.match(/: \[\{k:'playbook'[\s\S]*?\.concat\(\[\{k:'me'[^\n]*\n/); return m ? m[0] : ''; };
-    // Completed Items (its own section below) is the one entry added since.
-    const ciLine = "         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Items':'Completed'),v:'completed',n:0},\n";
+    // Completed Items (its own section below; the tab reads Completed Files) is the one entry added since.
+    const ciLine = "         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Files':'Completed'),v:'completed',n:0},\n";
     ok('pyramid page: the Playbook menu items are unchanged (apart from Completed Items)', !!before && !!pbNav(html) && pbNav(html).indexOf(ciLine) > 0 && pbNav(html).replace(ciLine, '') === pbNav(before));
     const views = []; let at = -1;
     while ((at = html.indexOf("'tthome'", at + 1)) >= 0) {
@@ -1198,7 +1198,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     const PORTAL_PROPS = ['ctc_responsibilities', 'ctc_time_in_role', 'ctc_direct_reports', 'ctc_strengths', 'ctc_improve',
       'ctc_12mo_result', 'ctc_obstacle', 'ctc_personal_win', 'ctc_professional_win', 'ctc_attendance', 'buffalo_challenge_example',
       'playbook_assessment_total', 'playbook_assessment_type', 'playbook_assessment_focus', 'playbook_assessment_scores',
-      'playbook_challenge_responses'];
+      'playbook_challenge_responses', 'team_goal_2027', 'n2027_commitment'];
     const realFetch = global.fetch;
     global.fetch = async (url, o) => {
       o = o || {};
@@ -1237,7 +1237,9 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     // Challenges are posted per organization (challenges:CODE).
     st.docs['jj_playbook/challenges:ACME26'] = V({ items: [
       { id: 'ch1', title: 'First 30 days', prompt: 'What will you change first?', createdAt: 1 },
-      { id: 'ch2', title: 'Your team', prompt: 'Who needs you most?', createdAt: 2 }] });
+      { id: 'ch2', title: 'Your team', prompt: 'Who needs you most?', createdAt: 2 },
+      // The same question as the website's Be the Buffalo form (curly quote and spacing aside).
+      { id: 'chB', title: 'Be the Buffalo', prompt: '  Over the last two weeks, what is at least one example when you were the  buffalo ', createdAt: 4 }] });
     st.docs['jj_playbook/challenges:OTHER26'] = V({ items: [
       { id: 'ch9', title: 'Other org only', prompt: 'Not for ACME26', createdAt: 3 }] });
     // A leftover global list must never be used.
@@ -1288,9 +1290,9 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && c0.url.indexOf('https://api.hubapi.com/crm/v3/objects/contacts/tia%40s.org?idProperty=email&properties=') === 0);
     const asked = new URL(c0.url).searchParams.get('properties').split(',');
     const askedH = new URL(c0.url).searchParams.get('propertiesWithHistory');
-    ok('completed-items: asks for exactly the 15 properties of the three items, with their history, in one read by email',
-      askedH === asked.join(',') && c0.byEmail && asked.length === 15 && ['ctc_responsibilities', 'ctc_attendance', 'buffalo_challenge_example', 'playbook_assessment_total',
-        'playbook_assessment_focus', 'playbook_assessment_type', 'playbook_assessment_scores'].every(k => asked.indexOf(k) >= 0));
+    ok('completed-items: asks for exactly the 17 properties of the four items, with their history, in one read by email',
+      askedH === asked.join(',') && c0.byEmail && asked.length === 17 && ['ctc_responsibilities', 'ctc_attendance', 'buffalo_challenge_example', 'playbook_assessment_total',
+        'playbook_assessment_focus', 'playbook_assessment_type', 'playbook_assessment_scores', 'team_goal_2027', 'n2027_commitment'].every(k => asked.indexOf(k) >= 0));
     const items = j.body.items || [];
     const intake = items.find(x => x.key === 'intake'), asmt = items.find(x => x.key === 'assessment');
     ok('completed-items: groups into the items with answers (an item with only blank fields is left out), newest first',
@@ -1322,6 +1324,30 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     j = await ci('T');
     ok('completed-items: an item with no history has no date (null) and sorts last',
       j.body.items[2].key === 'intake' && j.body.items[2].updatedAt === null);
+    // 2027 Goals & Commitments: team_goal_2027 and n2027_commitment, shown like the other HubSpot items.
+    const tiaC = hs.contacts['tia@s.org'], tiaH = hs.history['tia@s.org'];
+    tiaC.team_goal_2027 = '  '; tiaC.n2027_commitment = '';
+    tiaH.team_goal_2027 = H('', '2026-12-02T00:00:00.000Z');
+    j = await ci('T');
+    ok('completed-items: 2027 Goals & Commitments is hidden while both of its fields are empty',
+      !j.body.items.some(x => x.key === 'goals2027' || x.title === '2027 Goals & Commitments'));
+    tiaC.team_goal_2027 = 'Double our retention';
+    tiaH.team_goal_2027 = H('Double our retention', '2026-10-01T08:00:00.000Z');
+    j = await ci('T');
+    let g27 = j.body.items.find(x => x.key === 'goals2027');
+    ok('completed-items: 2027 Goals & Commitments appears once one field has data; the empty one is omitted',
+      !!g27 && g27.title === '2027 Goals & Commitments' && g27.kind === 'qa' && !g27.summary
+      && JSON.stringify(g27.fields) === JSON.stringify([{ label: '2027 Team Goal', value: 'Double our retention' }])
+      && g27.updatedAt === Date.parse('2026-10-01T08:00:00.000Z')
+      && j.body.items.map(x => x.key).join() === 'buffalo,goals2027,assessment,intake');
+    tiaC.n2027_commitment = 'Weekly one-to-ones with every lead';
+    tiaH.n2027_commitment = H('Weekly one-to-ones with every lead', '2026-12-01T17:00:00.000Z');
+    j = await ci('T');
+    g27 = j.body.items.find(x => x.key === 'goals2027');
+    ok('completed-items: 2027 Goals & Commitments shows both answers in order, is dated by the newer field\'s last change, and sorts newest first',
+      g27.fields.map(f => f.label + '=' + f.value).join('|') === '2027 Team Goal=Double our retention|2027 Commitment=Weekly one-to-ones with every lead'
+      && g27.updatedAt === Date.parse('2026-12-01T17:00:00.000Z') && j.body.items[0].key === 'goals2027');
+    delete tiaC.team_goal_2027; delete tiaC.n2027_commitment; delete tiaH.team_goal_2027; delete tiaH.n2027_commitment;
     j = await ci('ADM');
     ok('completed-items: an admin (in no program) may look; no HubSpot contact is an empty list, not an error', j.code === 200 && j.body.ok && j.body.items.length === 0);
     hs.status = 500; j = await ci('T'); hs.status = null;
@@ -1373,6 +1399,43 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     hs.calls.length = 0;
     j = await ca('K', { id: 'ch1', answer: 'No contact yet' });
     ok('challenge-answer: no HubSpot contact is ok (nothing to write to)', j.code === 200 && j.body.hubspot === 'no-contact' && patches().length === 0);
+    // A challenge that asks a website form's question also fills that form's property.
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'chB', answer: 'Held the line in the storm' });
+    p = patches();
+    ok('challenge-answer: the same question as a website form also writes that form\'s property (buffalo_challenge_example), in the same PATCH',
+      j.code === 200 && j.body.formProperty === 'buffalo_challenge_example' && p.length === 1
+      && p[0].body.properties.buffalo_challenge_example === 'Held the line in the storm'
+      && hs.contacts['tia@s.org'].buffalo_challenge_example === 'Held the line in the storm'
+      && JSON.parse(hs.contacts['tia@s.org'].playbook_challenge_responses).some(x => x.id === 'chB'));
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'ch2', answer: 'Sam again' });
+    ok('challenge-answer: a question that is on no form writes only playbook_challenge_responses',
+      j.code === 200 && !j.body.formProperty && Object.keys(patches()[0].body.properties).join() === 'playbook_challenge_responses');
+    {
+      const fq = require(path.join(ROOT, 'netlify/lib/form-questions.js'));
+      ok('form questions: matching ignores case, spacing, curly quotes and end punctuation, and nothing else',
+        fq.propForQuestion('OVER the last two weeks,  what is at least one example when you were the buffalo') === 'buffalo_challenge_example'
+        && fq.propForQuestion('What is the toughest challenge you think you\u2019ll have to overcome to achieve that goal') === 'ctc_obstacle'
+        && fq.propForQuestion('Over the last two weeks, what is one example when you were the buffalo?') === ''
+        && fq.propForQuestion('') === '' && fq.FORM_QUESTIONS.every(([k]) => PORTAL_PROPS.indexOf(k) >= 0));
+      ok('form questions: number and choice fields only take a fitting answer; free-text fields take any answer',
+        fq.formValue('ctc_direct_reports', ' 12 ') === '12' && fq.formValue('ctc_direct_reports', 'about twelve') === null
+        && fq.formValue('ctc_time_in_role', '1 TO 5 years.') === '1 to 5 years' && fq.formValue('ctc_time_in_role', 'a while') === null
+        && fq.formValue('ctc_attendance', 'virtual') === 'Virtual' && fq.formValue('ctc_strengths', 'Listening') === 'Listening'
+        && fq.formValue('ctc_strengths', '  ') === null);
+    }
+    // A challenge asking a number question: a sentence is kept out of the number field, so the save still works.
+    st.docs['jj_playbook/challenges:ACME26'].value = JSON.stringify(Object.assign(JSON.parse(st.docs['jj_playbook/challenges:ACME26'].value),
+      { items: JSON.parse(st.docs['jj_playbook/challenges:ACME26'].value).items.concat([{ id: 'chN', title: 'Team size', prompt: 'How many people report directly to you?', createdAt: 5 }]) }));
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'chN', answer: 'About a dozen' });
+    ok('challenge-answer: an answer a number or choice field cannot take is not written there; the save still succeeds',
+      j.code === 200 && j.body.hubspot === 'saved' && !j.body.formProperty && Object.keys(patches()[0].body.properties).join() === 'playbook_challenge_responses');
+    hs.calls.length = 0;
+    j = await ca('T', { id: 'chN', answer: '12' });
+    ok('challenge-answer: a fitting answer to a number question fills that field',
+      j.code === 200 && j.body.formProperty === 'ctc_direct_reports' && patches()[0].body.properties.ctc_direct_reports === '12');
     hs.status = 500; j = await ca('T', { id: 'ch1', answer: 'Down' }); hs.status = null;
     ok('challenge-answer: a HubSpot failure is a 502 that says the Playbook copy is kept', j.code === 502 && /Saved in the Playbook/.test(j.body.error));
 
@@ -1384,7 +1447,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     ok('challenge-answer: writes playbook_challenge_responses, a property the HubSpot portal has (pb_challenge_responses never existed)',
       caProp === 'playbook_challenge_responses' && PORTAL_PROPS.indexOf(caProp) >= 0 && !/pb_challenge_responses/.test(caSrc));
     ok('completed-items: every property it reads is one the HubSpot portal has',
-      ciProps.length === 15 && ciProps.every(k => PORTAL_PROPS.indexOf(k) >= 0));
+      ciProps.length === 17 && ciProps.every(k => PORTAL_PROPS.indexOf(k) >= 0));
     // What happened on Dev: a write to a property HubSpot does not have is refused, the
     // function answers 502 and logs HubSpot's category, and the contact is unchanged.
     {
@@ -1411,9 +1474,12 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && /from = "\/api\/challenge-answer"\n  to = "\/.netlify\/functions\/challenge-answer"/.test(toml));
     const nav = html.slice(html.indexOf("[{k:'playbook',g:'▲'"), html.indexOf("v.isWide=W&&v.showTabs;"));
     const order = ['playbook', 'toolkit', 'completed', 'assess', 'hub', 'notes', 'me'].map(k => nav.indexOf("{k:'" + k + "'"));
-    ok('completed-items: the Playbook nav reads Playbook, Toolkit, Completed Items, Assessment, Resources, Sessions, My Profile',
+    ok('completed-items: the Playbook nav reads Playbook, Toolkit, Completed Files, Assessment, Resources, Sessions, My Profile (phone: Completed)',
       order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1]))
-      && /\{k:'completed',g:'✓',l:this\.wordFor\('tabCompleted',W\?'Completed Items':'Completed'\),v:'completed',n:0\}/.test(nav));
+      && /\{k:'completed',g:'✓',l:this\.wordFor\('tabCompleted',W\?'Completed Files':'Completed'\),v:'completed',n:0\}/.test(nav));
+    ok('completed-items: the page heading reads Completed Files, and no visible text still says Completed Items',
+      /color:#0C1B2E">Completed Files<\/h2>/.test(html)
+      && !html.split('\n').some(l => /completed items/i.test(l) && !/^\s*(\/\*|\/\/)/.test(l)));
     ok('completed-items: the Twin Thieves nav is unchanged (Playbook and My Profile only)',
       html.indexOf("? [{k:'lessons',g:'▲',l:'Playbook',v:'tthome',n:0,gc:W?'#00A3E0':'#FFFFFF'},\n         {k:'me',g:'●',l:'My Profile',v:'ttme',n:0}]") > 0);
     const ans = html.slice(html.indexOf('  async answerChallenge(c){'), html.indexOf('  completedRender(v){'));
@@ -1427,7 +1493,7 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
       && /row\('hs:'\+\(it\.key\|\|it\.title\),it\.title\|\|'',it\.updatedAt\|\|0/.test(cr)
       && /row\('ch:'\+c\.id,c\.title\|\|'Challenge',a\.answeredAt\|\|0/.test(cr)
       && /toLocaleDateString\('en-US',\{month:'short',day:'numeric',year:'numeric'\}\)/.test(cr)
-      && /open:list\.filter\(c=>!ans\[c\.id\]\)/.test(cr));
+      && /open:list\.filter\(c=>!ans\[c\.id\]&&!formHit\(c\)\)/.test(cr));
     ok('completed-items: each row is a header button (title and date, aria-expanded) that reveals its details',
       /<button sc-camel-on-click="\{\{ cd\.onToggle \}\}" aria-expanded="\{\{ cd\.ariaExpanded \}\}"[^>]*>\n<span[^>]*>\n<span[^>]*>\{\{ cd\.title \}\}<\/span>\n<span[^>]*>\{\{ cd\.dateLabel \}\}<\/span>/.test(html)
       && /<sc-if value="\{\{ cd\.open \}\}"/.test(html));
@@ -1485,6 +1551,51 @@ const call = (h, tok, body) => h({ httpMethod: 'POST', headers: { authorization:
     if (oldTok === undefined) delete process.env.HUBSPOT_TOKEN; else process.env.HUBSPOT_TOKEN = oldTok;
     global.fetch = realFetch;
   }
+
+  // ---- Notifications: "Not now" on the launch prompt is remembered on the device. ----
+  await (async () => {
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const grab = name => {
+      const m = html.match(new RegExp('\\n  (?:async )?' + name + '\\([^)]*\\)\\{'));
+      if (!m) return '';
+      const a = m.index + 1, b = html.slice(a + 1).search(/\n  (?:async )?[A-Za-z_$][\w$]*\([^)]*\)\{/);
+      const body = html.slice(a, b < 0 ? undefined : a + 1 + b);
+      return body.slice(0, body.lastIndexOf('}') + 1).trim();
+    };
+    const names = ['pushAskDue', 'pushAskLaterHere', 'setPushAskLater', 'dismissPushAsk', 'pushOffHere', 'setPushOffHere', 'enablePush'];
+    const srcs = names.map(grab);
+    if (srcs.some(x => !x)) return ok('push ask: methods found', false, names.filter((_, i) => !srcs[i]).join());
+    const store = {};
+    const localStorage = {
+      getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }
+    };
+    const Notification = { permission: 'default', requestPermission: async () => 'default' };
+    const navigator = {};
+    const Obj = new Function('localStorage', 'Notification', 'navigator', 'PUSH_VAPID_KEY',
+      'return ({' + srcs.join(',\n') + '});')(localStorage, Notification, navigator, 'x');
+    // One "launch" of the app on this device: fresh in-memory state, same localStorage.
+    const launch = () => Object.assign(Object.create(Obj), {
+      state: { role: 'leader', previewMode: false, pushOn: false, pushBusy: false },
+      isTT: () => false, isNativeApp: () => false, pushSupported: () => true, fbMessaging: () => null, nativePush: () => null,
+      setState(p) { Object.assign(this.state, p); }
+    });
+    const a = launch();
+    ok('push ask: offered on a first open', a.pushAskDue() === true);
+    a.state.pushAsk = true; await a.dismissPushAsk();
+    ok('push ask: "Not now" closes it and writes jj_push_ask_later on the device', a.state.pushAsk === false && store.jj_push_ask_later === '1' && a.pushAskDue() === false);
+    const b = launch();
+    ok('push ask: not offered again on the next open after "Not now"', b.pushAskDue() === false);
+    ok('push ask: "Not now" does not switch notifications off (jj_push_off untouched)', !('jj_push_off' in store));
+    await b.enablePush();
+    ok('push ask: an automatic enablePush leaves the dismissal in place', store.jj_push_ask_later === '1');
+    await b.enablePush(true);
+    ok('push ask: the Settings switch (enablePush(true)) clears the dismissal', !('jj_push_ask_later' in store) && launch().pushAskDue() === true);
+    const n = launch(); n.isNativeApp = () => true; n._nativePermChecked = true; n._nativeGranted = false;
+    store.jj_push_ask_later = '1';
+    ok('push ask: the iOS app path is unchanged (it never shows this prompt)', n.pushAskDue() === true);
+    delete store.jj_push_ask_later;
+    ok('push ask: no in-memory-only dismissal left', !/_pushAskLater/.test(html));
+  })();
 
   console.log(bad ? bad + ' of ' + n + ' FAILED' : 'ALL ' + n + ' PASSED');
   process.exit(bad ? 1 : 0);

@@ -1,4 +1,4 @@
-/* A leader's Completed Items: what they submitted, read from HubSpot.
+/* A leader's Completed Files (the Completed Items feature): what they submitted, read from HubSpot.
  *
  * POST /api/completed-items   Authorization: Bearer <Firebase ID token>
  *   {}  (nothing in the body is used)
@@ -12,8 +12,8 @@
  * It reads one HubSpot contact by email and answers
  *   { ok, items:[{ key, title, kind:'qa'|'result', fields:[{ label, value }],
  *                  summary?, updatedAt }] }
- * with three possible items: Intake form, Be the Buffalo Challenge and
- * Playbook Assessment. Empty fields are left out, and an item with none is
+ * with four possible items: Intake form, Be the Buffalo Challenge,
+ * Playbook Assessment and 2027 Goals & Commitments. Empty fields are left out, and an item with none is
  * left out. updatedAt (ms, or null) is the newest change among the item's
  * shown fields, from HubSpot's property history; items come newest first. No contact in HubSpot → { ok, items:[] }. Read-only: nothing is
  * written anywhere (apart from the rate limit's own count).
@@ -25,6 +25,7 @@ const { withCors } = require('../lib/http');
 const { allow, HOUR } = require('../lib/rate-limit');
 const { getContactWithHistory, missingHubspotEnv } = require('../lib/hubspot');
 const { verifiedMember, reply } = require('../lib/member-auth');
+const { questionFor } = require('../lib/form-questions');
 
 const ITEMS = [
   { key: 'intake', title: 'Intake form', kind: 'qa', fields: [
@@ -39,12 +40,15 @@ const ITEMS = [
     ['ctc_professional_win', 'What is one professional win that you are proud of within the last six months?'],
     ['ctc_attendance', 'Will you attend in person or virtually?']] },
   { key: 'buffalo', title: 'Be the Buffalo Challenge', kind: 'qa', fields: [
-    ['buffalo_challenge_example', 'Your Be the Buffalo example']] },
+    ['buffalo_challenge_example', questionFor('buffalo_challenge_example')]] },
   { key: 'assessment', title: 'Playbook Assessment', kind: 'result', fields: [
     ['playbook_assessment_total', 'Total score'],
     ['playbook_assessment_type', 'Leader type'],
     ['playbook_assessment_focus', 'Focus area'],
-    ['playbook_assessment_scores', 'Scores']] }
+    ['playbook_assessment_scores', 'Scores']] },
+  { key: 'goals2027', title: '2027 Goals & Commitments', kind: 'qa', fields: [
+    ['team_goal_2027', '2027 Team Goal'],
+    ['n2027_commitment', '2027 Commitment']] }
 ];
 const PROPS = ITEMS.reduce((a, it) => a.concat(it.fields.map(f => f[0])), []);
 
@@ -70,7 +74,9 @@ function group(props, history) {
     const shown = it.fields.map(([k, label]) => ({ k, label, value: k === 'playbook_assessment_scores' ? scoresText(props[k]) : text(props[k]) }))
       .filter(f => f.value);
     if (!shown.length) return null;
-    const fields = shown.map(f => ({ label: f.label, value: f.value }));
+    // A form question also travels as `question`, so the app can match it to a
+    // challenge posted with the same question (lib/form-questions).
+    const fields = shown.map(f => { const q = questionFor(f.k); return q ? { label: f.label, value: f.value, question: q } : { label: f.label, value: f.value }; });
     const at = shown.reduce((m, f) => Math.max(m, lastChange(history, f.k)), 0);
     const out = { key: it.key, title: it.title, kind: it.kind, fields, updatedAt: at || null };
     if (it.key === 'assessment') {
@@ -93,7 +99,7 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     return reply(200, { ok: true, items: contact ? group(contact.properties, contact.history) : [] });
   } catch (e) {
     console.error('completed-items', e && e.message);
-    return reply(502, { error: 'Could not load your completed items right now. Try again in a moment.' });
+    return reply(502, { error: 'Could not load your completed files right now. Try again in a moment.' });
   }
 });
 
