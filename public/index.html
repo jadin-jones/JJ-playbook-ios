@@ -630,49 +630,6 @@ input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(0,163,224,.14)
 sc-if,sc-for{display:none!important}
 @keyframes jjSplashOut{to{opacity:0;visibility:hidden}}
 @keyframes jjLogoSpin{0%{opacity:1;transform:rotate(0deg) scale(1)}20%{opacity:1;transform:rotate(26deg) scale(1.05)}45%{opacity:1;transform:rotate(150deg) scale(1.3)}70%{opacity:.9;transform:rotate(420deg) scale(1.9)}100%{opacity:0;transform:rotate(900deg) scale(3.4)}}
-/* Desktop Playbook layout. The page fills the window, the header runs full
-   width, and the left sidebar is a 240px column that stays in view under the
-   header, its tabs filling its height as 3D tiles. The outer wrapper carries
-   .playbook-layout for every screen, so the rules only apply while the
-   Playbook's own tab bar is showing (its Playbook tab is
-   data-tour-tab="playbook"). That leaves the sign-in gate (no tabs), Twin
-   Thieves (its tab is "lessons") and the admin Studio ("studio") as they are.
-   The layout is styled inline from the view-model, so these rules need
-   !important. The only state the CSS can see is the active tab's inline
-   font-weight of 900 (the others are 700). Hover and a fine pointer keep
-   iPads in landscape, 1024px and wider, as they are. The header is fixed at
-   68px (enough for a two-line name) so the sidebar can sit exactly under it. */
-@supports selector(:has(a)){
-@media (min-width:1024px) and (hover:hover) and (pointer:fine){
-  .playbook-layout:has([data-tour-tab="playbook"]){--pb-head:68px;background:#F3F7FB!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) [data-jj-shell]{max-width:none!important;grid-template-columns:240px minmax(0,1fr)!important;box-shadow:none!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) header{box-sizing:border-box;height:var(--pb-head)}
-  .playbook-layout:has([data-tour-tab="playbook"]) main{max-width:none!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav{position:sticky!important;top:var(--pb-head);align-self:start;box-sizing:border-box;width:240px;height:calc(100vh - var(--pb-head));display:flex;flex-direction:column;overflow-y:auto;padding:20px 16px 28px!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav>div:has(>[data-tour-tab]){position:static!important;top:auto!important;display:flex!important;flex-direction:column!important;flex:1 1 auto;min-height:0;gap:10px!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]{flex:1 1 0!important;min-height:72px!important;box-sizing:border-box;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:10px 12px!important;text-align:center!important;border-radius:14px!important;background:#FFFFFF!important;border:1px solid #e2e8f0!important;color:#37475C!important;box-shadow:none!important;transform:perspective(700px);transform-style:preserve-3d;transition:transform .25s ease,box-shadow .25s ease,background-color .15s ease,color .15s ease!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab][style*="font-weight: 900"],
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab][style*="font-weight:900"]{background:#13294b!important;border-color:#13294b!important;color:#FFFFFF!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]:hover{transform:perspective(700px) rotateX(12deg) translateY(-4px) scale(1.03);box-shadow:0 16px 24px -12px rgba(19,41,75,.5)!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]:active{transform:perspective(700px) scale(.98)}
-  /* Icon (glyph, mail or profile photo) is the first span, the label the
-     one before the badge, which is last. */
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]>span:first-child{font-size:32px!important;line-height:1!important;min-width:32px;width:auto!important;height:32px!important;display:flex!important;align-items:center;justify-content:center;transform:translateZ(0);transition:transform .25s ease!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]>span:first-child:has(>img){width:32px!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]>span:first-child>svg{width:32px!important;height:32px!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]:hover>span:first-child{transform:translateZ(24px) scale(1.15)}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]>span:nth-last-child(2){font-size:17px!important;font-weight:700!important;line-height:1.2}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]>span:last-child{top:8px!important;right:8px!important;transform:none!important}
-}
-@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab],
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]:hover,
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]:active,
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]>span:first-child,
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]:hover>span:first-child{transform:none!important;transform-style:flat!important;transition:none!important}
-  .playbook-layout:has([data-tour-tab="playbook"]) nav [data-tour-tab]:hover{box-shadow:none!important}
-}
-}
 </style>
 
 
@@ -683,7 +640,7 @@ sc-if,sc-for{display:none!important}
 <div style="position:absolute;left:0;right:0;bottom:max(38px,env(safe-area-inset-bottom));text-align:center;font-family:Montserrat,sans-serif;font-weight:800;font-size:19px;letter-spacing:.28em;text-transform:uppercase;color:#FFFFFF;padding:0 24px 0 30px;text-shadow:0 1px 14px rgba(2,20,44,.85);animation:jjSplashIn .9s .35s cubic-bezier(.22,.9,.3,1) both">www.jadin-jones.com</div>
 </div>
 </sc-if>
-<div class="playbook-layout" style="{{ shellOuterStyle }}">
+<div style="{{ shellOuterStyle }}">
 <div data-jj-shell style="{{ shellStyle }}">
 
 <header style="{{ headerStyle }}">
