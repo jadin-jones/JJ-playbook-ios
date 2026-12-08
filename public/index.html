@@ -1342,6 +1342,14 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ showScore }}" hint-placeholder-val="{{ false }}">
 <div style="padding:14px 14px 0;animation:jjIn .3s ease both">
+<h2 style="font-weight:900;font-size:26px;margin:4px 0 14px;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">{{ hubTitle }}</h2>
+<sc-if value="{{ hubShowSubtabs }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:4px;background:#fff;border:1px solid #DCE6F0;padding:4px;border-radius:10px;margin-bottom:16px">
+<sc-for list="{{ hubTabs }}" as="ht" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ ht.onTap }}" style="{{ ht.style }}">{{ ht.label }}<span style="{{ ht.badgeStyle }}">{{ ht.badge }}</span></button>
+</sc-for>
+</div>
+</sc-if>
 <sc-if value="{{ scoreInvite }}" hint-placeholder-val="{{ false }}">
 <section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:22px 18px 20px;margin-bottom:14px;color:#FFFFFF">
 <div style="font-weight:800;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#6FC0EA">Optional</div>
@@ -4584,11 +4592,13 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ showHub }}" hint-placeholder-val="{{ false }}">
 <div style="padding:18px 14px 0;animation:jjFadeIn .28s ease both">
 <h2 style="font-weight:900;font-size:26px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">{{ hubTitle }}</h2>
+<sc-if value="{{ hubShowSubtabs }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;gap:4px;background:#fff;border:1px solid #DCE6F0;padding:4px;border-radius:10px;margin-bottom:16px">
 <sc-for list="{{ hubTabs }}" as="ht" hint-placeholder-count="3">
 <button sc-camel-on-click="{{ ht.onTap }}" style="{{ ht.style }}">{{ ht.label }}<span style="{{ ht.badgeStyle }}">{{ ht.badge }}</span></button>
 </sc-for>
 </div>
+</sc-if>
 
 <sc-if value="{{ hubIsUpdates }}" hint-placeholder-val="{{ true }}">
 <div>
@@ -6466,6 +6476,7 @@ Or upload a file — text, .vtt, .srt or an MP4
 <p style="font-size:12px;line-height:1.55;color:#7E8D9C;margin:7px 0 0">Sets the header, the score ring and the primary buttons for everyone in this organization.</p>
 <div style="margin-top:14px">
 <button sc-camel-on-click="{{ o.onToggleChat }}" style="{{ o.chatStyle }}">{{ o.chatLabel }}</button>
+<button sc-camel-on-click="{{ o.onToggleCompleted }}" style="{{ o.completedStyle }}">{{ o.completedLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleMap }}" style="{{ o.mapStyle }}">{{ o.mapLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleCal }}" style="{{ o.calStyle }}">{{ o.calLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleOrgsTab }}" style="{{ o.orgsTabStyle }}">{{ o.orgsTabLabel }}</button>
@@ -11909,7 +11920,7 @@ class Component extends DCLogic {
           body:n.body||d.body||'',
           icon:'assets/icon-192.png', badge:'assets/icon-192.png',
           tag:d.tag||'jj-'+Date.now(), renotify:true, vibrate:[80,40,80],
-          data:{url:d.url||'./index.html'}
+          data:{url:d.url||'./index.html', go:d.go||''}
         });
         if(navigator.setAppBadge) navigator.setAppBadge().catch(()=>{});
       });
@@ -12338,7 +12349,7 @@ class Component extends DCLogic {
   handleDeepLink(go){
     if(!go||this.state.role!=='leader') return;
     if(go==='peer'){
-      this.setState({view:'score',tab:'assess'},()=>{
+      this.setState({view:'score',tab:'hub'},()=>{
         setTimeout(()=>{ try{ const el=document.getElementById('jj-peer-card');
           if(el) window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-70)); }catch(e){} },160); });
       return;
@@ -12352,8 +12363,11 @@ class Component extends DCLogic {
       try{ window.scrollTo(0,0); }catch(e){}
       return;
     }
-    if(go==='chat'||go==='updates'||go==='events'){
-      this.setState({view:'hub',tab:'hub',hubTab:go==='events'?'events':go},()=>this.markSeen(this.state.hubTab));
+    if(go==='chat'){
+      this.setState({view:'hub',tab:'chat',hubTab:'chat'},()=>this.markSeen('chat'));
+    } else if(go==='events'||go==='updates'){
+      // Updates has been retired; its notifications land on Session Dates.
+      this.setState({view:'hub',tab:'hub',hubTab:'events'},()=>this.markSeen('events'));
     } else if(go.indexOf('item:')===0){
       const parts=go.slice(5).split(':');
       const fid=parts[0], iid=parts[1];
@@ -14254,6 +14268,10 @@ class Component extends DCLogic {
     return /champion(ship)?\s*playbook\s*comm/i.test(String((o&&o.name)||'')); }
   chatOn(){ const o=this.state.org;
     return !!(o&&(o.chatEnabled||this.ccGroup()||this.community())); }
+  /* Completed Files tab: off by default; an admin opts a single organization
+     in from the Studio. */
+  completedOn(){ const o=this.state.org;
+    return !!(o&&o.completedEnabled); }
   // Off by default everywhere; an admin opts a single organization in.
   mapOn(){ const o=this.state.org;
     return !!(o&&(o.mapEnabled||this.community())); }
@@ -14270,33 +14288,32 @@ class Component extends DCLogic {
      not "why does this matter" — the lessons already do the why. */
   tourSteps(){
     const cc=this.community();
+    const hasChat=this.chatOn();
     return [
-      {v:'home', tab:'playbook', aim:'nav [data-tour-tab="playbook"]', title:'5 tabs for easy navigation',
-       body:'Playbook is your lessons. Toolkit is your tools. Assessment is your scores. Resources is chat, sessions and members. My Profile is your settings. On a phone they sit along the bottom; on a computer they run down the side.'},
+      {v:'home', tab:'playbook', aim:'nav [data-tour-tab="playbook"]', title:'Your tabs, simplified',
+       body:'Playbook is your lessons. Toolkit is your tools.'+(hasChat?' Chat is your group chat.':'')+' Resources holds your assessment, sessions and members. My Profile is your settings. On a phone they sit along the bottom; on a computer they run down the side.'},
       {v:'home', tab:'playbook', aim:'nav [data-tour-tab="playbook"]', title:'Playbook · where lessons live',
        body:'Each fundamental is a card showing how many modules you have finished. Tap one to open it, then tap a module inside to start. Your place is saved, so you can leave mid-way and come back.'},
       {v:'home', tab:'playbook', aim:['[data-tour-new="1"]','[data-tour-next="1"]','nav [data-tour-tab="playbook"]'],
        title:'Spotting what is new',
        body:'A gold NEW badge on a card means modules were released since you last looked. The banner at the top of this screen points at whatever is next for you — start there when you are unsure.'},
       {v:'toolkit', tab:'toolkit', aim:'nav [data-tour-tab="toolkit"]', title:'Toolkit · everything in one place',
-       body:'Tools unlock as you work through the Playbook and collect here, so you never have to reopen a lesson to find one. Tap it, fill it in, save.'},
-      {v:'score', tab:'assess', aim:'nav [data-tour-tab="assess"]', title:'Assessment · your scores',
-       body:'Take an assessment here and see every take you have logged. Results from other people appear on the same screen once enough have responded.'},
+       body:'Tools unlock as you work through the Playbook and collect here, so you never have to reopen a lesson to find one. Tap it, fill it in, save.'}
+    ]
+    .concat(hasChat?[{v:'hub', tab:'chat', hubTab:'chat', aim:'nav [data-tour-tab="chat"]', title:'Chat · talk to your group',
+       body:'Chat with everyone on your code. 📷 adds a photo, 🙂 adds emoji, and the ⋯ beside any message lets you reply, react, copy or delete. Type @ and a first name to get someone\'s attention.'}]:[])
+    .concat([
+      {v:'hub', tab:'hub', hubTab:'events', aim:'nav [data-tour-tab="hub"]', title:'Resources · sessions, members and more',
+       body:'Resources holds three things across the top: your Assessment, your Session Dates and the Members directory. The tabs switch between them, and a red dot means something is unread.'},
       {v:'hub', tab:'hub', hubTab:'events', aim:'nav [data-tour-tab="hub"]', title:'Upcoming sessions',
        body:'Resources → Session Dates. The calendar marks every session date; tap a marked day to jump to it. Each card has Join the call and Add to calendar, so it lands in your own calendar app.'},
-      {v:'hub', tab:'hub', hubTab:cc?'chat':'updates',
-       aim:'nav [data-tour-tab="hub"]',
-       title:'Resources · four things in one place',
-       body:(cc?'Group chat, ':'')+'group updates, upcoming sessions and the member directory all live behind the Resources tab. The tabs across the top switch between them, and a red dot means something is unread.'},
-      {v:'hub', tab:'hub', hubTab:cc?'chat':'updates',
-       aim:'nav [data-tour-tab="hub"]',
-       title:cc?'Group chat and updates':'Group updates',
-       body:cc?'Chat with everyone on your code. 📷 adds a photo, 🙂 adds emoji, and the ⋯ beside any message lets you reply, react, copy or delete. Type @ and a first name to get someone\'s attention.':'Announcements from your organization land here, newest first. A red dot on the tab means something is unread.'},
+      {v:'score', tab:'hub', aim:'nav [data-tour-tab="hub"]', title:'Assessment · under Resources',
+       body:'Open Resources and tap Assessment to score yourself and see every take you have logged. Results from other people appear on the same screen once enough have responded.'},
       {v:'hub', tab:'hub', hubTab:'members', aim:'nav [data-tour-tab="hub"]', title:'Resources · who is here',
        body:'Everyone on your access code, a map you can add your own pin to, and the organizations enrolled at the bottom. Tap Full screen to see the map properly.'},
       {v:'me', tab:'me', aim:'nav [data-tour-tab="me"]', title:'My Profile · reminders and preferences',
        body:'Add your photo, switch reminders on and set their times, and turn notifications on so nothing is missed. Replay this any time from Quick tutorial on this screen.'}
-    ];
+    ]);
   }
   startTour(){ this.setState({tourStep:0},()=>this.applyTourStep(0)); }
   applyTourStep(i){
@@ -20156,20 +20173,27 @@ class Component extends DCLogic {
 
     // ---- Hub: Updates / Events / Team Chat ----
     const UK={followup:{label:'Session Follow-Up',bg:'#6FC0EA'},checkin:{label:'Check-In',bg:'#2C74B3'},note:{label:'Announcement',bg:'#D4B400'}};
-    const cc=this.ccGroup(); const ht=(cc&&(!s.hubTab||s.hubTab==='updates'))?'chat':s.hubTab;
-    v.hubTitle=cc?'Inbox':'Resources';
-    v.hubIsUpdates=!cc&&ht==='updates'; v.hubIsEvents=ht==='events'; v.hubIsChat=ht==='chat'; v.hubIsMembers=ht==='members';
+    const cc=this.ccGroup(); const ht=s.hubTab||'events';
+    /* Chat is reached from its own nav tab, so its screen shows under the hub
+       with the sub-tab bar hidden; Updates has been retired. */
+    v.hubTitle=ht==='chat'?'Chat':(cc?'Inbox':'Resources');
+    v.hubShowSubtabs=ht!=='chat';
+    v.hubIsUpdates=false; v.hubIsEvents=ht==='events'; v.hubIsChat=ht==='chat'; v.hubIsMembers=ht==='members';
     v.hubIsOrgs=ht==='orgs';
     const seg=(on,badge)=>'position:relative;flex:1;border:none;border-radius:7px;padding:9px 6px;font-weight:800;font-size:11px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:'+(on?'#0C2647':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C');
     const nu=this.unreadUpdates(), ne=this.unreadEvents(), nc=this.unreadChat();
-    v.hubTabs=(cc?[{k:'chat',l:'Chat',n:nc},{k:'events',l:'Session Dates',n:ne},{k:'members',l:'Members',n:0}]
-      :(this.chatOn()?[{k:'chat',l:'Chat',n:nc}]:[]).concat([{k:'updates',l:'Updates',n:nu},
-        {k:'events',l:'Session Dates',n:ne},{k:'members',l:'Members',n:0}])).map(t=>({
+    /* Assessment now lives under Resources: its pill opens the Assessment
+       screen (Resources stays lit); Session Dates and Members switch panels. */
+    v.hubTabs=[{k:'assess',l:'Assessment',n:0,go:true},
+      {k:'events',l:'Session Dates',n:ne},
+      {k:'members',l:'Members',n:0}].map(t=>({
       label:t.l, badge:t.n>9?'9+':String(t.n),
       badgeStyle:t.n>0?'position:absolute;top:2px;right:4px;background:#D5502B;color:#FFFFFF;border-radius:999px;min-width:16px;height:16px;padding:0 4px;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center':'display:none',
-      style:seg(ht===t.k), onTap:()=>{ this.setState({hubTab:t.k}); this.markSeen(t.k);
-        if(t.k==='members') this.loadMembers(s.code);
-        if(t.k==='chat') this.loadMembers(s.code); }}));
+      style:seg(t.go?(s.view==='score'||s.view==='assess'):(s.view==='hub'&&ht===t.k)),
+      onTap:t.go
+        ? (()=>{ this.setNavDir(s.view,'score'); this.setState({view:'score',tab:'hub'}); window.scrollTo(0,0); })
+        : (()=>{ this.setState({view:'hub',tab:'hub',hubTab:t.k}); this.markSeen(t.k);
+            if(t.k==='members') this.loadMembers(s.code); }) }));
     v.chatEnabled=this.chatOn();
     v.mapEnabled=this.mapOn();
 
@@ -20228,7 +20252,7 @@ class Component extends DCLogic {
       ].map(f=>{
         const cards=of(f.key);
         const soon=cards.length;
-        const isOpen=open===f.key||(!open&&f.key==='virtual'&&soon>0);
+        const isOpen=open===f.key;
         return {label:f.label, cards, hasCards:cards.length>0,
           empty:cards.length===0,
           count:cards.length+' session'+(cards.length===1?'':'s'),
@@ -20818,7 +20842,7 @@ class Component extends DCLogic {
           onFirstRun:async()=>{ const r=this.state.resp;
             if(r){ r.sawFirstRun=Date.now(); this.setState({resp:r}); this.saveResp().catch(()=>{}); }
             this.go('home',{tab:'playbook'}); },
-          onDirCta:()=>{ this.go('score',{tab:'assess'});
+          onDirCta:()=>{ this.go('score',{tab:'hub'});
             setTimeout(()=>{ try{ const el=document.getElementById('jj-peer-card');
               if(el) window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-70)); }catch(e){} },160); },
           peerColor:pShow?assessBand(pAg.total).color:'rgba(255,255,255,.28)',
@@ -21040,7 +21064,7 @@ class Component extends DCLogic {
         v.hasTeamRing=!!tDoc;
         v.heroTeamValue=tHas?String(tAg.total):'—';
         v.heroTeamStyle='flex:none;width:52px;height:52px;border-radius:50%;border:2px solid '+(tHas?'#FADA01':'rgba(255,255,255,.35)')+';background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:0';
-        v.onOpenTeam=()=>{ this.go('score',{tab:'assess'});
+        v.onOpenTeam=()=>{ this.go('score',{tab:'hub'});
           setTimeout(()=>{ try{ const el=document.getElementById('jj-team-card');
             if(el) window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-70)); }catch(e){} },160); };
       }
@@ -21078,11 +21102,11 @@ class Component extends DCLogic {
           onCopy:()=>this.copyTeamLink(), onShare:()=>this.shareTeamLink(),
           onRefresh:()=>this.loadTeamDocs()};
       }
-      v.onOpenResults=()=>{ if(v.hasPeerLink) return v.onOpenPeer(); this.go('score',{tab:'assess'}); };
-      v.onOpenTeamCard=()=>{ this.go('score',{tab:'assess'});
+      v.onOpenResults=()=>{ if(v.hasPeerLink) return v.onOpenPeer(); this.go('score',{tab:'hub'}); };
+      v.onOpenTeamCard=()=>{ this.go('score',{tab:'hub'});
         setTimeout(()=>{ try{ const el=document.getElementById('jj-team-card');
           if(el) window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-70)); }catch(e){} },160); };
-      v.onOpenPeer=()=>{ this.go('score',{tab:'assess'});
+      v.onOpenPeer=()=>{ this.go('score',{tab:'hub'});
         setTimeout(()=>{ try{ const el=document.getElementById('jj-peer-card');
           if(el) window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-70)); }catch(e){} },160); };
     }
@@ -21413,7 +21437,7 @@ class Component extends DCLogic {
       /* The bubble is the self-assessment either way: the score once there is
          one, an empty ring that opens the assessment before that. Module
          progress is already read off the pyramid below. */
-      v.onOpenScore=()=>this.go(latestA?'score':'assess',latestA?{tab:'assess'}:{assessDraft:{}});
+      v.onOpenScore=()=>this.go(latestA?'score':'assess',latestA?{tab:'hub'}:{assessDraft:{}});
       v.scoreInvite=s.role==='leader'&&!this.hasBaseline()&&!s.previewMode;
       // hero badge: the score once there is one, module progress before that
       if(latestA) this.countUp('heroTotal',latestA.total,620);
@@ -24791,6 +24815,11 @@ class Component extends DCLogic {
         return 'width:100%;border-radius:9px;padding:12px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
           +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
       onToggleChat:()=>this.stageOrg(o.code,{chatEnabled:!this.orgVal(o,'chatEnabled',false)}),
+      completedLabel:this.orgVal(o,'completedEnabled',false)?'Completed Files tab is ON':'Completed Files tab is OFF',
+      completedStyle:(()=>{ const on=!!this.orgVal(o,'completedEnabled',false);
+        return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
+          +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
+      onToggleCompleted:()=>this.stageOrg(o.code,{completedEnabled:!this.orgVal(o,'completedEnabled',false)}),
       calLabel:this.calOn(o)?'Session calendar is ON':'Session calendar is OFF',
       calStyle:(()=>{ const on=this.calOn(o);
         return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
@@ -26788,7 +26817,7 @@ class Component extends DCLogic {
     // padding-top carries the iOS status bar / notch height. env() resolves to
     // 0 everywhere it doesn't apply, so this is safe on every device.
     v.headerStyle=s.mapFull?'display:none':
-      ((sidebar?'grid-column:1/-1;grid-row:1;':'')+'position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:'+(W?'30px':'16px')+';padding-right:'+(W?'30px':'16px')+';padding-top:calc('+(W?'14px':'11px')+' + env(safe-area-inset-top));padding-bottom:'+(W?'14px':'11px')+';background:rgba(243,247,251,.94);backdrop-filter:blur(10px);border-bottom:1px solid #DCE6F0');
+      ((sidebar?'grid-column:1/-1;grid-row:1;':'')+'position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:'+(W?'30px':'16px')+';padding-right:'+(W?'30px':'16px')+';padding-top:calc('+(W?'14px':'11px')+' + env(safe-area-inset-top));padding-bottom:'+(W?'14px':'11px')+';background:#F3F7FB;border-bottom:1px solid #DCE6F0');
     /* Twin Thieves: its own name in the header, and in Studio a yellow
        accent so the Twin Thieves view is never mistaken for the Playbook's. */
     if(this.isTT()&&s.role!=='admin'){
@@ -26815,10 +26844,13 @@ class Component extends DCLogic {
       ? [{k:'lessons',g:'▲',l:'Playbook',v:'tthome',n:0,gc:W?'#00A3E0':'#FFFFFF'},
          {k:'me',g:'●',l:'My Profile',v:'ttme',n:0}]
       : [{k:'playbook',g:'▲',l:this.wordFor('tabPlaybook','Playbook'),v:'home',n:0,gc:W?'#00A3E0':'#FFFFFF'},
-         {k:'toolkit',g:'🧰',l:this.wordFor('tabToolkit','Toolkit'),v:'toolkit',n:0},
-         {k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Files':'Completed'),v:'completed',n:0},
-         {k:'assess',g:'◎',l:this.wordFor('tabAssess','Assessment'),v:'score',n:0,gc:'#00A3E0'},
-         {k:'hub',g:'✉',l:this.wordFor('tabHub',this.ccGroup()?'Inbox':'Resources'),v:'hub',n:nu+ne+nc,mail:true}]
+         {k:'toolkit',g:'🧰',l:this.wordFor('tabToolkit','Toolkit'),v:'toolkit',n:0}]
+          /* Chat is its own tab, right after Toolkit, only where chat is on.
+             Assessment now lives under Resources; Completed Files is opt-in
+             per organization from the Studio. */
+          .concat(this.chatOn()?[{k:'chat',g:'💬',l:this.wordFor('tabChat','Chat'),v:'hub',ht:'chat',n:nc,gc:'#00A3E0'}]:[])
+          .concat(this.completedOn()?[{k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Files':'Completed'),v:'completed',n:0}]:[])
+          .concat([{k:'hub',g:'✉',l:this.wordFor('tabHub',this.ccGroup()?'Inbox':'Resources'),v:'hub',ht:'events',n:ne,mail:true}])
           .concat(v.hasCoachTab?[{k:'notes',g:'✎',l:v.coachTabLabel,v:'notes',
              n:this.notesUnread()?1:0,gc:'#FADA01'}]:[])
           .concat([{k:'me',g:'●',l:this.wordFor('tabMe','My Profile'),v:'me',n:0}]);
@@ -26877,10 +26909,14 @@ class Component extends DCLogic {
         onTap:()=>{ if(isAdminOnly){ this.go('admin'); return; }
           const dest=t.v;
           this.setNavDir(s.view,dest);
-          this.setState({tab:t.k,view:dest,q:'',fundId:t.k==='playbook'?s.fundId:null,itemId:null,toolFundId:null},()=>{
+          const ns={tab:t.k,view:dest,q:'',fundId:t.k==='playbook'?s.fundId:null,itemId:null,toolFundId:null};
+          // Chat and Resources both open the hub; t.ht picks the sub-tab.
+          if(t.ht) ns.hubTab=t.ht;
+          this.setState(ns,()=>{
             // Twin Thieves is solo: no member list, coach file or feeds to load.
             if(this.isTT()) return;
-            if(t.k==='hub'){ this.loadFeeds(s.code); this.markSeen(s.hubTab); this.loadMembers(s.code); }
+            if(t.k==='hub'){ this.loadFeeds(s.code); this.markSeen('events'); this.loadMembers(s.code); }
+            if(t.k==='chat'){ this.loadFeeds(s.code); this.loadMembers(s.code); this.markSeen('chat'); }
             if(t.k==='notes') this.markNotesSeen();
             if(t.k==='completed') this.loadCompleted();
             if(t.k==='me'){ this.loadMembers(s.code); }
