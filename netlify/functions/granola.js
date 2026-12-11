@@ -86,6 +86,8 @@ async function findByEmail(email) {
 exports.handler = withCors('POST, OPTIONS', 'Content-Type, X-Granola-Secret', async function (event) {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
   if (event.httpMethod !== 'POST') return reply(405, { error: 'POST only' });
+  // Granola meeting-notes intake removed from production (Dec 2026).
+  return reply(410, { error: 'Granola intake has been removed.' });
 
   // No secret configured means nobody gets in, not everybody.
   const want = process.env.GRANOLA_SECRET || '';

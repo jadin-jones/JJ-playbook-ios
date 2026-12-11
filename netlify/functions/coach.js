@@ -34,6 +34,8 @@ const reply = (statusCode, body) => ({ statusCode, headers: HDR, body: JSON.stri
 
 exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async function (event) {
   if (event.httpMethod !== 'POST') return reply(405, { error: 'POST only' });
+  // In-app AI coach removed from production (Dec 2026). No model calls are made.
+  return reply(410, { error: 'The in-app coach has been removed.' });
 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return reply(500, { error: 'The coach is not set up on this site' });

@@ -12701,7 +12701,7 @@ class Component extends DCLogic {
     .replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*]+)\*/g,'$1')
     .replace(/^\s*[-•]\s+/gm,'').replace(/^#{1,6}\s*/gm,'')
     .replace(/`/g,'').trim(); }
-  coachAskOn(){ const o=this.state.org; return !(o&&o.coachAskOff===true); }
+  coachAskOn(){ return false; /* member Ask assistant removed (Dec 2026) */ }
   /* ---- Introducing the assistant ----
      A floating button explains nothing about itself. On a leader's second
      visit it leaves its corner, settles in the middle of the screen and says
@@ -13817,12 +13817,9 @@ class Component extends DCLogic {
     this.syncReminderPrefs().catch(()=>{});
   }
   scheduleAll(){ this.scheduleFiveS(); this.scheduleRoutines(); this.scheduleDeep(); this.scheduleActs(); this.coachNudge(); this.syncAutoReps(); }
-  coachOn(){ const o=this.state.org||{};
-    /* Off everywhere until an organization switches it on, so this ships to
-       North Fond du Lac without reaching anybody else's leaders. */
-    if(o.coachNudgeOn!==true) return false;
-    return ((this.state.resp||{}).reminders||{}).coach!==false; }
-  coachAvailable(){ return (this.state.org||{}).coachNudgeOn===true; }
+  coachOn(){ /* In-app AI coach removed from production (Dec 2026). */
+    return false; }
+  coachAvailable(){ return false; /* AI coach removed (Dec 2026) */ }
   /* Reads the leader's own recent scores and says something back. Deliberately
      not a reminder to log — they already have those. This one only fires when
      there is enough logged to say anything true, which is why it can afford to
