@@ -3,7 +3,8 @@
  * be checked without waiting for a real release or its 12-hour hold.
  *
  * POST /api/release-email-test   Authorization: Bearer <Firebase ID token of an admin>
- *   { orgName?, fundName?, fundId? }   all optional; a sample is used otherwise
+ *   { orgName?, fundName?, fundId?, code? }   all optional; a sample is used otherwise.
+ *   With fundId (and the program's code) the button opens that fundamental.
  * Returns { ok, to }.
  *
  * Admins only (netlify/lib/admins.js, verified email, never through
@@ -42,11 +43,13 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
   let body = {};
   try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { body = {}; }
   const fundId = String(body.fundId || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+  const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
   const site = (String(process.env.RELEASE_EMAIL_SITE || '').trim() || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
   const mail = render({
     orgName: short(body.orgName, 'Championship Teams Community'),
     fundName: short(body.fundName, 'The Twin Thieves'),
-    link: fundId ? site + '/?go=' + encodeURIComponent('fund:' + fundId) : site + '/'
+    link: fundId ? site + '/?go=' + encodeURIComponent(code ? 'rel:' + code + ':' + fundId : 'fund:' + fundId) : site + '/',
+    site
   });
   try {
     await sendMail({
