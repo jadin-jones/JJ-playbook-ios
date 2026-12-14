@@ -12388,6 +12388,20 @@ class Component extends DCLogic {
         if(tab) this._afterSwitch={view:'hub',hubTab:tab};
         this.switchGroup(g);
       }
+    } else if(go.indexOf('rel:')===0){
+      /* A release email's button: rel:CODE:fundId. Someone in several groups
+         may be looking at another one, where that fundamental could still be
+         locked, so switch to the group it was released in first. Their groups
+         load a moment after sign-in, hence the short wait. */
+      const parts=go.split(':'), c2=parts[1]||'', fid=parts.slice(2).join(':');
+      const tryIt=n=>{
+        const g=(this.state.myGroups||[]).find(x=>x.code===c2);
+        if(g){ this._pendingGo='fund:'+fid; this.switchGroup(g); }
+        else if(n>0) setTimeout(()=>tryIt(n-1),500);
+        else this.handleDeepLink('fund:'+fid);
+      };
+      if(c2&&c2!==this.state.code) tryIt(12); else this.handleDeepLink('fund:'+fid);
+      return;
     } else if(go.indexOf('fund:')===0){
       const id=go.slice(5), m=this.modules().find(x=>x.id===id);
       if(m&&this.fundUnlocked(m)) this.setState({view:'fund',tab:'playbook',fundId:id});

@@ -165,39 +165,66 @@ function plan(orgs, programs, seenByCode, now) {
 
 /* ---------- the email ---------- */
 
-function render({ orgName, fundName, link }) {
-  const subject = 'A new fundamental is available in ' + orgName;
+/* The jadin-jones.com look the invitation emails use (netlify/lib/invite-email.js):
+   navy header and footer (#033266), lime accents (#D9E244), Montserrat with an
+   Arial fallback, a 600px card. Email-safe: tables, inline styles, a bgcolor on
+   every coloured cell, and the site's own /assets/jj-lockup.png for the logo,
+   with alt text styled to read JADIN | JONES if images are blocked. */
+function render({ orgName, fundName, link, site }) {
+  const NAVY = '#033266', LIME = '#D9E244', BLUE = '#1A9FDA', INK = '#1D2B3A', PAGE = '#EEF2F7';
+  const FONT = 'Montserrat,Arial,Helvetica,sans-serif';
+  const home = String(site || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
+  const bar = c => '<span style="font-weight:300;color:' + c + ';padding:0 0.2em">|</span>';
+  const subject = fundName + ' is now open in ' + orgName;
   const text = [
-    'A new Fundamental is available!',
+    fundName + ' is now open.',
     '',
-    'A new Fundamental is available in ' + orgName + '. You can now open it here:',
+    'A new fundamental has been released in ' + orgName + '. It is ready for you in the Playbook:',
     '',
-    'Fundamental: ' + fundName,
     link,
     '',
-    'Jadin | Jones Team'
+    'Jadin | Jones Team',
+    home.replace(/^https?:\/\//, '')
   ].join('\n');
-  const FONT = 'Arial,Helvetica,sans-serif';
-  const html =
-'<!doctype html><html><body style="margin:0;padding:0;background:#F6F6F4">' +
-'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F6F6F4" style="background:#F6F6F4"><tr><td align="center" style="padding:48px 16px">' +
-'<table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:20px">' +
-'<tr><td align="center" style="padding:48px 36px 44px;font-family:' + FONT + ';color:#3A4553">' +
-'<div style="font-size:22px;line-height:1.3;font-weight:bold;color:#1B1F24">&#128227;&nbsp; A new Fundamental is available!</div>' +
-'<div style="font-size:16px;line-height:1.6;margin:26px 0 0">A new Fundamental is available in ' +
-'<a href="' + esc(link) + '" style="color:#1A6FE8;text-decoration:none">' + esc(orgName) + '</a>! ' +
-'You can now access the Fundamental by clicking the button below:</div>' +
-'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 0"><tr>' +
-'<td valign="top" style="padding:0 22px 0 0;font-family:' + FONT + ';font-size:16px;line-height:1.5;color:#3A4553">Fundamental:</td>' +
-'<td valign="top" align="left" style="font-family:' + FONT + ';font-size:16px;line-height:1.5;color:#3A4553">' + esc(fundName) + '</td>' +
-'</tr></table>' +
-'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:36px auto 0"><tr>' +
-'<td bgcolor="#2563EB" style="background:#2563EB;border-radius:10px">' +
-'<a href="' + esc(link) + '" style="display:inline-block;padding:14px 28px;font-family:' + FONT + ';font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">View Fundamental</a>' +
-'</td></tr></table>' +
-'</td></tr></table>' +
-'<div style="font-family:' + FONT + ';font-size:12px;line-height:1.5;color:#8A94A0;margin:18px 0 0">Jadin | Jones &middot; Championship Teams Playbook</div>' +
-'</td></tr></table></body></html>';
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>' + esc(subject) + '</title>'
+    + '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;800&display=swap" rel="stylesheet">'
+    + '<!--[if mso]><style>*{font-family:Arial,Helvetica,sans-serif!important}</style><![endif]-->'
+    + '<style>@media (max-width:480px){.jj-pad{padding-left:22px!important;padding-right:22px!important}.jj-h1{font-size:22px!important}}</style>'
+    + '</head><body style="margin:0;padding:0;background:' + PAGE + '">'
+    + '<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">' + esc(fundName) + ' is now open in ' + esc(orgName) + '.</div>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + PAGE + '" style="background:' + PAGE + '">'
+    + '<tr><td align="center" style="padding:24px 12px">'
+    + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">'
+    // Header: logo, program name in lime.
+    + '<tr><td align="center" bgcolor="' + NAVY + '" style="background:' + NAVY + ';padding:30px 24px 6px">'
+    + '<img src="' + esc(home) + '/assets/jj-lockup.png" width="220" alt="JADIN | JONES" style="display:block;width:220px;max-width:100%;height:auto;border:0;outline:none;margin:0 auto;'
+    + 'font-family:' + FONT + ';font-size:16px;font-weight:800;letter-spacing:0.22em;color:#FFFFFF;text-align:center">'
+    + '<div style="font-family:' + FONT + ';font-size:11px;font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:' + LIME + ';padding-top:12px">' + esc(orgName) + '</div>'
+    + '</td></tr>'
+    // Headline on navy: the fundamental's name in lime.
+    + '<tr><td align="center" class="jj-pad" bgcolor="' + NAVY + '" style="background:' + NAVY + ';padding:20px 40px 36px">'
+    + '<div style="font-family:' + FONT + ';font-size:12px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#FFFFFF;opacity:0.85">New fundamental released</div>'
+    + '<h1 class="jj-h1" style="margin:10px 0 0;font-family:' + FONT + ';font-size:28px;line-height:1.25;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:' + LIME + '">' + esc(fundName) + '</h1>'
+    + '<div style="font-family:' + FONT + ';font-size:13px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#FFFFFF;padding-top:10px">is now open</div>'
+    + '</td></tr>'
+    // Body.
+    + '<tr><td class="jj-pad" bgcolor="#FFFFFF" style="background:#FFFFFF;padding:34px 40px 36px">'
+    + '<p style="margin:0 0 16px;font-family:' + FONT + ';font-size:15px;line-height:1.6;color:' + INK + '">A new fundamental has been released in <strong>' + esc(orgName) + '</strong>.</p>'
+    + '<p style="margin:0 0 26px;font-family:' + FONT + ';font-size:15px;line-height:1.6;color:' + INK + '"><strong>' + esc(fundName) + '</strong> is ready for you in the Playbook. Open it on your phone or computer and start when you are ready.</p>'
+    // Button: square, lime, navy text.
+    + '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+    + '<td bgcolor="' + LIME + '" style="background:' + LIME + '">'
+    + '<a href="' + esc(link) + '" style="display:inline-block;padding:16px 36px;border:1px solid ' + LIME + ';font-family:' + FONT + ';font-size:14px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:' + NAVY + ';text-decoration:none">Open the fundamental</a>'
+    + '</td></tr></table>'
+    + '</td></tr>'
+    // Footer.
+    + '<tr><td align="center" bgcolor="' + NAVY + '" style="background:' + NAVY + ';padding:24px 24px 26px">'
+    + '<p style="margin:0;font-family:' + FONT + ';font-size:14px;font-weight:700;color:#FFFFFF">Jadin' + bar(LIME) + 'Jones Team</p>'
+    + '<p style="margin:6px 0 0;font-family:' + FONT + ';font-size:13px"><a href="' + esc(home) + '" style="color:#FFFFFF;text-decoration:underline">' + esc(home.replace(/^https?:\/\//, '')) + '</a></p>'
+    + '</td></tr>'
+    + '</table></td></tr></table></body></html>';
   return { subject, text, html };
 }
 
@@ -260,7 +287,8 @@ async function run(now) {
       const mail = render({
         orgName: r.org.name || code,
         fundName: r.m.name || r.m.id,
-        link: site + '/?go=' + encodeURIComponent('fund:' + r.m.id)
+        link: site + '/?go=' + encodeURIComponent('rel:' + code + ':' + r.m.id),
+        site
       });
       try {
         await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html, replyTo, fromName: FROM_NAME });

@@ -79,9 +79,9 @@ const p3 = T.plan([past], programs, {}, at18);
 assert.deepStrictEqual(T.plan([past], programs, p3.seen, at18 + 13 * H).due, []);
 
 const mail = T.render({ orgName: 'A & B <Co>', fundName: 'Energy', link: 'https://playbook.jadin-jones.com/?go=fund%3Aenergy' });
-assert.ok(mail.subject === 'A new fundamental is available in A & B <Co>');
+assert.ok(mail.subject === 'Energy is now open in A & B <Co>');
 assert.ok(mail.html.includes('A &amp; B &lt;Co&gt;') && !mail.html.includes('<Co>'));
-assert.ok(mail.html.includes('View Fundamental') && mail.text.includes('Fundamental: Energy'));
+assert.ok(mail.html.includes('Open the fundamental') && mail.html.includes('?go=fund%3Aenergy') && mail.text.includes('Energy is now open.'));
 require('fs').writeFileSync('/tmp/release-email-preview.html',
   T.render({ orgName: 'Championship Teams Community', fundName: 'The Twin Thieves', link: 'https://playbook.jadin-jones.com/?go=fund%3Atwin' }).html);
 console.log('release-email: all checks passed');
