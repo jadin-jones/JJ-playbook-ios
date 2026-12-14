@@ -55,6 +55,21 @@ const mail = T.render({ orgName: 'A & B <Co>', fundName: 'Energy', link: 'https:
 assert.ok(mail.subject === 'Energy is now open in A & B <Co>');
 assert.ok(mail.html.includes('A &amp; B &lt;Co&gt;') && !mail.html.includes('<Co>'));
 assert.ok(mail.html.includes('Open the fundamental') && mail.html.includes('?go=fund%3Aenergy') && mail.text.includes('Energy is now open.'));
+/* ---- the log of who it went to ---- */
+const R = { org: { code: 'COMMUNITY26', name: 'Community' }, m: { id: 'twin', name: 'Twin Thieves' }, at: 5 };
+const l1 = T.mergeLog(null, R, { sent: { 'a@x.com': { name: 'A', t: 1 } }, failed: { 'b@x.com': { name: 'B', t: 1, why: '550 no such user' } }, skipped: [{ name: 'C', why: 'No email address on record' }] }, true, 10);
+assert.deepStrictEqual(Object.keys(l1.sent), ['a@x.com']);
+assert.strictEqual(l1.failed['b@x.com'].why, '550 no such user');
+assert.strictEqual(l1.skipped.length, 1);
+// a later run that gets through to B moves B to sent; a cut-short run keeps the earlier skipped list
+const l2 = T.mergeLog(l1, R, { sent: { 'b@x.com': { name: 'B', t: 2 } }, failed: {}, skipped: [] }, false, 20);
+assert.deepStrictEqual(Object.keys(l2.sent).sort(), ['a@x.com', 'b@x.com']);
+assert.deepStrictEqual(l2.failed, {});
+assert.strictEqual(l2.skipped.length, 1);
+// a failure never displaces an earlier success
+const l3 = T.mergeLog(l2, R, { sent: {}, failed: { 'a@x.com': { name: 'A', t: 3, why: 'x' } }, skipped: [] }, true, 30);
+assert.deepStrictEqual(l3.failed, {});
+
 require('fs').writeFileSync('/tmp/release-email-preview.html',
   T.render({ orgName: 'Championship Teams Community', fundName: 'The Twin Thieves', link: 'https://playbook.jadin-jones.com/?go=fund%3Atwin' }).html);
 console.log('release-email: all checks passed');

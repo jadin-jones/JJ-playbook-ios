@@ -19,6 +19,12 @@
  * Each person is mailed once per fundamental: relmail:CODE:FUND:IDKEY is
  * written before the send and removed again if the send fails.
  *
+ * rellog:CODE:FUND keeps who it went to, for the admin's organization page
+ * (netlify/functions/release-email-log.js): everyone the mail server took the
+ * message for, everyone it refused and why, and members with no usable email
+ * address. "Sent" means our mail server accepted it; a bounce or a spam
+ * filter further on is not seen here.
+ *
  * Left out on purpose: Twin Thieves programs (they send nothing), sample
  * programs, fundamentals an admin force-unlocked by hand, the always-on
  * tools (deepwork, routine, stoplight, bamboo), __preview__ records, revoked
@@ -237,13 +243,19 @@ async function run(now) {
     const [people, revoked] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':')]);
     const gone = new Set(revoked.map(d => d.id.split(':').slice(2).join(':')));
     const seen = new Set();
+    const log = { sent: {}, failed: {}, skipped: [] };
     for (const doc of people) {
       if (Date.now() - started > BUDGET_MS) { stats.outOfTime = true; break; }
       const p = parseVal(doc);
       const idkey = doc.id.split(':').slice(2).join(':');
       const to = lower(p && p.email);
-      if (!p || !idkey || idkey === '__preview__' || gone.has(idkey)) continue;
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || seen.has(to)) continue;
+      if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey)) continue;
+      const name = String(p.name || '').slice(0, 80);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+        log.skipped.push({ name: name || idkey, why: to ? 'Email address is not valid: ' + to.slice(0, 80) : 'No email address on record' });
+        continue;
+      }
+      if (seen.has(to)) continue;
       seen.add(to);
       const mark = 'relmail:' + code + ':' + r.m.id + ':' + idkey;
       if (!await claim(mark, { sentAt: now, to })) { stats.already++; continue; }
@@ -256,15 +268,39 @@ async function run(now) {
       try {
         await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html, replyTo, fromName: FROM_NAME });
         stats.sent++;
+        log.sent[to] = { name, t: Date.now() };
       } catch (e) {
         stats.failed++;
+        log.failed[to] = { name, t: Date.now(), why: String((e && (e.response || e.message)) || 'Send failed').replace(/[\r\n]+/g, ' ').slice(0, 200) };
         console.error('release-email send failed', code, r.m.id, e.message);
         await db().collection(COLL).doc(mark).delete().catch(() => {});
       }
     }
+    await saveLog(code, r, log, !stats.outOfTime).catch(e => console.error('release-email log failed', code, r.m.id, e.message));
     if (stats.outOfTime) break;
   }
   return stats;
+}
+
+/* Folds one run's results into rellog:CODE:FUND. A person who failed earlier
+   and has now been sent to moves to sent. `skipped` is replaced only when the
+   run got through the whole group. */
+function mergeLog(old, r, log, whole, now) {
+  const out = {
+    code: String(r.org.code), orgName: r.org.name || String(r.org.code),
+    fundId: r.m.id, fundName: r.m.name || r.m.id, at: r.at, updated: now,
+    sent: Object.assign({}, old && old.sent), failed: Object.assign({}, old && old.failed),
+    skipped: whole ? log.skipped : ((old && old.skipped) || log.skipped)
+  };
+  Object.keys(log.failed).forEach(k => { if (!out.sent[k]) out.failed[k] = log.failed[k]; });
+  Object.keys(log.sent).forEach(k => { out.sent[k] = log.sent[k]; delete out.failed[k]; });
+  return out;
+}
+async function saveLog(code, r, log, whole) {
+  const id = 'rellog:' + code + ':' + r.m.id;
+  const old = await getVal(id).catch(() => null);
+  if (old && !Object.keys(log.sent).length && !Object.keys(log.failed).length && !whole) return;
+  await db().collection(COLL).doc(id).set({ value: JSON.stringify(mergeLog(old, r, log, whole, Date.now())) });
 }
 
 exports.handler = async function () {
@@ -284,4 +320,4 @@ exports.handler = async function () {
 };
 
 // For the tests in test/release-email.
-exports._test = { centralAt, nextCentralHour, mailAt, plan, modulesFor, render, WINDOW };
+exports._test = { centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };
