@@ -10,6 +10,12 @@
  * Dates are taken as 7:00am Central. A release with no exact date is mailed
  * at the first 7:00am Central on or after it, so nobody is mailed at midnight.
  *
+ * A 12-hour hold guards against a slip in Studio. relseen:CODE remembers each
+ * fundamental's release time and when this function first saw it; a time that
+ * is new or has changed (a date typed or edited, a start date moved, a manual
+ * unlock switched back off) is not mailed until it has stood for HOLD. Set a
+ * date by mistake and there are 12 hours to put it right before anyone hears.
+ *
  * Each person is mailed once per fundamental: relmail:CODE:FUND:IDKEY is
  * written before the send and removed again if the send fails. A release is
  * only mailed inside WINDOW after it happens, so switching this on never
@@ -38,6 +44,7 @@ const COLL = 'jj_playbook';
 const LIVE_PROJECT = 'test-6b2ab';
 const DAY = 86400000, MONTH = 30 * DAY;
 const WINDOW = 36 * 60 * 60 * 1000;      // how long after a release it may still be mailed
+const HOLD = 12 * 60 * 60 * 1000;        // a new or changed release time must stand this long
 const BUDGET_MS = 20000;                 // stop sending before Netlify's 30s limit
 const TZ = 'America/Chicago';
 const RELEASE_HOUR = 7;
@@ -127,21 +134,33 @@ function mailAt(org, m) {
   return nextCentralHour(st + order * MONTH, RELEASE_HOUR);
 }
 
-/* Every { org, m, at } whose email is due at `now`. */
-function dueReleases(orgs, programs, now) {
-  const out = [];
+/* Works out what is due at `now`.
+   seenByCode[CODE] is that organization's relseen record: { fundId: { at, seen } }.
+   Returns { due: [{ org, m, at }], seen: { CODE: record }, changed: [CODE] }:
+   `seen` is every record as it should now be stored, `changed` the ones that
+   differ from what was passed in. */
+function plan(orgs, programs, seenByCode, now) {
+  const due = [], seen = {}, changed = [];
   orgs.forEach(org => {
     const code = String(org.code || '');
     if (!code || TT_PROGRAMS.indexOf(code) >= 0 || /^SAMPLE/i.test(code)) return;
     const ed = orgEdition(org);
     const master = programs.master[ed] || (ed === 'y2' ? programs.master.y1 : null);
     if (!master) return;
+    const before = (seenByCode && seenByCode[code]) || {};
+    const after = {};
     modulesFor(master, programs.override[ed + ':' + code]).forEach(m => {
       const at = mailAt(org, m);
-      if (at != null && now >= at && now - at < WINDOW) out.push({ org, m, at });
+      if (at == null) return;
+      const was = before[m.id];
+      const first = (was && was.at === at && Number(was.seen)) ? Number(was.seen) : now;
+      after[m.id] = { at, seen: first };
+      if (now >= at && now >= first + HOLD && now - at < WINDOW) due.push({ org, m, at });
     });
+    seen[code] = after;
+    if (JSON.stringify(before) !== JSON.stringify(after)) changed.push(code);
   });
-  return out;
+  return { due, seen, changed };
 }
 
 /* ---------- the email ---------- */
@@ -214,8 +233,14 @@ async function run(now) {
   const replyTo = env('RELEASE_EMAIL_REPLY_TO') || 'charlie@jadin-jones.com';
 
   const orgs = (await prefix('org:')).map(parseVal).filter(o => o && o.code);
-  const due = dueReleases(orgs, await loadPrograms(orgs), now);
-  const stats = { due: due.length, sent: 0, failed: 0, already: 0, outOfTime: false };
+  const programs = await loadPrograms(orgs);
+  const seenByCode = {};
+  await Promise.all(orgs.map(async o => { seenByCode[o.code] = await getVal('relseen:' + o.code).catch(() => null); }));
+  const p = plan(orgs, programs, seenByCode, now);
+  await Promise.all(p.changed.map(code =>
+    db().collection(COLL).doc('relseen:' + code).set({ value: JSON.stringify(p.seen[code]) })));
+  const due = p.due;
+  const stats = { due: due.length, held: p.changed.length, sent: 0, failed: 0, already: 0, outOfTime: false };
 
   for (const r of due) {
     const code = String(r.org.code);
@@ -268,4 +293,4 @@ exports.handler = async function () {
 };
 
 // For the tests in test/release-email.
-exports._test = { centralAt, nextCentralHour, mailAt, dueReleases, modulesFor, render, WINDOW };
+exports._test = { centralAt, nextCentralHour, mailAt, plan, modulesFor, render, WINDOW, HOLD };
