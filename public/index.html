@@ -6508,7 +6508,7 @@ Or upload a file — text, .vtt, .srt or an MP4
 <sc-if value="{{ o.sec.dates.open }}" hint-placeholder-val="{{ false }}">
 <div style="padding:4px 0 10px">
 <div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:16px 0 8px">Release override</div>
-<p style="font-size:12px;color:#9DAAB8;line-height:1.5;margin:0 0 10px">Set the date each fundamental opens for this organization &mdash; 8:00am that morning, with a notification. Leave one blank and it follows the monthly schedule. Flip a pill to Unlocked to open it right now.</p>
+<p style="font-size:12px;color:#9DAAB8;line-height:1.5;margin:0 0 10px">Set the date each fundamental opens for this organization &mdash; 7:00am that morning, with a notification. Leave one blank and it follows the monthly schedule. Flip a pill to Unlocked to open it right now.</p>
 <sc-for list="{{ o.unlockRows }}" as="u" hint-placeholder-count="9">
 <div style="padding:8px 0;border-bottom:1px solid #EAF1F8">
 <div style="display:flex;align-items:center;gap:10px">
@@ -15686,8 +15686,8 @@ class Component extends DCLogic {
     const s=this.state;
     const ov=(s.org&&s.org.releaseDates)||{};
     const own=ov[m&&m.id];
-    if(own){ const t=Date.parse(own+'T08:00'); if(!isNaN(t)) return t; }
-    if(m&&m.releaseDate){ const t=Date.parse(m.releaseDate+'T08:00'); if(!isNaN(t)) return t; }
+    if(own){ const t=Date.parse(own+'T07:00'); if(!isNaN(t)) return t; }
+    if(m&&m.releaseDate){ const t=Date.parse(m.releaseDate+'T07:00'); if(!isNaN(t)) return t; }
     return null;
   }
   fundUnlockDate(m){
@@ -24874,7 +24874,7 @@ class Component extends DCLogic {
         const dv=rd[m.id]||'';
         return {name:m.name, icon:iconFor(m,'#0C2647'),
           dateVal:dv,
-          dateNote:dv?'8:00am':'No date set',
+          dateNote:dv?'7:00am':'No date set',
           onDate:e=>{ const v=e.target.value;
             const next=Object.assign({},rd);
             if(v) next[m.id]=v; else delete next[m.id];

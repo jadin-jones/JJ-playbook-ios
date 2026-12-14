@@ -4,11 +4,11 @@
  *
  * A fundamental's release time is worked out the way the app does it
  * (fundReleaseAt / fundUnlockDate in public/index.html):
- *   1. the organization's own date, org:CODE.releaseDates[fundId]  (8:00am)
- *   2. the master program's date, module.releaseDate               (8:00am)
+ *   1. the organization's own date, org:CODE.releaseDates[fundId]  (7:00am)
+ *   2. the master program's date, module.releaseDate               (7:00am)
  *   3. otherwise the program start + order x 30 days
- * Dates are taken as 8:00am Central. A release with no exact date is mailed
- * at the first 8:00am Central on or after it, so nobody is mailed at midnight.
+ * Dates are taken as 7:00am Central. A release with no exact date is mailed
+ * at the first 7:00am Central on or after it, so nobody is mailed at midnight.
  *
  * Each person is mailed once per fundamental: relmail:CODE:FUND:IDKEY is
  * written before the send and removed again if the send fails. A release is
@@ -40,7 +40,7 @@ const DAY = 86400000, MONTH = 30 * DAY;
 const WINDOW = 36 * 60 * 60 * 1000;      // how long after a release it may still be mailed
 const BUDGET_MS = 20000;                 // stop sending before Netlify's 30s limit
 const TZ = 'America/Chicago';
-const RELEASE_HOUR = 8;
+const RELEASE_HOUR = 7;
 const FROM_NAME = 'Jadin | Jones Team';
 const TT_PROGRAMS = ['TT36', 'TT10'];
 const ALWAYS_ON = ['deepwork', 'routine', 'stoplight', 'bamboo'];
