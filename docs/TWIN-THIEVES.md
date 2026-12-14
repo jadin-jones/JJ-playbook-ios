@@ -449,7 +449,6 @@ Dev side, so it uses jj-playbook-dev.
   | `FIREBASE_CLIENT_EMAIL` | the Dev service account |
   | `FIREBASE_PRIVATE_KEY` | the Dev service account's key |
   | `SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES` | both web keys, as on the other sites |
-  | `ANTHROPIC_API_KEY` | optional; only the Playbook's coach uses it |
 
 - Then: in Studio → Twin Thieves → Codes, **Set up this program** for both
   versions, and in Versions pick the 10 lessons.
