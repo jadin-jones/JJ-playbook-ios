@@ -113,6 +113,12 @@
   to = "/.netlify/functions/granola"
   status = 200
 
+# Admins only: sends the release email to the admin who asks, as a test.
+[[redirects]]
+  from = "/api/release-email-test"
+  to = "/.netlify/functions/release-email-test"
+  status = 200
+
 # Emails a program's members when one of its fundamentals is released
 # (netlify/functions/release-email.js). Scheduled, not called over HTTP.
 [functions."release-email"]
