@@ -10,17 +10,20 @@
  * Dates are taken as 7:00am Central. A release with no exact date is mailed
  * at the first 7:00am Central on or after it, so nobody is mailed at midnight.
  *
- * A 12-hour hold guards against a slip in Studio. relseen:CODE remembers each
- * fundamental's release time and when this function first saw it; a time that
- * is new or has changed (a date typed or edited, a start date moved, a manual
- * unlock switched back off) is not mailed until it has stood for HOLD. Set a
- * date by mistake and there are 12 hours to put it right before anyone hears.
+ * Mail goes out at 7:00am Central on the release date and at no other time.
+ * A release is only mailed inside WINDOW (the hour from 7:00am), which is
+ * there so a big group, or a send that failed, can be finished by the runs
+ * that follow. A date set after that hour has passed mails nobody. A date
+ * set for today while the hour is still running does mail straight away.
  *
  * Each person is mailed once per fundamental: relmail:CODE:FUND:IDKEY is
- * written before the send and removed again if the send fails. A release is
- * only mailed inside WINDOW after it happens, so switching this on never
- * mails out a backlog, and a run that hits its time budget is finished by
- * the next one.
+ * written before the send and removed again if the send fails.
+ *
+ * rellog:CODE:FUND keeps who it went to, for the admin's organization page
+ * (netlify/functions/release-email-log.js): everyone the mail server took the
+ * message for, everyone it refused and why, and members with no usable email
+ * address. "Sent" means our mail server accepted it; a bounce or a spam
+ * filter further on is not seen here.
  *
  * Left out on purpose: Twin Thieves programs (they send nothing), sample
  * programs, fundamentals an admin force-unlocked by hand, the always-on
@@ -43,8 +46,7 @@ const { sendMail, missingMailEnv } = require('../lib/mailer');
 const COLL = 'jj_playbook';
 const LIVE_PROJECT = 'test-6b2ab';
 const DAY = 86400000, MONTH = 30 * DAY;
-const WINDOW = 36 * 60 * 60 * 1000;      // how long after a release it may still be mailed
-const HOLD = 12 * 60 * 60 * 1000;        // a new or changed release time must stand this long
+const WINDOW = 60 * 60 * 1000;           // mail only in the hour from 7:00am Central
 const BUDGET_MS = 20000;                 // stop sending before Netlify's 30s limit
 const TZ = 'America/Chicago';
 const RELEASE_HOUR = 7;
@@ -134,42 +136,23 @@ function mailAt(org, m) {
   return nextCentralHour(st + order * MONTH, RELEASE_HOUR);
 }
 
-/* Works out what is due at `now`.
-   seenByCode[CODE] is that organization's relseen record: { fundId: { at, seen } }.
-   Returns { due: [{ org, m, at }], seen: { CODE: record }, changed: [CODE] }:
-   `seen` is every record as it should now be stored, `changed` the ones that
-   differ from what was passed in. */
-function plan(orgs, programs, seenByCode, now) {
-  const due = [], seen = {}, changed = [];
+/* Works out what is due at `now`: [{ org, m, at }]. */
+function plan(orgs, programs, now) {
+  const due = [];
   orgs.forEach(org => {
     const code = String(org.code || '');
     if (!code || TT_PROGRAMS.indexOf(code) >= 0 || /^SAMPLE/i.test(code)) return;
     const ed = orgEdition(org);
     const master = programs.master[ed] || (ed === 'y2' ? programs.master.y1 : null);
     if (!master) return;
-    const before = (seenByCode && seenByCode[code]) || {};
-    const after = {};
     modulesFor(master, programs.override[ed + ':' + code]).forEach(m => {
       const at = mailAt(org, m);
-      if (at == null) return;
-      const was = before[m.id];
-      const first = (was && was.at === at && Number(was.seen)) ? Number(was.seen) : now;
-      after[m.id] = { at, seen: first };
-      if (now >= at && now >= first + HOLD && now - at < WINDOW) due.push({ org, m, at });
+      if (at != null && now >= at && now - at < WINDOW) due.push({ org, m, at });
     });
-    seen[code] = after;
-    if (JSON.stringify(before) !== JSON.stringify(after)) changed.push(code);
   });
-  return { due, seen, changed };
+  return due;
 }
 
-/* ---------- the email ---------- */
-
-/* The jadin-jones.com look the invitation emails use (netlify/lib/invite-email.js):
-   navy header and footer (#033266), lime accents (#D9E244), Montserrat with an
-   Arial fallback, a 600px card. Email-safe: tables, inline styles, a bgcolor on
-   every coloured cell, and the site's own /assets/jj-lockup.png for the logo,
-   with alt text styled to read JADIN | JONES if images are blocked. */
 function render({ orgName, fundName, link, site, contact }) {
   const mail = String(contact || 'charlie@jadin-jones.com');
   const NAVY = '#033266', LIME = '#D9E244', INK = '#1D2B3A', MUTE = '#6B7A8C', PAGE = '#F4F6F9';
@@ -252,26 +235,27 @@ async function run(now) {
 
   const orgs = (await prefix('org:')).map(parseVal).filter(o => o && o.code);
   const programs = await loadPrograms(orgs);
-  const seenByCode = {};
-  await Promise.all(orgs.map(async o => { seenByCode[o.code] = await getVal('relseen:' + o.code).catch(() => null); }));
-  const p = plan(orgs, programs, seenByCode, now);
-  await Promise.all(p.changed.map(code =>
-    db().collection(COLL).doc('relseen:' + code).set({ value: JSON.stringify(p.seen[code]) })));
-  const due = p.due;
-  const stats = { due: due.length, held: p.changed.length, sent: 0, failed: 0, already: 0, outOfTime: false };
+  const due = plan(orgs, programs, now);
+  const stats = { due: due.length, sent: 0, failed: 0, already: 0, outOfTime: false };
 
   for (const r of due) {
     const code = String(r.org.code);
     const [people, revoked] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':')]);
     const gone = new Set(revoked.map(d => d.id.split(':').slice(2).join(':')));
     const seen = new Set();
+    const log = { sent: {}, failed: {}, skipped: [] };
     for (const doc of people) {
       if (Date.now() - started > BUDGET_MS) { stats.outOfTime = true; break; }
       const p = parseVal(doc);
       const idkey = doc.id.split(':').slice(2).join(':');
       const to = lower(p && p.email);
-      if (!p || !idkey || idkey === '__preview__' || gone.has(idkey)) continue;
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || seen.has(to)) continue;
+      if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey)) continue;
+      const name = String(p.name || '').slice(0, 80);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+        log.skipped.push({ name: name || idkey, why: to ? 'Email address is not valid: ' + to.slice(0, 80) : 'No email address on record' });
+        continue;
+      }
+      if (seen.has(to)) continue;
       seen.add(to);
       const mark = 'relmail:' + code + ':' + r.m.id + ':' + idkey;
       if (!await claim(mark, { sentAt: now, to })) { stats.already++; continue; }
@@ -284,15 +268,39 @@ async function run(now) {
       try {
         await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html, replyTo, fromName: FROM_NAME });
         stats.sent++;
+        log.sent[to] = { name, t: Date.now() };
       } catch (e) {
         stats.failed++;
+        log.failed[to] = { name, t: Date.now(), why: String((e && (e.response || e.message)) || 'Send failed').replace(/[\r\n]+/g, ' ').slice(0, 200) };
         console.error('release-email send failed', code, r.m.id, e.message);
         await db().collection(COLL).doc(mark).delete().catch(() => {});
       }
     }
+    await saveLog(code, r, log, !stats.outOfTime).catch(e => console.error('release-email log failed', code, r.m.id, e.message));
     if (stats.outOfTime) break;
   }
   return stats;
+}
+
+/* Folds one run's results into rellog:CODE:FUND. A person who failed earlier
+   and has now been sent to moves to sent. `skipped` is replaced only when the
+   run got through the whole group. */
+function mergeLog(old, r, log, whole, now) {
+  const out = {
+    code: String(r.org.code), orgName: r.org.name || String(r.org.code),
+    fundId: r.m.id, fundName: r.m.name || r.m.id, at: r.at, updated: now,
+    sent: Object.assign({}, old && old.sent), failed: Object.assign({}, old && old.failed),
+    skipped: whole ? log.skipped : ((old && old.skipped) || log.skipped)
+  };
+  Object.keys(log.failed).forEach(k => { if (!out.sent[k]) out.failed[k] = log.failed[k]; });
+  Object.keys(log.sent).forEach(k => { out.sent[k] = log.sent[k]; delete out.failed[k]; });
+  return out;
+}
+async function saveLog(code, r, log, whole) {
+  const id = 'rellog:' + code + ':' + r.m.id;
+  const old = await getVal(id).catch(() => null);
+  if (old && !Object.keys(log.sent).length && !Object.keys(log.failed).length && !whole) return;
+  await db().collection(COLL).doc(id).set({ value: JSON.stringify(mergeLog(old, r, log, whole, Date.now())) });
 }
 
 exports.handler = async function () {
@@ -312,4 +320,4 @@ exports.handler = async function () {
 };
 
 // For the tests in test/release-email.
-exports._test = { centralAt, nextCentralHour, mailAt, plan, modulesFor, render, WINDOW, HOLD };
+exports._test = { centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };

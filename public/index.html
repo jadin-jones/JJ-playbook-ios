@@ -6402,6 +6402,19 @@ Or upload an image
 <input type="date" value="{{ u.dateVal }}" sc-camel-on-change="{{ u.onDate }}" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit;font-weight:700;color:#0C1B2E">
 <span style="flex:none;font-size:11px;color:#9DAAB8;white-space:nowrap">{{ u.dateNote }}</span>
 </div>
+<sc-if value="{{ u.hasMail }}" hint-placeholder-val="{{ false }}">
+<div style="padding:7px 0 0 34px">
+<button sc-camel-on-click="{{ u.onMail }}" style="background:none;border:none;padding:4px 0;font-family:inherit;font-weight:700;font-size:11.5px;color:#0C2647;cursor:pointer;text-align:left;text-decoration:underline">{{ u.mailNote }}</button>
+<sc-if value="{{ u.mailOpen }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:6px;border:1px solid #DCE6F0;border-radius:8px;padding:8px 10px;background:#fff">
+<sc-for list="{{ u.mailRows }}" as="mr" hint-placeholder-count="3">
+<div style="{{ mr.style }}">{{ mr.text }}</div>
+</sc-for>
+<p style="font-size:11px;color:#9DAAB8;line-height:1.5;margin:8px 0 0">Sent means our mail server accepted the email. A bounce or a spam filter on the recipient's side is not shown here.</p>
+</div>
+</sc-if>
+</div>
+</sc-if>
 </div>
 </sc-for>
 <sc-if value="{{ o.settingsDirty }}" hint-placeholder-val="{{ false }}">
@@ -12015,6 +12028,15 @@ class Component extends DCLogic {
   // Tapping a notification lands them on the right screen, not the home page.
   // `go` is one of: chat | updates | events | playbook | peer |
   //   fund:<fundId> | item:<fundId>:<itemId>
+  /* Admin: who each release email went to, for one organization. */
+  loadRelLog(code){
+    this._relLogBusy=this._relLogBusy||{};
+    if(this._relLogBusy[code]) return;
+    this._relLogBusy[code]=true;
+    const done=v=>this.setState({relLog:Object.assign({},this.state.relLog||{},{[code]:v})});
+    authFetch('/api/release-email-log?code='+encodeURIComponent(code),{method:'GET'},15000)
+      .then(r=>r.ok?r.json():{logs:{}}).then(j=>done((j&&j.logs)||{})).catch(()=>done({}));
+  }
   handleDeepLink(go){
     if(!go||this.state.role!=='leader') return;
     if(go==='peer'){
@@ -23703,6 +23725,21 @@ class Component extends DCLogic {
       onToggleMap:this.guard('switch the group map '+(this.orgVal(o,'mapEnabled',false)?'off':'on'),
         ()=>this.stageOrg(o.code,{mapEnabled:!this.orgVal(o,'mapEnabled',false)})),
       unlockRows:this.modules().map(m=>{
+        /* Who the release email went to (/api/release-email-log), fetched
+           the first time this organization's dates section is open. */
+        const so2=s.secOpen||{}, rl=(s.relLog||{})[o.code];
+        if(so2[o.code+':dates']&&rl===undefined) this.loadRelLog(o.code);
+        const lg=rl&&rl[m.id], mk2=o.code+':'+m.id, mOpen=!!(s.relLogOpen||{})[mk2];
+        const nS=lg?lg.sent.length:0, nF=lg?lg.failed.length:0, nK=lg?lg.skipped.length:0;
+        const head='font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin:8px 0 3px;color:';
+        const line='font-size:12px;line-height:1.5;color:#0C1B2E;word-break:break-word';
+        const mailRows=!lg?[]:[].concat(
+          nF?[{style:head+'#B3401F',text:'Not sent ('+nF+')'}]:[],
+          lg.failed.map(x=>({style:line,text:(x.name?x.name+' · ':'')+x.email+' — '+(x.why||'Send failed')})),
+          nK?[{style:head+'#8a7420',text:'No email sent ('+nK+')'}]:[],
+          lg.skipped.map(x=>({style:line,text:(x.name||'Member')+' — '+(x.why||'No email address')})),
+          [{style:head+'#2F7D54',text:'Sent ('+nS+')'}],
+          lg.sent.map(x=>({style:line,text:(x.name?x.name+' · ':'')+x.email})));
         const fu0=this.orgVal(o,'forceUnlocked',{})||{};
         const on=!!fu0[m.id];
         const rd=this.orgVal(o,'releaseDates',{})||{};
@@ -23710,6 +23747,9 @@ class Component extends DCLogic {
         return {name:m.name, icon:iconFor(m,'#0C2647'),
           dateVal:dv,
           dateNote:dv?'7:00am':'No date set',
+          hasMail:!!lg, mailOpen:mOpen, mailRows,
+          mailNote:!lg?'':('Email sent to '+nS+((nF+nK)?' · '+(nF+nK)+' not sent':'')+(mOpen?' — hide':' — view')),
+          onMail:()=>this.setState({relLogOpen:Object.assign({},s.relLogOpen||{},{[mk2]:!mOpen})}),
           onDate:e=>{ const v=e.target.value;
             const next=Object.assign({},rd);
             if(v) next[m.id]=v; else delete next[m.id];

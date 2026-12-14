@@ -107,6 +107,12 @@
   to = "/.netlify/functions/release-email-test"
   status = 200
 
+# Admins only: who the release emails went to, for one organization.
+[[redirects]]
+  from = "/api/release-email-log"
+  to = "/.netlify/functions/release-email-log"
+  status = 200
+
 # Emails a program's members when one of its fundamentals is released
 # (netlify/functions/release-email.js). Scheduled, not called over HTTP.
 [functions."release-email"]

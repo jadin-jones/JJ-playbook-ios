@@ -1,6 +1,6 @@
 /* Sends the fundamental-release email (netlify/functions/release-email.js) to
  * the admin who asks for it, and to nobody else, so its delivery and look can
- * be checked without waiting for a real release or its 12-hour hold.
+ * be checked without waiting for a real release.
  *
  * POST /api/release-email-test   Authorization: Bearer <Firebase ID token of an admin>
  *   { orgName?, fundName?, fundId?, code? }   all optional; a sample is used otherwise.
