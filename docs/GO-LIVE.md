@@ -1,5 +1,10 @@
 # JJ Playbook — go-live runbook
 
+> **14 Dec 2026: the AI coach and the Granola intake have been removed from the platform.**
+> `/api/coach` and `/api/granola` no longer exist. Ignore every step below that mentions them,
+> and delete `ANTHROPIC_API_KEY`, `GRANOLA_SECRET`, `GRANOLA_SECRET_OLD` and `COACH_EMAIL` from Netlify.
+
+
 | Site | Addresses | Firebase project |
 |---|---|---|
 | Live | **playbook.jadin-jones.com** and jjplaybook.netlify.app | **test-6b2ab** |
