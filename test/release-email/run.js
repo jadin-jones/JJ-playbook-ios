@@ -1,0 +1,56 @@
+/* node test/release-email/run.js — the release rules, no Firestore or SMTP. */
+const assert = require('assert');
+const Module = require('module');
+const orig = Module._load;
+Module._load = function (req, ...rest) {           // the libs need live credentials
+  if (/lib\/firebase-admin$/.test(req)) return { admin: {}, db: () => ({}), missingEnv: () => [] };
+  if (/lib\/mailer$/.test(req)) return { sendMail: async () => true, missingMailEnv: () => [] };
+  return orig.call(this, req, ...rest);
+};
+const T = require('../../netlify/functions/release-email.js')._test;
+const iso = t => new Date(t).toISOString();
+
+// 8:00am Central, in winter (UTC-6) and summer (UTC-5)
+assert.strictEqual(iso(T.centralAt('2026-12-18', 8)), '2026-12-18T14:00:00.000Z');
+assert.strictEqual(iso(T.centralAt('2027-07-01', 8)), '2027-07-01T13:00:00.000Z');
+// first 8am Central at or after an instant
+assert.strictEqual(iso(T.nextCentralHour(Date.parse('2027-01-10T06:00:00Z'), 8)), '2027-01-10T14:00:00.000Z');
+assert.strictEqual(iso(T.nextCentralHour(Date.parse('2027-01-10T15:00:00Z'), 8)), '2027-01-11T14:00:00.000Z');
+
+const master = { modules: [
+  { id: 'twin', name: 'The Twin Thieves', order: 0 },
+  { id: 'energy', name: 'Energy', order: 1 },
+  { id: 'execute', name: 'Execute', order: 2, releaseDate: '2027-03-01' },
+  { id: 'deepwork', name: 'Deep Work', order: 1 },
+  { id: 'onboarding', name: 'Onboarding', order: 0 }
+] };
+const community = { code: 'COMMUNITY26', name: 'Championship Teams Community', startDate: Date.parse('2026-12-15T06:00:00Z'),
+  releaseDates: { twin: '2026-12-18', energy: '2027-01-01', execute: '2027-02-01' } };
+const other = { code: 'ACME26', name: 'Acme', startDate: Date.parse('2026-11-10T06:00:00Z'), forceUnlocked: {} };
+const tt = { code: 'TT10', name: 'Twin Thieves', startDate: 1, releaseDates: { twin: '2026-12-18' } };
+const programs = { master: { y1: master }, override: {} };
+const names = now => T.dueReleases([community, other, tt], programs, Date.parse(now)).map(r => r.org.code + ':' + r.m.id).sort();
+
+// the organization's own Studio date wins, at 8am Central, and only for that organization
+assert.deepStrictEqual(names('2026-12-18T13:59:00Z'), []);
+assert.deepStrictEqual(names('2026-12-18T14:05:00Z'), ['COMMUNITY26:twin']);
+assert.deepStrictEqual(names('2027-01-01T14:05:00Z'), ['COMMUNITY26:energy']);
+// its own date beats the master date
+assert.deepStrictEqual(names('2027-02-01T14:05:00Z'), ['COMMUNITY26:execute']);
+// no backlog once the window has passed
+assert.deepStrictEqual(names('2026-12-20T14:05:00Z'), []);
+// no exact date: start + order x 30 days, mailed at the next 8am Central
+assert.deepStrictEqual(names('2026-12-10T14:05:00Z'), ['ACME26:energy']);
+// master date for an organization with none of its own
+assert.deepStrictEqual(names('2027-03-01T14:05:00Z'), ['ACME26:execute']);
+// force-unlocked by hand: no email
+other.forceUnlocked.energy = true;
+assert.deepStrictEqual(names('2026-12-10T14:05:00Z'), []);
+
+const mail = T.render({ orgName: 'A & B <Co>', fundName: 'Energy', link: 'https://playbook.jadin-jones.com/?go=fund%3Aenergy' });
+assert.ok(mail.subject === 'A new fundamental is available in A & B <Co>');
+assert.ok(mail.html.includes('A &amp; B &lt;Co&gt;') && !mail.html.includes('<Co>'));
+assert.ok(mail.html.includes('View Fundamental') && mail.text.includes('Fundamental: Energy'));
+require('fs').writeFileSync('/tmp/release-email-preview.html',
+  T.render({ orgName: 'Championship Teams Community', fundName: 'The Twin Thieves', link: 'https://playbook.jadin-jones.com/?go=fund%3Atwin' }).html);
+console.log('release-email: all checks passed');
