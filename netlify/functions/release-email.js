@@ -170,7 +170,8 @@ function plan(orgs, programs, seenByCode, now) {
    Arial fallback, a 600px card. Email-safe: tables, inline styles, a bgcolor on
    every coloured cell, and the site's own /assets/jj-lockup.png for the logo,
    with alt text styled to read JADIN | JONES if images are blocked. */
-function render({ orgName, fundName, link, site }) {
+function render({ orgName, fundName, link, site, contact }) {
+  const mail = String(contact || 'charlie@jadin-jones.com');
   const NAVY = '#033266', LIME = '#D9E244', INK = '#1D2B3A', MUTE = '#6B7A8C', PAGE = '#F4F6F9';
   const FONT = 'Montserrat,Arial,Helvetica,sans-serif';
   const home = String(site || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
@@ -181,6 +182,7 @@ function render({ orgName, fundName, link, site }) {
     'Now open in ' + orgName + ':',
     link,
     '',
+    'Questions? Contact ' + mail,
     'Jadin | Jones Team'
   ].join('\n');
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -211,7 +213,7 @@ function render({ orgName, fundName, link, site }) {
     + '</td></tr>'
     // Quiet sign-off.
     + '<tr><td align="center" style="padding:18px 24px 0">'
-    + '<p style="margin:0;font-family:' + FONT + ';font-size:12px;color:' + MUTE + '">Jadin | Jones Team</p>'
+    + '<p style="margin:0;font-family:' + FONT + ';font-size:12px;line-height:1.7;color:' + MUTE + '">Questions? Contact <a href="mailto:' + esc(mail) + '" style="color:' + NAVY + ';text-decoration:underline">' + esc(mail) + '</a><br>Jadin | Jones Team</p>'
     + '</td></tr>'
     + '</table></td></tr></table></body></html>';
   return { subject, text, html };
