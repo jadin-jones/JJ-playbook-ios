@@ -748,7 +748,9 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ pwHasMsg }}" hint-placeholder-val="{{ false }}">
 <p style="color:#9FD7B5;font-size:13px;line-height:1.5;margin:14px 0 0">{{ pwMsg }}</p>
 </sc-if>
+<sc-if value="{{ gateShowPwTip }}" hint-placeholder-val="{{ false }}">
 <p style="text-align:center;font-size:12.5px;line-height:1.5;color:#7E8D9C;margin:14px 0 0">New account from your program lead? Type your email and tap Forgot password to set one.</p>
+</sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ gateVerify }}" hint-placeholder-val="{{ false }}">
@@ -19893,7 +19895,11 @@ class Component extends DCLogic {
     v.gateSignInTitle='Sign in to Jadin | Jones';
     v.gateSignInHint=inApp
       ?'Sign in with your email and password. Use the email your program invited you with. First time? Tap Forgot password to set one.'
-      :'Use the email your program invited you with. First time? Continue with Google, or tap Forgot password to set one.';
+      :'Use the email your program invited you with.';
+    /* The Forgot-password tip is for the iOS app only, where email and
+       password is the one way in. On the web people use Google or Microsoft,
+       and the tip sent first-timers to a reset link that never arrives. */
+    v.gateShowPwTip=inApp;
     // Sign-in only; an admin creates email accounts (see emailSubmit).
     v.pwInpStyle=INP+';display:block;box-sizing:border-box;max-width:300px;margin:0 auto 10px';
     v.pwEmail=s.pwEmail||''; v.pwPass=s.pwPass||'';
