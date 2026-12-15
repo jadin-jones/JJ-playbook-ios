@@ -4883,7 +4883,7 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 <sc-if value="{{ cm.menuOpen }}" hint-placeholder-val="{{ false }}">
-<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;background:#fff;border:1px solid #DCE6F0;border-radius:999px;padding:5px 8px">
+<div style="flex:none;display:flex;flex-wrap:nowrap;gap:4px;margin-top:6px;background:#fff;border:1px solid #DCE6F0;border-radius:999px;padding:5px 8px">
 <sc-for list="{{ cm.quick }}" as="qk" hint-placeholder-count="5">
 <button sc-camel-on-click="{{ qk.onTap }}" style="flex:none;width:32px;height:32px;background:transparent;border:none;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;font-family:inherit">{{ qk.ch }}</button>
 </sc-for>
@@ -19611,14 +19611,14 @@ class Component extends DCLogic {
              they came in through the Studio or signed in as a member. */
           canDelete:(s.role==='admin'||!!s.previewMode||mine||isAdminEmail(s.email)),
           onDelete:()=>{ if(window.confirm(mine?'Delete your message?':'Delete this message for everyone?')) this.deleteChatMsgX(s.code,m.id); },
-          delStyle:'background:none;border:none;padding:0;font-family:inherit;font-weight:800;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
+          delStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           onReply:()=>this.setState({chatReply:{id:m.id,who:m.authorName||'Teammate',body:m.body||'Photo'}}),
-          replyStyle:'background:none;border:none;padding:0;font-family:inherit;font-weight:800;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
+          replyStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           onCopy:()=>this.copyText('Message',m.body||''),
-          copyStyle:'background:none;border:none;padding:0;font-family:inherit;font-weight:800;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
+          copyStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           showPin:v.canPin, pinLabel:m.pinned?'Unpin':'Pin',
           onPin:()=>this.pinChatMsg(m.id),
-          pinStyle:'background:none;border:none;padding:0;font-family:inherit;font-weight:800;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
+          pinStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           hasReply:!!m.replyTo, replyWho:(m.replyTo&&m.replyTo.who)||'', replyBody:(m.replyTo&&m.replyTo.body)||'',
           replyQuoteStyle:'display:block;border-left:2px solid '+(mine?'#8CC9E4':'#C6D4E2')
             +';padding-left:8px;margin-bottom:6px;font-size:12px;line-height:1.4;color:'+(mine?'#37475C':'#7E8D9C'),
@@ -19643,7 +19643,10 @@ class Component extends DCLogic {
               avatarStyle:'flex:none;width:30px;height:30px;border-radius:50%;display:flex;'
                 +'align-items:center;justify-content:center;font-weight:900;font-size:11px;'
                 +'color:#FFFFFF;margin-top:2px;background:'+col,
+              /* With the menu open the reaction bar drops under the bubble
+                 when the two do not fit side by side, instead of squashing. */
               lineStyle:'display:flex;align-items:flex-start;gap:8px;max-width:100%;'
+                +(s.chatMenu===m.id?'flex-wrap:wrap;':'')
                 +'flex-direction:'+(mine?'row-reverse':'row'),
               whoStyle:'display:block;font-weight:800;font-size:11.5px;margin-bottom:3px;color:'
                 +(isPrompt?'#FADA01':col),
@@ -19651,7 +19654,9 @@ class Component extends DCLogic {
                 +(String(m.body||'').trim()?'7px':'0'),
               photoTimeStyle:'position:absolute;right:7px;bottom:6px;font-size:9.5px;font-weight:700;'
                 +'color:#FFFFFF;background:rgba(6,16,30,.55);border-radius:6px;padding:2px 6px',
-              showTime:!m.imageUrl||!!String(m.body||'').trim(),
+              /* Hidden while the menu is open: it is pinned to the bubble's
+                 bottom corner, right on top of the menu's last button. */
+              showTime:(!m.imageUrl||!!String(m.body||'').trim())&&s.chatMenu!==m.id,
               onOpenPhoto:()=>{ if(m.imageUrl) this.setState({photoView:m.imageUrl}); },
               /* Sent, delivered, read — grey, grey-grey, then blue. Read means
                  somebody else's last-seen stamp is past this message. */
@@ -19677,7 +19682,7 @@ class Component extends DCLogic {
             +';animation:jjMsgIn .22s cubic-bezier(.2,.8,.3,1) both',
           /* The tail: the sender's top corner flattens on the first bubble of a
              run, so a block of messages reads as one turn in the conversation. */
-          bubbleStyle:'position:relative;max-width:'+(m.imageUrl?'min(78%,260px)':'78%')
+          bubbleStyle:'position:relative;'+(s.chatMenu===m.id?'min-width:min(78%,210px);':'')+'max-width:'+(m.imageUrl?'min(78%,260px)':'78%')
             +';padding:'+(m.imageUrl&&!String(m.body||'').trim()?'4px':'7px 26px 7px 9px')
             +';font-size:14px;line-height:1.38;box-shadow:0 1px .5px rgba(0,0,0,.1);border-radius:'
             +(mine
@@ -19714,7 +19719,7 @@ class Component extends DCLogic {
             +'border-radius:50%;background:transparent;font-family:inherit;font-weight:900;'
             +'font-size:14px;line-height:1;cursor:pointer;opacity:.4;color:'
             +(isPrompt?'#FFFFFF':'#54656F'),
-          menuStyle:'display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;padding-top:6px;border-top:1px solid '+(mine?'#AFDCEF':'#D6DFE8'),
+          menuStyle:'display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;padding-top:2px;border-top:1px solid '+(mine?'#AFDCEF':'#D6DFE8'),
           time:new Date(m.createdAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
       });
       v.hasUnread=unreadCount>0;
