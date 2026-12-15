@@ -7002,7 +7002,7 @@ Or upload an image
 </div>
 </sc-if>
 <b style="display:block;font-weight:900;font-size:17px;text-transform:uppercase;color:#0C1B2E;margin-bottom:4px">{{ admin.progOrgName }}</b>
-<p style="font-size:12.5px;color:#7E8D9C;margin:0 0 16px">Tap any activity to see who has finished it and who has not.</p>
+<p style="font-size:12.5px;color:#7E8D9C;margin:0 0 16px">Only the activities turned on for this group. Tap any activity to see who has finished it and who has not.</p>
 <sc-if value="{{ admin.progEmpty }}" hint-placeholder-val="{{ false }}">
 <p style="font-size:13.5px;color:#7E8D9C;font-style:italic">{{ admin.progEmptyNote }}</p>
 </sc-if>
@@ -16004,16 +16004,43 @@ class Component extends DCLogic {
   }
   /* One pass over the roster, grouped by store. Everything the sponsor asks for
      — who is finishing, who is scoring, who is still here — per location. */
+  /* Studio: an organization's own copy of the program (its edition, and the
+     activities it has switched off or added). Fetched once. */
+  loadOrgProg(code){
+    this._orgProgBusy=this._orgProgBusy||{};
+    if(!code||this._orgProgBusy[code]) return;
+    this._orgProgBusy[code]=true;
+    const done=v=>this.setState({orgProg:Object.assign({},this.state.orgProg||{},{[code]:v})});
+    this.loadProgramFor(code).then(p=>done(p||null)).catch(()=>done(null));
+  }
+  /* Studio: the activities turned on for one organization, as [{m, items}].
+     An organization can switch single activities off in its own copy of the
+     program (Content, per organization); the master program does not know
+     that, so reports read the organization's own copy. A fundamental with
+     nothing turned on is left out. Reports count only these, so nobody is
+     marked behind on something their group was never asked to do. */
+  releasedFor(org){
+    if(!org) return [];
+    const s=this.state, prog=(s.orgProg||{})[org.code];
+    if(prog===undefined) this.loadOrgProg(org.code);
+    const ctx=Object.create(this);
+    Object.defineProperty(ctx,'state',{value:Object.assign({},s,{org,program:prog||s.program,previewMode:false,adminPeek:null}),writable:true});
+    return ctx.modules().map(m=>({m,items:ctx.enabledItems(m)})).filter(x=>x.items.length>0);
+  }
   storeRollup(){
-    const mods=this.modules().filter(m=>m.tier);
-    const total=mods.reduce((a,m)=>a+this.enabledItems(m).length,0);
+    /* Only the activities turned on for the organization on screen. */
+    const aorg0=(this.state.orgList||[]).find(o=>o.code===this.state.activeOrg);
+    const rel0=aorg0?this.releasedFor(aorg0).filter(x=>x.m.tier):null;
+    const mods=rel0?rel0.map(x=>x.m):this.modules().filter(m=>m.tier);
+    const itemsOf=m=>{ const x=rel0&&rel0.find(y=>y.m.id===m.id); return x?x.items:this.enabledItems(m); };
+    const total=mods.reduce((a,m)=>a+itemsOf(m).length,0);
     const week=Date.now()-7*DAY;
     const map={};
     (this.state.roster||[]).forEach(r=>{
       const key=r.store||'No store set';
       const g=map[key]||(map[key]={store:key,n:0,done:0,scored:0,scoreSum:0,active:0});
       g.n++;
-      mods.forEach(m=>this.enabledItems(m).forEach(it=>{
+      mods.forEach(m=>itemsOf(m).forEach(it=>{
         const p=r.progress&&r.progress[it.id]; if(p&&p.submittedAt) g.done++; }));
       const takes=((r.assessments)||[]).slice().sort((a,b)=>a.ts-b.ts);
       const last=takes[takes.length-1];
@@ -23959,8 +23986,10 @@ class Component extends DCLogic {
     }));
     A.storeRowsEmpty=!A.storeRows.length;
     const sf=s.storeFilter||'';
+    /* A leader's percentage counts only the activities turned on for this group. */
+    const relTier=aorg?this.releasedFor(aorg).filter(x=>x.m.tier):[];
     A.roster=s.roster.filter(r=>!sf||(sf==='__none'?!r.store:r.store===sf)).map(r=>{ let d=0,t=0;
-      mods.forEach(m=>{ this.enabledItems(m).forEach(it=>{ t++; const p=r.progress&&r.progress[it.id]; if(p&&p.submittedAt) d++; }); });
+      relTier.forEach(x=>{ x.items.forEach(it=>{ t++; const p=r.progress&&r.progress[it.id]; if(p&&p.submittedAt) d++; }); });
       const rp=t?Math.round(d/t*100):0;
       return {name:r.name,email:r.email||'—',initials:initials(r.name),pct:rp+'%',
         storeVal:r.store||'',
@@ -24501,12 +24530,16 @@ class Component extends DCLogic {
        and, on tap, the names on both sides of the line. */
     A.isProgress=s.adminTab==='progress';
     A.progOrgName=aorg?aorg.name:'Pick an organization on the Organizations tab';
-    A.progEmpty=!aorg||!s.roster.length;
+    /* Only the activities turned on for this group: one switched off in its
+       own copy of the program is neither listed nor counted. */
+    const relAll=aorg?this.releasedFor(aorg):[];
+    A.progEmpty=!aorg||!s.roster.length||!relAll.length;
     A.progEmptyNote=!aorg
       ? 'Open an organization first — tap Leaders on any organization card.'
-      : 'No leaders have joined with this code yet.';
-    A.progMods=(!aorg?[]:allMods.map(m=>{
-      const items=this.enabledItems(m);
+      : (!s.roster.length?'No leaders have joined with this code yet.'
+        :'No activities are turned on for this group.');
+    A.progMods=(!aorg?[]:relAll.map(x=>{
+      const m=x.m, items=x.items;
       const rows=items.map(it=>{
         const done=s.roster.filter(r=>{ const p=r.progress&&r.progress[it.id]; return !!(p&&p.submittedAt); });
         const notDone=s.roster.filter(r=>{ const p=r.progress&&r.progress[it.id]; return !(p&&p.submittedAt); });
