@@ -63,6 +63,7 @@ assert.strictEqual(T.nameList(['A', 'B', 'C']), 'A, B and 1 other');
 const mail = T.render({ orgName: 'A & B <Co>', count: 1, names: ['Ann <b>'], mentioned: [], link: 'https://x/?go=chat%3AX' });
 assert.strictEqual(mail.subject, '1 new message in the A & B <Co> chat');
 assert.ok(mail.html.includes('A &amp; B &lt;Co&gt;') && mail.html.includes('Ann &lt;b&gt;') && !mail.html.includes('<b>'));
+assert.ok(mail.html.includes('Viewing on your phone?') && mail.text.includes('Viewing on your phone?'));
 assert.ok(mail.html.includes('Open the chat') && mail.text.includes('https://x/?go=chat%3AX'));
 
 /* ---- a whole run ---- */

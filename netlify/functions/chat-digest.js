@@ -107,7 +107,7 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
   const who = nameList(names) + ' posted in the last day.';
   const at = (mentioned && mentioned.length) ? nameList(mentioned) + ' mentioned you.' : '';
   const text = [n + ' in the ' + orgName + ' chat.', '', who].concat(at ? [at] : [])
-    .concat(['', 'Open the chat:', link, '', 'Questions? Contact ' + mail, 'Jadin | Jones Team']).join('\n');
+    .concat(['', 'Open the chat:', link, '', 'Viewing on your phone? The link may open in your browser. If you added the Playbook to your home screen, open that icon and tap Chat.', '', 'Questions? Contact ' + mail, 'Jadin | Jones Team']).join('\n');
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">'
     + '<title>' + esc(subject) + '</title>'
@@ -123,7 +123,7 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
     + '<img src="' + esc(home) + '/assets/jj-lockup.png" width="150" alt="JADIN | JONES" style="display:block;width:150px;max-width:100%;height:auto;border:0;outline:none;margin:0 auto;'
     + 'font-family:' + FONT + ';font-size:14px;font-weight:800;letter-spacing:0.22em;color:#FFFFFF;text-align:center">'
     + '</td></tr>'
-    + '<tr><td align="center" class="jj-pad" bgcolor="#FFFFFF" style="background:#FFFFFF;padding:44px 40px 46px">'
+    + '<tr><td align="center" class="jj-pad" bgcolor="#FFFFFF" style="background:#FFFFFF;padding:44px 40px 26px">'
     + '<div style="font-family:' + FONT + ';font-size:11px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:' + MUTE + '">' + esc(orgName) + ' chat</div>'
     + '<h1 class="jj-h1" style="margin:12px 0 0;font-family:' + FONT + ';font-size:30px;line-height:1.2;font-weight:800;color:' + NAVY + '">' + esc(n) + '</h1>'
     + '<p style="margin:12px 0 ' + (at ? '6' : '30') + 'px;font-family:' + FONT + ';font-size:15px;line-height:1.5;color:' + INK + '">' + esc(who) + '</p>'
@@ -132,9 +132,11 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
     + '<td bgcolor="' + LIME + '" style="background:' + LIME + '">'
     + '<a href="' + esc(link) + '" style="display:inline-block;padding:15px 34px;border:1px solid ' + LIME + ';font-family:' + FONT + ';font-size:14px;font-weight:800;color:' + NAVY + ';text-decoration:none">Open the chat</a>'
     + '</td></tr></table>'
+    + '<p style="margin:26px 0 0;font-family:' + FONT + ';font-size:12px;line-height:1.5;color:' + MUTE + '">Sent on days your group\'s chat has new messages.</p>'
     + '</td></tr>'
     + '<tr><td align="center" style="padding:18px 24px 0">'
-    + '<p style="margin:0;font-family:' + FONT + ';font-size:12px;line-height:1.7;color:' + MUTE + '">Sent on days your group\'s chat has new messages.<br>Questions? Contact <a href="mailto:' + esc(mail) + '" style="color:' + NAVY + ';text-decoration:underline">' + esc(mail) + '</a><br>Jadin | Jones Team</p>'
+    + '<p style="margin:0 0 10px;font-family:' + FONT + ';font-size:12px;line-height:1.6;color:' + MUTE + '"><b style="color:' + INK + '">Viewing on your phone?</b> This button may open in your browser. If you added the Playbook to your home screen, open that icon and tap Chat.</p>'
+    + '<p style="margin:0;font-family:' + FONT + ';font-size:12px;line-height:1.7;color:' + MUTE + '">Questions? Contact <a href="mailto:' + esc(mail) + '" style="color:' + NAVY + ';text-decoration:underline">' + esc(mail) + '</a><br>Jadin | Jones Team</p>'
     + '</td></tr>'
     + '</table></td></tr></table></body></html>';
   return { subject, text, html };

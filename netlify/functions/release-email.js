@@ -165,6 +165,8 @@ function render({ orgName, fundName, link, site, contact }) {
     'Now open in ' + orgName + ':',
     link,
     '',
+    'Viewing on your phone? The link may open in your browser. If you added the Playbook to your home screen, open that icon and go to the Playbook tab.',
+    '',
     'Questions? Contact ' + mail,
     'Jadin | Jones Team'
   ].join('\n');
@@ -196,6 +198,7 @@ function render({ orgName, fundName, link, site, contact }) {
     + '</td></tr>'
     // Quiet sign-off.
     + '<tr><td align="center" style="padding:18px 24px 0">'
+    + '<p style="margin:0 0 10px;font-family:' + FONT + ';font-size:12px;line-height:1.6;color:' + MUTE + '"><b style="color:' + INK + '">Viewing on your phone?</b> This button may open in your browser. If you added the Playbook to your home screen, open that icon and go to the Playbook tab.</p>'
     + '<p style="margin:0;font-family:' + FONT + ';font-size:12px;line-height:1.7;color:' + MUTE + '">Questions? Contact <a href="mailto:' + esc(mail) + '" style="color:' + NAVY + ';text-decoration:underline">' + esc(mail) + '</a><br>Jadin | Jones Team</p>'
     + '</td></tr>'
     + '</table></td></tr></table></body></html>';
