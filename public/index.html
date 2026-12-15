@@ -644,9 +644,9 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ previewMode }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:center;gap:10px;background:#FFF0A6;border-bottom:1px solid #D4B400;padding:9px 14px;font-size:11.5px;color:#5C4A08;position:sticky;top:51px;z-index:29">
-<span style="flex:1">👀 {{ previewNote }}{{ orgName }}{{ previewTail }}</span>
+<span style="flex:1">👀 Previewing as a member of {{ orgName }} — locks are off here.</span>
 <button sc-camel-on-click="{{ onLiveEdit }}" style="{{ liveEditStyle }}">{{ liveEditLabel }}</button>
-<button sc-camel-on-click="{{ onExitPreview }}" style="flex:none;background:#0C2647;color:#FFFFFF;border:none;border-radius:7px;padding:7px 12px;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">{{ exitPreviewLabel }}</button>
+<button sc-camel-on-click="{{ onExitPreview }}" style="flex:none;background:#0C2647;color:#FFFFFF;border:none;border-radius:7px;padding:7px 12px;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Exit</button>
 </div>
 </sc-if>
 
@@ -800,7 +800,7 @@ sc-if,sc-for{display:none!important}
 <sc-for list="{{ gatePickList }}" as="gp" hint-placeholder-count="2">
 <sc-if value="{{ gp.isHead }}" hint-placeholder-val="{{ false }}"><p style="text-align:center;font-weight:900;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#FADA01;margin:16px 0 8px">{{ gp.text }}</p></sc-if>
 <sc-if value="{{ gp.isPick }}" hint-placeholder-val="{{ true }}">
-<button sc-camel-on-click="{{ gp.onPick }}" style="{{ gp.style }}"><span style="display:block;font-weight:900;font-size:15px;line-height:1.2">{{ gp.label }}</span><span style="display:flex;align-items:center;gap:8px;margin-top:3px"><span style="flex:1;min-width:0;font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7E8D9C">{{ gp.sub }}</span><sc-if value="{{ gp.isAdminView }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#0C2647;color:#FADA01;border-radius:999px;padding:3px 9px;font-weight:900;font-size:9px;letter-spacing:.12em;text-transform:uppercase">Admin view</span></sc-if></span></button>
+<button sc-camel-on-click="{{ gp.onPick }}" style="{{ gp.style }}"><span style="display:block;font-weight:900;font-size:15px;line-height:1.2">{{ gp.label }}</span><span style="display:flex;align-items:center;gap:8px;margin-top:3px"><span style="flex:1;min-width:0;font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7E8D9C">{{ gp.sub }}</span><sc-if value="{{ gp.isNew }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#0C2647;color:#FADA01;border-radius:999px;padding:3px 9px;font-weight:900;font-size:9px;letter-spacing:.12em;text-transform:uppercase">Not opened yet</span></sc-if></span></button>
 </sc-if>
 </sc-for>
 <p style="text-align:center;font-weight:900;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6FC0EA;margin:18px 0 8px">Have a new code?</p>
@@ -9592,8 +9592,9 @@ function currentUserEmail(){ return _authUser?_authUser.email:null; }
    everything already, so they skip the round trip. */
 const ADMIN_EMAILS=['charlie@jadin-jones.com','lucas@jadin-jones.com','review@jadin-jones.com'];
 const isAdminEmail=e=>ADMIN_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
-/* Who gets "Admin view": every group listed on My groups, and a way to step
-   inside one they are not a member of. One address for now. */
+/* Who gets "Admin view": a member of every Playbook group by default (My
+   groups lists them all), and a circle beside each locked fundamental that
+   opens it anyway. One address for now. */
 const ADMIN_VIEW_EMAILS=['charlie@jadin-jones.com'];
 const isAdminViewEmail=e=>ADMIN_VIEW_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
 /* The ID token for a server call. The functions read email_verified from the
@@ -13939,7 +13940,8 @@ class Component extends DCLogic {
     return rows.filter(Boolean).sort((x,y)=>(x.orgName||'').localeCompare(y.orgName||''));
   }
   async loadMyGroups(email){
-    const out=await this.myPrograms(email).catch(()=>null);
+    const out0=await this.gateProgramsFor(email);
+    const out=out0?out0.filter(g=>!g.needsJoin):out0;
     /* Twin Thieves has no notifications: whether they are also in a Playbook
        program decides if a Twin Thieves screen may offer them (null: not
        known, so no offer). Someone in both keeps the offer as before. */
@@ -13976,7 +13978,8 @@ class Component extends DCLogic {
       if(!org) return {ok:false,error:'No group found for '+code};
       if(revoked) return {ok:false,error:'Your access to '+(org.name||code)+' has ended. Ask their program lead to restore it.'};
       const allow=org.allowlist||[];
-      if(allow.length&&allow.indexOf(email)<0)
+      // An Admin view address belongs to every group, whatever its approved list says.
+      if(allow.length&&allow.indexOf(email)<0&&!isAdminViewEmail(email))
         return {ok:false,error:email+' is not approved for '+(org.name||code)+'. Ask their program lead to add it.'};
       let resp=null; try{ resp=await sget('resp:'+code+':'+idkey); }catch(e){}
       if(!resp) resp={name,email,idkey,code,joinedAt:Date.now(),progress:{}};
@@ -14016,66 +14019,43 @@ class Component extends DCLogic {
     this.setState({booting:false,view:'gate',gatePrograms:progs||[],enterNewCode:false,gateAddCode:''});
     if(!progs) this.toast('Could not load your groups — check your connection and try again',true);
   }
-  /* Admin view: the Playbook groups this admin is not a member of, as My
-     groups cards. Nobody else gets any (and the database refuses the read). */
-  async adminViewPrograms(have){
-    if(!isAdminViewEmail(currentUserEmail())) return [];
-    const mine=new Set((have||[]).map(g=>g.code));
-    let all=[]; try{ all=(await slistDocs('org:'))||[]; }catch(e){ console.warn('adminViewPrograms',e); return []; }
-    return all.filter(o=>o&&o.code&&o.product!=='tt'&&!mine.has(o.code))
-      .map(o=>({code:o.code,idkey:'__preview__',name:'',orgName:o.name||o.code,product:'pb',adminView:true}))
-      .sort((x,y)=>(x.orgName||'').localeCompare(y.orgName||''));
-  }
-  /* My groups for this account: the groups they belong to, then, for an
-     Admin view address, every other group. null when it could not be read. */
+  /* My groups for this account. For most people that is myPrograms(): the
+     groups they belong to. An Admin view address is a member of every
+     Playbook group by default: each one is listed, and one they have no
+     record in yet is marked needsJoin, to be made on first opening
+     (pickProgram). null when the list could not be read. */
   async gateProgramsFor(email){
     const progs=await this.myPrograms(email).catch(()=>null);
-    if(!progs) return null;
-    return progs.concat(await this.adminViewPrograms(progs));
-  }
-  /* Steps inside a group without joining it: the same shared preview record
-     the Studio's preview uses, so they are never on the roster and get none
-     of the group's emails. */
-  async enterAdminView(g){
-    if(!g||!isAdminViewEmail(currentUserEmail())) return;
-    const s=this.state, code=g.code;
-    this.setState({gatePickBusy:true});
-    try{
-      const [org,program]=await Promise.all([sget('org:'+code),this.loadProgramFor(code)]);
-      if(!org||!program) throw new Error('missing');
-      let resp=await sget('resp:'+code+':__preview__');
-      if(!resp){ resp={name:'Admin Preview',email:'',idkey:'__preview__',code,joinedAt:Date.now(),progress:{}};
-        await sset('resp:'+code+':__preview__',resp); }
-      // Where to put them back afterwards.
-      if(!this._avPrev) this._avPrev=(s.role==='leader'&&s.code&&!s.previewMode)
-        ?{role:s.role,code:s.code,idkey:s.idkey,name:s.name}:{role:s.role||''};
-      this.stopChat();
-      this.setState({gatePickBusy:false,gatePrograms:[],gateAddCode:'',booting:false,previewMode:true,adminView:true,
-        role:'leader',org,program,resp,code,idkey:'__preview__',view:'home',tab:'playbook',fundId:null,itemId:null,drafts:{},
-        chatMsgs:[],myGroups:[]},()=>{ this.loadFeeds(code); this.startChat(code); });
-      window.scrollTo(0,0);
-    }catch(e){ console.error('enterAdminView',e); this.setState({gatePickBusy:false}); this.toast('Could not open that group',true); }
-  }
-  /* Out of Admin view: back into the group they were in, if any, and then to
-     My groups to pick the next one. */
-  async exitAdminView(){
-    const prev=this._avPrev||{role:''}; this._avPrev=null;
-    this.stopChat();
-    this.setState({booting:true,previewMode:false,adminView:false,liveEdit:false,org:null,resp:null,code:'',idkey:'',
-      role:prev.role,fundId:null,itemId:null,chatMsgs:[]});
-    if(prev.code){ try{ await this.loadLeader(prev.code,prev.idkey,prev.name,currentUserEmail()); }catch(e){} }
-    await this.openMyGroups();
-    window.scrollTo(0,0);
+    const em=String(email||'').trim().toLowerCase();
+    if(!isAdminViewEmail(em)||!isAdminViewEmail(currentUserEmail())) return progs;
+    let all=null; try{ all=await slistDocs('org:'); }catch(e){ console.warn('gateProgramsFor',e); }
+    if(!all) return progs;
+    const idkey=slug(em), tt=(progs||[]).filter(g=>g.product==='tt');
+    const rows=await Promise.all(all.filter(o=>o&&o.code&&o.product!=='tt').map(async o=>{
+      try{
+        const [rev,resp]=await Promise.all([sgetStrict('rev:'+o.code+':'+idkey),sgetStrict('resp:'+o.code+':'+idkey)]);
+        if(rev) return null;
+        return {code:o.code,idkey,name:(resp&&resp.name)||'',orgName:o.name||o.code,product:'pb',needsJoin:!resp};
+      }catch(e){ return null; }
+    }));
+    return rows.filter(Boolean).sort((x,y)=>(x.orgName||'').localeCompare(y.orgName||'')).concat(tt);
   }
   /* A card on My groups. loadLeader checks the tombstone again, so a group
      revoked since the list was read still ends in the revoked screen. The
      group they are already in (opened from the app) just goes back to it. */
   async pickProgram(g){
     const s=this.state;
-    if(g.adminView) return this.enterAdminView(g);
-    if(s.adminView) this._avPrev=null;   // going into a real group from Admin view: nothing to go back to
-    if(s.role==='leader'&&g.code===s.code&&!s.previewMode) return this.setState({view:this.isTT()?'tthome':'home',gatePrograms:[],gateAddCode:''});
-    this.setState({gatePickBusy:true,adminView:false});
+    if(s.role==='leader'&&g.code===s.code) return this.setState({view:this.isTT()?'tthome':'home',gatePrograms:[],gateAddCode:''});
+    this.setState({gatePickBusy:true});
+    /* An Admin view address opening a group for the first time: their member
+       record is made now, under their own name, then the group opens. */
+    if(g.needsJoin){
+      const name=((s.gatePrograms||[]).find(x=>x.name)||{}).name||(s.resp&&s.resp.name)
+        ||((firebase.auth().currentUser||{}).displayName)||'';
+      const r=name?await this.addProgram(g.code,name):{ok:false,error:'Could not read your name from your account'};
+      if(!r.ok){ this.setState({gatePickBusy:false}); return this.toast(r.error||'Could not open that group',true); }
+      g=Object.assign({},g,{name,needsJoin:false});
+    }
     const ok=await this.loadLeader(g.code,g.idkey,g.name,currentUserEmail());
     this.setState(ok?{gatePickBusy:false,gatePrograms:[],gateAddCode:''}:{gatePickBusy:false,booting:false});
   }
@@ -18240,13 +18220,9 @@ class Component extends DCLogic {
     v.previewMode=s.previewMode;
     v.showTourButton=this.community();
     v.onStartTour=()=>this.startTour();
-    v.onExitPreview=()=>s.adminView?this.exitAdminView():this.exitPreview();
-    v.previewNote=s.adminView?'Admin view of ':'Previewing as a member of ';
-    v.previewTail=s.adminView?' — you are not a member; locks are off here.':' — locks are off here.';
-    v.exitPreviewLabel=s.adminView?'My groups':'Exit';
+    v.onExitPreview=()=>this.exitPreview();
     v.liveEditLabel=s.liveEdit?'Editing text ✓':'Edit text';
-    /* Editing text belongs to the Studio's preview, not to Admin view. */
-    v.liveEditStyle=(s.adminView?'display:none;':'')+'flex:none;border:none;border-radius:7px;padding:7px 12px;font-family:inherit;'
+    v.liveEditStyle='flex:none;border:none;border-radius:7px;padding:7px 12px;font-family:inherit;'
       +'font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;'
       +(s.liveEdit?'background:#00A3E0;color:#FFFFFF':'background:#fff;color:#5C4A08');
     v.onLiveEdit=()=>{ const on=!s.liveEdit;
@@ -19929,21 +19905,19 @@ class Component extends DCLogic {
        form shows instead. */
     const picks=(s.gatePrograms||[]);
     v.gatePick=v.gateSignedIn&&!s.msCode&&picks.length>0&&!s.enterNewCode;
-    const fromApp=s.role==='leader'&&!!s.code&&!s.previewMode;
+    const fromApp=s.role==='leader'&&!!s.code;
     /* Playbook programs first, then Twin Thieves under its own heading, so
        the two products never run together. */
-    const pbPicks=picks.filter(g=>g.product!=='tt'&&!g.adminView), ttPicks=picks.filter(g=>g.product==='tt');
-    const avPicks=picks.filter(g=>g.adminView);
+    const pbPicks=picks.filter(g=>g.product!=='tt'), ttPicks=picks.filter(g=>g.product==='tt');
     const pickRow=g=>{ const here=fromApp&&g.code===s.code, tt=g.product==='tt';
       const id=tt?('Twin Thieves · '+(g.code==='TT10'?'10':'36')+' lessons'):g.code;
       return {isHead:false,isPick:true,label:tt?'Twin Thieves Leadership':(g.orgName||g.code),sub:here?id+' · you are here':id,
-        isAdminView:!!g.adminView,
+        isNew:!!g.needsJoin,
         style:'display:block;width:100%;max-width:300px;margin:0 auto 10px;background:#FFFFFF;color:#0C1B2E;border:2px solid '
           +(here?'#FADA01':'#FFFFFF')+';border-radius:14px;padding:12px 16px;font-family:inherit;cursor:pointer;text-align:left;box-shadow:0 6px 22px rgba(0,0,0,.25)',
         onPick:()=>{ if(s.gatePickBusy) return; this.pickProgram(g); }}; };
     v.gatePickList=pbPicks.map(pickRow).concat(ttPicks.length&&pbPicks.length
-      ?[{isHead:true,isPick:false,text:'Twin Thieves Leadership'}]:[]).concat(ttPicks.map(pickRow))
-      .concat(avPicks.length?[{isHead:true,isPick:false,text:'Every other group · Admin view'}]:[]).concat(avPicks.map(pickRow));
+      ?[{isHead:true,isPick:false,text:'Twin Thieves Leadership'}]:[]).concat(ttPicks.map(pickRow));
     v.gatePickBusy=!!s.gatePickBusy;
     v.gateAddCode=s.gateAddCode||'';
     // Up to 20 characters: Twin Thieves codes are longer than a Playbook code (which join trims to 12).
