@@ -107,7 +107,7 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
   const who = nameList(names) + ' posted in the last day.';
   const at = (mentioned && mentioned.length) ? nameList(mentioned) + ' mentioned you.' : '';
   const text = [n + ' in the ' + orgName + ' chat.', '', who].concat(at ? [at] : [])
-    .concat(['', 'Open the chat:', link, '', 'On an iPhone? The link opens in Safari. To stay in the app on your home screen, open the Playbook icon and tap Chat.', '', 'Questions? Contact ' + mail, 'Jadin | Jones Team']).join('\n');
+    .concat(['', 'Open the chat:', link, '', 'Viewing on your phone? The link may open in your browser. If you added the Playbook to your home screen, open that icon and tap Chat.', '', 'Questions? Contact ' + mail, 'Jadin | Jones Team']).join('\n');
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">'
     + '<title>' + esc(subject) + '</title>'
@@ -134,7 +134,7 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
     + '</td></tr></table>'
     + '</td></tr>'
     + '<tr><td align="center" style="padding:18px 24px 0">'
-    + '<p style="margin:0 0 10px;font-family:' + FONT + ';font-size:12px;line-height:1.6;color:' + MUTE + '"><b style="color:' + INK + '">On an iPhone?</b> This button opens in Safari. To stay in the app on your home screen, open the Playbook icon and tap Chat.</p>'
+    + '<p style="margin:0 0 10px;font-family:' + FONT + ';font-size:12px;line-height:1.6;color:' + MUTE + '"><b style="color:' + INK + '">Viewing on your phone?</b> This button may open in your browser. If you added the Playbook to your home screen, open that icon and tap Chat.</p>'
     + '<p style="margin:0;font-family:' + FONT + ';font-size:12px;line-height:1.7;color:' + MUTE + '">Sent on days your group\'s chat has new messages.<br>Questions? Contact <a href="mailto:' + esc(mail) + '" style="color:' + NAVY + ';text-decoration:underline">' + esc(mail) + '</a><br>Jadin | Jones Team</p>'
     + '</td></tr>'
     + '</table></td></tr></table></body></html>';
