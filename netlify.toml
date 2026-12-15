@@ -117,3 +117,9 @@
 # (netlify/functions/release-email.js). Scheduled, not called over HTTP.
 [functions."release-email"]
   schedule = "*/10 * * * *"
+
+# One end-of-day email to a group's members when its chat had new messages
+# (netlify/functions/chat-digest.js). It mails only in the hour from 5:00pm
+# Central, which is 22:00 or 23:00 UTC depending on daylight saving.
+[functions."chat-digest"]
+  schedule = "*/10 22,23 * * *"

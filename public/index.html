@@ -12079,6 +12079,19 @@ class Component extends DCLogic {
         if(tab) this._afterSwitch={view:'hub',hubTab:tab};
         this.switchGroup(g);
       }
+    } else if(go.indexOf('chat:')===0){
+      /* The daily chat email's button: chat:CODE. Opens that group's chat,
+         switching group first for someone who is in several. Their groups
+         load a moment after sign-in, hence the short wait. */
+      const c2=go.slice(5);
+      const tryIt=n=>{
+        const g=(this.state.myGroups||[]).find(x=>x.code===c2);
+        if(g){ this._afterSwitch={view:'hub',tab:'chat',hubTab:'chat'}; this.switchGroup(g); }
+        else if(n>0) setTimeout(()=>tryIt(n-1),500);
+        else this.handleDeepLink('chat');
+      };
+      if(c2&&c2!==this.state.code) tryIt(12); else this.handleDeepLink('chat');
+      return;
     } else if(go.indexOf('rel:')===0){
       /* A release email's button: rel:CODE:fundId. Someone in several groups
          may be looking at another one, where that fundamental could still be
