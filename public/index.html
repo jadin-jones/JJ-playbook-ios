@@ -9525,7 +9525,14 @@ function fb(){ try{ if(_db) return _db; if(typeof firebase==='undefined') return
      until our timeout fires and sign-in looks "offline" on a full signal.
      Auto-detect falls back to long-polling when that happens. Local
      persistence then makes every later read instant and survives a dropout. */
-  try{ _db.settings({experimentalAutoDetectLongPolling:true,merge:true}); }catch(e){}
+  /* On iPhone and iPad (every browser there is WebKit, and the home-screen
+     app most of all) the streaming transport and the auto-detection both
+     stall for ten seconds or more at a time: a group took 15 seconds to open
+     and saving a notification token another 14. Long-polling from the start
+     has no such stall, so those devices use it outright. */
+  const _ios=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  try{ _db.settings(_ios?{experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true}
+                        :{experimentalAutoDetectLongPolling:true,merge:true}); }catch(e){ console.warn('firestore settings',e); }
   try{ _db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
   return _db; }catch(e){ return null; } }
 /* Firebase Auth (login) is not in the base bundle; load it on demand. Version must match the rest of Firebase (10.12.2) or the SDK conflicts.
@@ -10019,6 +10026,35 @@ function withTimeout(p,ms){ let t; return Promise.race([
   new Promise((_,r)=>{ t=setTimeout(()=>r(new Error('timeout')),ms); })]); }
 /* One slow read should not end the attempt. Try again, briefly backing off,
    before anyone is told the network is at fault. */
+/* One record, read over plain HTTPS instead of Firestore's own connection.
+   Same rules, same signed-in user; it answers in one round trip whatever
+   state the SDK's connection is in. Only for the {value} records the store
+   helpers read. */
+async function restDoc(key){
+  const h={}; try{ const u=firebase.auth&&firebase.auth().currentUser; if(u) h.Authorization='Bearer '+await u.getIdToken(); }catch(e){}
+  const r=await fetch('https://firestore.googleapis.com/v1/projects/'+FIREBASE_CONFIG.projectId
+    +'/databases/(default)/documents/'+COLL+'/'+encodeURIComponent(key),{headers:h,cache:'no-store'});
+  if(r.status===404) return {exists:false,data:()=>undefined};
+  if(!r.ok) throw new Error('rest '+r.status);
+  const f=((await r.json())||{}).fields||{}, val=f.value&&f.value.stringValue;
+  if(typeof val!=='string') throw new Error('rest shape');
+  return {exists:true,data:()=>({value:val})};
+}
+/* A read that does not wait on a stalled connection. The SDK is asked first;
+   if it has not answered in a second and a half the same record is also
+   fetched over HTTPS, and whichever answers first is used. An error from the
+   SDK still counts (it is the one that knows about permissions); an error
+   from the HTTPS read is ignored and the SDK is left to answer. */
+const HEDGE_MS=1500;
+function docGet(db,key){
+  return new Promise((res,rej)=>{
+    let done=false;
+    const t=setTimeout(()=>{ if(done) return;
+      restDoc(key).then(v=>{ if(!done){ done=true; console.warn('read via https',key); res(v); } },()=>{}); },HEDGE_MS);
+    db.collection(COLL).doc(key).get().then(v=>{ if(!done){ done=true; clearTimeout(t); res(v); } },
+      e=>{ if(!done){ done=true; clearTimeout(t); rej(e); } });
+  });
+}
 async function attempt(fn,tries,ms){
   /* Callers ask for generous ceilings; the real bound is kept here so no single
      read can hold a screen for anything like a minute. */
@@ -10035,7 +10071,7 @@ async function attempt(fn,tries,ms){
 function cacheGet(key){ try{ const raw=localStorage.getItem('jjc:'+key); return raw==null?undefined:JSON.parse(raw); }catch(e){ return undefined; } }
 function cachePut(key,val){ try{ localStorage.setItem('jjc:'+key,JSON.stringify(val)); }catch(e){} }
 async function sget(key){ await fbReady(); await authReady(); try{ const db=fb(); if(db){
-    try{ const d=await attempt(()=>db.collection(COLL).doc(key).get(),3,8000);
+    try{ const d=await attempt(()=>docGet(db,key),3,8000);
       const v=d.exists?JSON.parse(d.data().value):null; cachePut(key,v); return v; }
     catch(e){ const c=cacheGet(key); if(c!==undefined){ console.warn('sget cached',key); return c; } throw e; } }
   const raw=localStorage.getItem('jj:'+key); return raw==null?null:JSON.parse(raw); }catch(e){ console.error('sget',key,e); return null; } }
@@ -10047,7 +10083,7 @@ async function sgetStrict(key){
   await fbReady();
   await authReady();
   const db=fb();
-  if(db){ const d=await attempt(()=>db.collection(COLL).doc(key).get(),3,8000);
+  if(db){ const d=await attempt(()=>docGet(db,key),3,8000);
     const v=d.exists?JSON.parse(d.data().value):null; cachePut(key,v); return v; }
   const raw=localStorage.getItem('jj:'+key); return raw==null?null:JSON.parse(raw);
 }
@@ -11844,35 +11880,45 @@ class Component extends DCLogic {
       if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       const token=await this.pushStep(firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg}),25000,'token');
       if(!token) throw new Error('no token');
-      this.setState({pushMsg:'Saving\u2026'});
-      const pkey=this.pushKey(null,this.state.idkey||token.slice(0,12));
-      const prev=(await this.pushStep(sget(pkey),15000,'save').catch(()=>({})))||{};
-      await this.pushStep(sset(pkey,Object.assign({},prev,{
-        token, name:this.state.name||'', code:this.state.code||'',
-        idkey:this.state.idkey||'', at:Date.now(), active:true
-      })),15000,'save');
-      /* This program is on. Their other programs are written before the
-         switch says done, and any that could not be are named. */
+      /* The phone has said yes and handed over its token: that is the part
+         that needed the person. The switch says on now; saving the token and
+         the other groups carries on behind it, and the switch goes back with
+         a reason if the save does not land. */
       this.markPushOn();
-      this.setState({pushOn:true,pushMsg:'Setting up your other groups\u2026'});
-      const all=await this.pushStep(this.registerPushEverywhere(token),30000,'your other groups')
-        .catch(e=>{ console.warn('registerPushEverywhere',e); return null; });
-      const msg=this.pushEverywhereMsg(all);
-      this.setState({pushBusy:false,pushMsg:msg||'\u2713 Notifications are on for this device, for all your groups.'});
-      if(msg) this.toast('Notifications are only partly on',true); else this.toast('Notifications enabled');
-      /* Anything after this is housekeeping and must never hold the button. */
-      this.markPushAsked();
-      this.syncReminderPrefs().catch(()=>{});
-      this.attachForegroundPush(reg);
-      // Prove it works end to end — this banner comes from the same code path
-      // a real push uses, so if it doesn't appear the problem is the device,
-      // not the server.
-      reg.showNotification('Notifications are on',{
-        body:'This is what a Playbook alert will look like.',
-        icon:'assets/icon-192.png', badge:'assets/icon-192.png',
-        tag:'jj-welcome', renotify:true, vibrate:[80,40,80],
-        data:{url:'./index.html'}
-      }).catch(()=>{});
+      this.setState({pushBusy:false,pushOn:true,pushAsk:false,pushMsg:'\u2713 Notifications are on for this device.'});
+      this.toast('Notifications enabled');
+      (async()=>{
+        try{
+          const pkey=this.pushKey(null,this.state.idkey||token.slice(0,12));
+          const rec=async()=>{ const prev=(await sget(pkey).catch(()=>({})))||{};
+            await this.pushStep(sset(pkey,Object.assign({},prev,{
+              token, name:this.state.name||'', code:this.state.code||'',
+              idkey:this.state.idkey||'', at:Date.now(), active:true
+            })),15000,'save'); };
+          try{ await rec(); }catch(e1){ console.warn('push save, retrying',e1); await new Promise(r=>setTimeout(r,1500)); await rec(); }
+          const all=await this.pushStep(this.registerPushEverywhere(token),30000,'your other groups')
+            .catch(e=>{ console.warn('registerPushEverywhere',e); return null; });
+          const msg=this.pushEverywhereMsg(all);
+          this.setState({pushMsg:msg||'\u2713 Notifications are on for this device, for all your groups.'});
+          if(msg) this.toast('Notifications are only partly on',true);
+          this.markPushAsked();
+          this.syncReminderPrefs().catch(()=>{});
+          this.attachForegroundPush(reg);
+          // Prove it works end to end — this banner comes from the same code path
+          // a real push uses, so if it doesn't appear the problem is the device,
+          // not the server.
+          reg.showNotification('Notifications are on',{
+            body:'This is what a Playbook alert will look like.',
+            icon:'assets/icon-192.png', badge:'assets/icon-192.png',
+            tag:'jj-welcome', renotify:true, vibrate:[80,40,80],
+            data:{url:'./index.html'}
+          }).catch(()=>{});
+        }catch(e){
+          console.error('push save',e);
+          this.setState({pushOn:false,pushMsg:'Could not finish turning notifications on \u2014 '+((e&&e.message)||'unknown')+'. Try again from My Profile.'});
+          this.toast('Notifications did not finish turning on',true);
+        }
+      })();
     }catch(e){
       console.error(e);
       this.setState({pushBusy:false,pushMsg:'Couldn\u2019t turn notifications on \u2014 '+((e&&e.message)||'unknown')+'. Close the app fully and try again from My Profile.'});
@@ -14056,7 +14102,7 @@ class Component extends DCLogic {
   async pickProgram(g){
     const s=this.state;
     if(s.role==='leader'&&g.code===s.code) return this.setState({view:this.isTT()?'tthome':'home',gatePrograms:[],gateAddCode:''});
-    this.setState({gatePickBusy:true});
+    this.setState({gatePickBusy:true,gatePickCode:g.code});
     /* An Admin view address opening a group for the first time: their member
        record is made now, under their own name, then the group opens. */
     if(g.needsJoin){
@@ -14066,8 +14112,13 @@ class Component extends DCLogic {
       if(!r.ok){ this.setState({gatePickBusy:false}); return this.toast(r.error||'Could not open that group',true); }
       g=Object.assign({},g,{name,needsJoin:false});
     }
-    const ok=await this.loadLeader(g.code,g.idkey,g.name,currentUserEmail());
-    this.setState(ok?{gatePickBusy:false,gatePrograms:[],gateAddCode:''}:{gatePickBusy:false,booting:false});
+    /* A first read that fails is tried once more before anyone is told the
+       connection is at fault: the second nearly always answers at once. */
+    this._quietLoad=true;
+    let ok=false;
+    try{ ok=await this.loadLeader(g.code,g.idkey,g.name,currentUserEmail()); } finally{ this._quietLoad=false; }
+    if(!ok&&!this._revoked) ok=await this.loadLeader(g.code,g.idkey,g.name,currentUserEmail());
+    this.setState(ok?{gatePickBusy:false,gatePickCode:'',gatePrograms:[],gateAddCode:''}:{gatePickBusy:false,gatePickCode:'',booting:false});
   }
   async switchGroup(g){
     if(!g||g.code===this.state.code) return;
@@ -14102,7 +14153,7 @@ class Component extends DCLogic {
       // Could not reach the record. Stop here rather than start a blank one —
       // their work is safe in the database and a retry will find it.
       console.error('loadLeader',e);
-      if(warm) return false;
+      if(warm||this._quietLoad) return false;
       this.setState({booting:false});
       this.toast('Could not reach your account — check your connection and try again',true);
       return false;
@@ -19952,7 +20003,8 @@ class Component extends DCLogic {
     const pbPicks=picks.filter(g=>g.product!=='tt'), ttPicks=picks.filter(g=>g.product==='tt');
     const pickRow=g=>{ const here=fromApp&&g.code===s.code, tt=g.product==='tt';
       const id=tt?('Twin Thieves · '+(g.code==='TT10'?'10':'36')+' lessons'):g.code;
-      return {isHead:false,isPick:true,label:tt?'Twin Thieves Leadership':(g.orgName||g.code),sub:here?id+' · you are here':id,
+      const opening=!!s.gatePickBusy&&s.gatePickCode===g.code;
+      return {isHead:false,isPick:true,label:tt?'Twin Thieves Leadership':(g.orgName||g.code),sub:opening?'Opening…':(here?id+' · you are here':id),
         isNew:!!g.needsJoin,
         style:'display:block;width:100%;max-width:300px;margin:0 auto 10px;background:#FFFFFF;color:#0C1B2E;border:2px solid '
           +(here?'#FADA01':'#FFFFFF')+';border-radius:14px;padding:12px 16px;font-family:inherit;cursor:pointer;text-align:left;box-shadow:0 6px 22px rgba(0,0,0,.25)',
