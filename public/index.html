@@ -960,9 +960,12 @@ sc-if,sc-for{display:none!important}
 </div>
 <svg sc-camel-view-box="-62 4 364 280" style="width:100%;height:auto;display:block;margin:14px 0 2px;overflow:visible">
 <polygon points="150,10 -4,274 -68,274 -58,250" fill="#0A1F3A"></polygon>
-<g style="{{ pyrBandStyle }}">
-<polygon points="10,250 290,250 304,274 -4,274" fill="#0C2647" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
-<text x="150" y="265.6" text-anchor="middle" style="fill:#FFFFFF;font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none">THE TWIN THIEVES</text>
+<g sc-camel-on-click="{{ onPyrBand }}" style="{{ pyrBandStyle }}">
+<polygon points="10,250 290,250 304,274 -4,274" fill="{{ pyrBandFill }}" stroke="rgba(255,255,255,.28)" stroke-width="1"></polygon>
+<text x="150" y="265.6" text-anchor="middle" style="{{ pyrBandTextStyle }}">THE TWIN THIEVES</text>
+<sc-for list="{{ pyrBandLocks }}" as="bk" hint-placeholder-count="0">
+<g style="pointer-events:none"><circle cx="{{ bk.x }}" cy="{{ bk.y }}" r="7.5" fill="#0A1F3A" stroke="rgba(255,255,255,.3)" stroke-width="1"></circle><text x="{{ bk.x }}" y="{{ bk.ty }}" text-anchor="middle" font-size="8.5">🔒</text></g>
+</sc-for>
 </g>
 <sc-for list="{{ tierMarks }}" as="tm" hint-placeholder-count="0">
 <foreignObject x="{{ tm.x }}" y="{{ tm.y }}" width="{{ tm.w }}" height="{{ tm.h }}" style="overflow:visible;pointer-events:none">
@@ -20592,7 +20595,17 @@ class Component extends DCLogic {
     Object.assign(v,this.pyramidVM(allMods));
     /* The THE TWIN THIEVES band under the pyramid rises with the blocks
        (jjCellRise, only while ringsIn), placed last: after the base row. */
-    v.pyrBandStyle='pointer-events:none;'+(s.ringsIn?('animation:jjCellRise .62s cubic-bezier(.22,.9,.3,1) '+(0.05+(v.cells||[]).length*0.055).toFixed(3)+'s backwards;'):'');
+    /* The band is the Introduction (The Twin Thieves) and behaves like every
+       block above it: a tap opens it, and while it is locked it carries the
+       same lock badge and says when it opens. */
+    { const tm=allMods.find(m=>m&&!m.tier&&(m.iconKey==='twinthieves'||/twin\s*thieves/i.test(String(m.name||''))));
+      const lk=!!tm&&!this.fundUnlocked(tm), dn=!!tm&&!lk&&this.fundLit(tm);
+      v.pyrBandFill=dn?'#FADA01':'#0C2647';
+      v.pyrBandTextStyle='fill:'+(dn?'#0C2647':(lk?'#7E8D9C':'#FFFFFF'))+';font-family:Montserrat,sans-serif;font-size:10.5px;font-weight:900;letter-spacing:1.6px;pointer-events:none';
+      v.pyrBandLocks=lk?[{x:232,y:262,ty:265}]:[];
+      v.pyrBandCursor=tm?('cursor:'+(lk?'default':'pointer')+';'):'pointer-events:none;';
+      v.onPyrBand=!tm?(()=>{}):(lk?(()=>this.toast('Unlocks '+fmtDate(this.fundUnlockDate(tm)))):(()=>this.go('fund',{fundId:tm.id}))); }
+    v.pyrBandStyle=v.pyrBandCursor+(s.ringsIn?('animation:jjCellRise .62s cubic-bezier(.22,.9,.3,1) '+(0.05+(v.cells||[]).length*0.055).toFixed(3)+'s backwards;'):'');
     // Sections with no tier are part of the playbook but not part of the
     // pyramid — the introduction reading sits here.
     // The wedge to the left of the pyramid was dead space — label the three
