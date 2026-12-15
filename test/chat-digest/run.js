@@ -28,17 +28,18 @@ const fn = require(path.join(__dirname, '../../netlify/functions/chat-digest.js'
 const T = fn._test;
 const at = iso => Date.parse(iso);
 
-/* ---- the sending hour: 5:00pm Central, winter (UTC-6) and summer (UTC-5) ---- */
-assert.strictEqual(T.period(at('2026-12-15T22:59:00Z')), null);                  // 4:59pm
-const p = T.period(at('2026-12-15T23:05:00Z'));                                  // 5:05pm
+/* ---- the sending hour: from 2:30pm Central, winter (UTC-6) and summer (UTC-5) ---- */
+assert.strictEqual(T.period(at('2026-12-15T20:29:00Z')), null);                  // 2:29pm
+const p = T.period(at('2026-12-15T20:35:00Z'));                                  // 2:35pm
 assert.deepStrictEqual([p.date, new Date(p.to).toISOString(), new Date(p.from).toISOString()],
-  ['2026-12-15', '2026-12-15T23:00:00.000Z', '2026-12-14T23:00:00.000Z']);
-assert.strictEqual(T.period(at('2026-12-16T00:00:00Z')), null);                  // 6:00pm
+  ['2026-12-15', '2026-12-15T20:30:00.000Z', '2026-12-14T20:30:00.000Z']);
+assert.ok(T.period(at('2026-12-15T21:29:00Z')));                                 // 3:29pm, still in the hour
+assert.strictEqual(T.period(at('2026-12-15T21:30:00Z')), null);                  // 3:30pm
 assert.strictEqual(T.period(at('2026-12-15T13:05:00Z')), null);                  // 7:05am
-assert.strictEqual(new Date(T.period(at('2026-07-01T22:10:00Z')).to).toISOString(), '2026-07-01T22:00:00.000Z');
-// the day the clocks go forward (8 Mar 2026): the period still starts at 5:00pm the day before
-const dst = T.period(at('2026-03-08T22:10:00Z'));
-assert.strictEqual(new Date(dst.from).toISOString(), '2026-03-07T23:00:00.000Z');
+assert.strictEqual(new Date(T.period(at('2026-07-01T19:40:00Z')).to).toISOString(), '2026-07-01T19:30:00.000Z');
+// the day the clocks go forward (8 Mar 2026): the period still starts at 2:30pm the day before
+const dst = T.period(at('2026-03-08T19:40:00Z'));
+assert.strictEqual(new Date(dst.from).toISOString(), '2026-03-07T20:30:00.000Z');
 
 /* ---- which groups ---- */
 assert.ok(T.chatOn({ chatEnabled: true }));
@@ -65,12 +66,12 @@ assert.ok(mail.html.includes('A &amp; B &lt;Co&gt;') && mail.html.includes('Ann 
 assert.ok(mail.html.includes('Open the chat') && mail.text.includes('https://x/?go=chat%3AX'));
 
 /* ---- a whole run ---- */
-const NOW = at('2026-12-15T23:05:00Z');
+const NOW = at('2026-12-15T20:35:00Z');
 put('org:COMMUNITY26', { code: 'COMMUNITY26', name: 'Championship Playbook Community' });
 put('org:QUIET26', { code: 'QUIET26', name: 'Quiet Co', chatEnabled: true });
 put('org:NOCHAT26', { code: 'NOCHAT26', name: 'No Chat Co' });
 store['chat:COMMUNITY26'] = { messages: [
-  { id: 'old', authorIdkey: 'a', authorName: 'Ann Lee', body: 'SECRET-OLD', createdAt: at('2026-12-14T20:00:00Z') },   // before the period
+  { id: 'old', authorIdkey: 'a', authorName: 'Ann Lee', body: 'SECRET-OLD', createdAt: at('2026-12-14T19:00:00Z') },   // before the period
   { id: 'm1', authorIdkey: 'a', authorName: 'Ann Lee', body: 'SECRET-ONE', createdAt: at('2026-12-15T15:00:00Z') },
   { id: 'm2', authorIdkey: 'a', authorName: 'Ann Lee', body: 'SECRET-TWO', createdAt: at('2026-12-15T16:00:00Z'), mentions: ['b'] }
 ] };
@@ -91,7 +92,7 @@ put('resp:NOCHAT26:n1', { name: 'N', email: 'n@x.com' });
   assert.deepStrictEqual([r.groups, r.sent, r.failed, r.quiet], [1, 1, 1, 1]);
   assert.deepStrictEqual(sent.map(m => m.to), ['bob@x.com']);
   assert.strictEqual(sent[0].subject, '2 new messages in the Championship Playbook Community chat');
-  assert.ok(sent[0].html.includes('Ann Lee posted today.') && sent[0].html.includes('Ann Lee mentioned you.'));
+  assert.ok(sent[0].html.includes('Ann Lee posted in the last day.') && sent[0].html.includes('Ann Lee mentioned you.'));
   assert.ok(sent[0].html.includes('?go=chat%3ACOMMUNITY26'));
   assert.ok(!/SECRET/.test(sent[0].html + sent[0].text), 'no message text in the email');
   const mark = JSON.parse(store['chatdig:COMMUNITY26'].value);
@@ -104,12 +105,12 @@ put('resp:NOCHAT26:n1', { name: 'N', email: 'n@x.com' });
   assert.strictEqual(sent.length, 1);
 
   // outside the hour: nothing at all
-  Date.now = () => at('2026-12-16T01:00:00Z');
+  Date.now = () => at('2026-12-15T23:00:00Z');
   r = JSON.parse((await fn.handler()).body);
   assert.ok(r.idle && sent.length === 1);
 
   // next day, nothing new: no email; a message at 7:00pm yesterday would have counted
-  Date.now = () => at('2026-12-16T23:05:00Z');
+  Date.now = () => at('2026-12-16T20:35:00Z');
   r = JSON.parse((await fn.handler()).body);
   assert.deepStrictEqual([r.groups, r.sent], [0, 0]);
   store['chat:COMMUNITY26'].messages.push({ id: 'eve', authorIdkey: 'b', authorName: 'Bob Ray', body: 'late', createdAt: at('2026-12-16T01:00:00Z') });

@@ -1,16 +1,16 @@
-/* One email at the end of the day to a group's members when its chat had
- * new messages: who posted and how many, with a button back into the chat.
- * No messages that day, no email.
+/* One email a day to a group's members when its chat had new messages: who
+ * posted and how many, with a button back into the chat. No messages, no
+ * email.
  *
- * Scheduled (netlify.toml: every 10 minutes through the two UTC hours that
- * can be 5:00pm Central). It mails only in the hour from 5:00pm Central.
+ * Scheduled (netlify.toml: every 10 minutes through the UTC hours that can
+ * hold 2:30pm Central). It mails only in the hour from 2:30pm Central.
  *
- * "That day" is the 24 hours up to 5:00pm Central, so a message sent in the
- * evening is in tomorrow's email and none is missed.
+ * It covers the 24 hours up to 2:30pm Central, so a message sent later in
+ * the day is in tomorrow's email and none is missed.
  *
  * Who gets it: every member of the group with a usable email address, except
  *  - someone whose access was removed (rev:CODE:IDKEY),
- *  - someone who wrote every one of the day's messages themselves.
+ *  - someone who wrote every one of those messages themselves.
  * The email never carries the text of a message, only names and a count.
  *
  * Groups: those whose chat is on, by the same test as the app's chatOn():
@@ -36,10 +36,10 @@ const { centralAt } = require('./release-email')._test;
 const COLL = 'jj_playbook';
 const LIVE_PROJECT = 'test-6b2ab';
 const DAY = 86400000;
-const WINDOW = 60 * 60 * 1000;           // mail only in the hour from 5:00pm Central
+const WINDOW = 60 * 60 * 1000;           // mail only in the hour from 2:30pm Central
 const BUDGET_MS = 20000;                 // stop before Netlify's 30s limit
 const TZ = 'America/Chicago';
-const SEND_HOUR = 17;
+const SEND_HOUR = 14, SEND_MIN = 30;
 const FROM_NAME = 'Jadin | Jones Team';
 const TT_PROGRAMS = ['TT36', 'TT10'];
 
@@ -61,9 +61,10 @@ const centralDate = t => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 
 /* The day's send, when `now` is inside its hour: { date, from, to }, else null. */
 function period(now) {
   const date = centralDate(now);
-  const to = centralAt(date, SEND_HOUR);
+  const at = d => { const t = centralAt(d, SEND_HOUR); return t == null ? null : t + SEND_MIN * 60000; };
+  const to = at(date);
   if (to == null || now < to || now - to >= WINDOW) return null;
-  const from = centralAt(centralDate(to - DAY + 3600000), SEND_HOUR);   // 5:00pm the day before, DST-safe
+  const from = at(centralDate(to - DAY + 3600000));   // 2:30pm the day before, DST-safe
   return { date, from, to };
 }
 
@@ -103,7 +104,7 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
   const home = String(site || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
   const n = count + (count === 1 ? ' new message' : ' new messages');
   const subject = n + ' in the ' + orgName + ' chat';
-  const who = nameList(names) + ' posted today.';
+  const who = nameList(names) + ' posted in the last day.';
   const at = (mentioned && mentioned.length) ? nameList(mentioned) + ' mentioned you.' : '';
   const text = [n + ' in the ' + orgName + ' chat.', '', who].concat(at ? [at] : [])
     .concat(['', 'Open the chat:', link, '', 'Questions? Contact ' + mail, 'Jadin | Jones Team']).join('\n');
