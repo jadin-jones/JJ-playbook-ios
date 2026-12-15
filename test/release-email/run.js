@@ -54,6 +54,7 @@ assert.deepStrictEqual(names('2026-12-10T13:05:00Z'), []);
 const mail = T.render({ orgName: 'A & B <Co>', fundName: 'Energy', link: 'https://playbook.jadin-jones.com/?go=fund%3Aenergy' });
 assert.ok(mail.subject === 'Energy is now open in A & B <Co>');
 assert.ok(mail.html.includes('A &amp; B &lt;Co&gt;') && !mail.html.includes('<Co>'));
+assert.ok(mail.html.includes('On an iPhone?') && mail.text.includes('On an iPhone?'));
 assert.ok(mail.html.includes('Open the fundamental') && mail.html.includes('?go=fund%3Aenergy') && mail.text.includes('Energy is now open.'));
 /* ---- the log of who it went to ---- */
 const R = { org: { code: 'COMMUNITY26', name: 'Community' }, m: { id: 'twin', name: 'Twin Thieves' }, at: 5 };
