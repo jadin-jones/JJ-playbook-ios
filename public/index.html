@@ -800,7 +800,7 @@ sc-if,sc-for{display:none!important}
 <sc-for list="{{ gatePickList }}" as="gp" hint-placeholder-count="2">
 <sc-if value="{{ gp.isHead }}" hint-placeholder-val="{{ false }}"><p style="text-align:center;font-weight:900;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#FADA01;margin:16px 0 8px">{{ gp.text }}</p></sc-if>
 <sc-if value="{{ gp.isPick }}" hint-placeholder-val="{{ true }}">
-<button sc-camel-on-click="{{ gp.onPick }}" style="{{ gp.style }}"><span style="display:block;font-weight:900;font-size:15px;line-height:1.2">{{ gp.label }}</span><span style="display:block;font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7E8D9C;margin-top:3px">{{ gp.sub }}</span></button>
+<button sc-camel-on-click="{{ gp.onPick }}" style="{{ gp.style }}"><span style="display:block;font-weight:900;font-size:15px;line-height:1.2">{{ gp.label }}</span><span style="display:flex;align-items:center;gap:8px;margin-top:3px"><span style="flex:1;min-width:0;font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7E8D9C">{{ gp.sub }}</span><sc-if value="{{ gp.isNew }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#0C2647;color:#FADA01;border-radius:999px;padding:3px 9px;font-weight:900;font-size:9px;letter-spacing:.12em;text-transform:uppercase">Not opened yet</span></sc-if></span></button>
 </sc-if>
 </sc-for>
 <p style="text-align:center;font-weight:900;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6FC0EA;margin:18px 0 8px">Have a new code?</p>
@@ -1121,6 +1121,10 @@ sc-if,sc-for{display:none!important}
 <i style="flex:1;height:2px;background:#DCE6F0;display:block"></i>
 </div>
 <sc-for list="{{ t.funds }}" as="f" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:9px">
+<sc-if value="{{ f.showPeek }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ f.onPeek }}" title="Admin view: open this fundamental" aria-label="Admin view: open this fundamental" style="flex:none;width:30px;height:30px;margin-bottom:9px;border-radius:50%;border:2px solid #0C2647;background:#FADA01;color:#0C2647;font-family:inherit;font-weight:900;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">→</button>
+</sc-if>
 <button sc-camel-on-click="{{ f.onOpen }}" style="{{ f.cardStyle }}">
 <span style="{{ f.iconWrapStyle }}"><img sc-camel-src="{{ f.icon }}" alt="" style="{{ f.iconStyle }}"></span>
 <span style="flex:1;min-width:0;text-align:left">
@@ -1133,6 +1137,7 @@ sc-if,sc-for{display:none!important}
 </span>
 <span style="{{ f.statusStyle }}">{{ f.status }}</span>
 </button>
+</div>
 </sc-for>
 </div>
 </sc-for>
@@ -9587,6 +9592,11 @@ function currentUserEmail(){ return _authUser?_authUser.email:null; }
    everything already, so they skip the round trip. */
 const ADMIN_EMAILS=['charlie@jadin-jones.com','lucas@jadin-jones.com','review@jadin-jones.com'];
 const isAdminEmail=e=>ADMIN_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
+/* Who gets "Admin view": a member of every Playbook group by default (My
+   groups lists them all), and a circle beside each locked fundamental that
+   opens it anyway. One address for now. */
+const ADMIN_VIEW_EMAILS=['charlie@jadin-jones.com'];
+const isAdminViewEmail=e=>ADMIN_VIEW_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
 /* The ID token for a server call. The functions read email_verified from the
    token itself, and a token issued before the link was clicked still says
    false for up to an hour, even once the saved user says verified (another
@@ -11115,9 +11125,9 @@ class Component extends DCLogic {
        cannot be read, a saved session is used when there is one. */
     try{ await _authRedirect; }catch(e){}
     const fresh=signedOutAtLoad||_authRedirectUser;
-    if(!isAdminEmail(me)&&(fresh||!saved)){
+    if((!isAdminEmail(me)||isAdminViewEmail(me))&&(fresh||!saved)){
       this.setState({booting:true});
-      const progs=await this.myPrograms(me).catch(()=>null);
+      const progs=await this.gateProgramsFor(me);
       if(progs&&progs.length)
         return this.setState(this.withInvite({booting:false,view:'gate',known:null,gatePrograms:progs,enterNewCode:false}));
       if(progs){
@@ -13930,7 +13940,8 @@ class Component extends DCLogic {
     return rows.filter(Boolean).sort((x,y)=>(x.orgName||'').localeCompare(y.orgName||''));
   }
   async loadMyGroups(email){
-    const out=await this.myPrograms(email).catch(()=>null);
+    const out0=await this.gateProgramsFor(email);
+    const out=out0?out0.filter(g=>!g.needsJoin):out0;
     /* Twin Thieves has no notifications: whether they are also in a Playbook
        program decides if a Twin Thieves screen may offer them (null: not
        known, so no offer). Someone in both keeps the offer as before. */
@@ -13967,7 +13978,8 @@ class Component extends DCLogic {
       if(!org) return {ok:false,error:'No group found for '+code};
       if(revoked) return {ok:false,error:'Your access to '+(org.name||code)+' has ended. Ask their program lead to restore it.'};
       const allow=org.allowlist||[];
-      if(allow.length&&allow.indexOf(email)<0)
+      // An Admin view address belongs to every group, whatever its approved list says.
+      if(allow.length&&allow.indexOf(email)<0&&!isAdminViewEmail(email))
         return {ok:false,error:email+' is not approved for '+(org.name||code)+'. Ask their program lead to add it.'};
       let resp=null; try{ resp=await sget('resp:'+code+':'+idkey); }catch(e){}
       if(!resp) resp={name,email,idkey,code,joinedAt:Date.now(),progress:{}};
@@ -14003,9 +14015,30 @@ class Component extends DCLogic {
   /* My groups from inside the app: the same screen, without signing out. */
   async openMyGroups(){
     this.setState({booting:true});
-    const progs=await this.myPrograms(currentUserEmail()).catch(()=>null);
+    const progs=await this.gateProgramsFor(currentUserEmail());
     this.setState({booting:false,view:'gate',gatePrograms:progs||[],enterNewCode:false,gateAddCode:''});
     if(!progs) this.toast('Could not load your groups — check your connection and try again',true);
+  }
+  /* My groups for this account. For most people that is myPrograms(): the
+     groups they belong to. An Admin view address is a member of every
+     Playbook group by default: each one is listed, and one they have no
+     record in yet is marked needsJoin, to be made on first opening
+     (pickProgram). null when the list could not be read. */
+  async gateProgramsFor(email){
+    const progs=await this.myPrograms(email).catch(()=>null);
+    const em=String(email||'').trim().toLowerCase();
+    if(!isAdminViewEmail(em)||!isAdminViewEmail(currentUserEmail())) return progs;
+    let all=null; try{ all=await slistDocs('org:'); }catch(e){ console.warn('gateProgramsFor',e); }
+    if(!all) return progs;
+    const idkey=slug(em), tt=(progs||[]).filter(g=>g.product==='tt');
+    const rows=await Promise.all(all.filter(o=>o&&o.code&&o.product!=='tt').map(async o=>{
+      try{
+        const [rev,resp]=await Promise.all([sgetStrict('rev:'+o.code+':'+idkey),sgetStrict('resp:'+o.code+':'+idkey)]);
+        if(rev) return null;
+        return {code:o.code,idkey,name:(resp&&resp.name)||'',orgName:o.name||o.code,product:'pb',needsJoin:!resp};
+      }catch(e){ return null; }
+    }));
+    return rows.filter(Boolean).sort((x,y)=>(x.orgName||'').localeCompare(y.orgName||'')).concat(tt);
   }
   /* A card on My groups. loadLeader checks the tombstone again, so a group
      revoked since the list was read still ends in the revoked screen. The
@@ -14014,6 +14047,15 @@ class Component extends DCLogic {
     const s=this.state;
     if(s.role==='leader'&&g.code===s.code) return this.setState({view:this.isTT()?'tthome':'home',gatePrograms:[],gateAddCode:''});
     this.setState({gatePickBusy:true});
+    /* An Admin view address opening a group for the first time: their member
+       record is made now, under their own name, then the group opens. */
+    if(g.needsJoin){
+      const name=((s.gatePrograms||[]).find(x=>x.name)||{}).name||(s.resp&&s.resp.name)
+        ||((firebase.auth().currentUser||{}).displayName)||'';
+      const r=name?await this.addProgram(g.code,name):{ok:false,error:'Could not read your name from your account'};
+      if(!r.ok){ this.setState({gatePickBusy:false}); return this.toast(r.error||'Could not open that group',true); }
+      g=Object.assign({},g,{name,needsJoin:false});
+    }
     const ok=await this.loadLeader(g.code,g.idkey,g.name,currentUserEmail());
     this.setState(ok?{gatePickBusy:false,gatePrograms:[],gateAddCode:''}:{gatePickBusy:false,booting:false});
   }
@@ -15004,9 +15046,16 @@ class Component extends DCLogic {
        and an admin turns it off — the opposite of the drip-fed material. */
     if(id==='stoplight') return rel.stoplight!==false;
     return rel[id]===true; }
+  /* Admin view of one locked fundamental: an Admin view address tapped the
+     circle beside it. It holds only while they are inside that fundamental,
+     so the list they come back to shows the locks exactly as members see them. */
+  adminPeeking(m){ const s=this.state;
+    return !!(m&&s.adminPeek&&s.adminPeek===m.id&&s.fundId===m.id
+      &&(s.view==='fund'||s.view==='item'||s.view==='tool')&&isAdminViewEmail(currentUserEmail())); }
   fundUnlocked(m){ const s=this.state;    if(m&&(m.id==='deepwork'||m.id==='routine'||m.id==='stoplight')) return this.released(m.id);
     if(m&&m.id==='bamboo') return true;
     if(s.previewMode) return true;
+    if(this.adminPeeking(m)) return true;
     if(s.org&&s.org.forceUnlocked&&s.org.forceUnlocked[m.id]) return true;
     const exact=this.fundReleaseAt(m);
     if(exact!=null) return Date.now()>=exact;
@@ -15032,6 +15081,7 @@ class Component extends DCLogic {
     }
     return slot(drip.findIndex(x=>x.id===(it&&it.id))); }
   itemUnlocked(m,it){ const s=this.state; if(!it||it.enabled===false) return false; if(s.previewMode) return true;
+    if(this.adminPeeking(m)) return true;
     if(!this.fundUnlocked(m)) return false;
     // The Introduction is not part of the pyramid and is not on the weekly
     // drip. All of it is open from day one, and stays open — a leader can go
@@ -19862,6 +19912,7 @@ class Component extends DCLogic {
     const pickRow=g=>{ const here=fromApp&&g.code===s.code, tt=g.product==='tt';
       const id=tt?('Twin Thieves · '+(g.code==='TT10'?'10':'36')+' lessons'):g.code;
       return {isHead:false,isPick:true,label:tt?'Twin Thieves Leadership':(g.orgName||g.code),sub:here?id+' · you are here':id,
+        isNew:!!g.needsJoin,
         style:'display:block;width:100%;max-width:300px;margin:0 auto 10px;background:#FFFFFF;color:#0C1B2E;border:2px solid '
           +(here?'#FADA01':'#FFFFFF')+';border-radius:14px;padding:12px 16px;font-family:inherit;cursor:pointer;text-align:left;box-shadow:0 6px 22px rgba(0,0,0,.25)',
         onPick:()=>{ if(s.gatePickBusy) return; this.pickProgram(g); }}; };
@@ -20597,7 +20648,7 @@ class Component extends DCLogic {
         chip:(!locked&&!started&&!!(s.newFunds||{})[m.id])?'New':'',
         chipStyle:(!locked&&!started&&!!(s.newFunds||{})[m.id])?'font-weight:800;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:5px;background:#FADA01;color:#0C1B2E':'display:none',
         nameStyle:'font-weight:800;font-size:'+((m.name||'').length>16?'13px':'16px')+';text-transform:uppercase;letter-spacing:.01em;line-height:1.15;color:'+(locked?'#7E8D9C':'#0C1B2E'),
-        cardStyle:'display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:'+(locked?'#EDF2F7':'#fff')+';border:1px solid #DCE6F0;border-radius:13px;padding:13px 14px;margin-bottom:9px;cursor:'+(locked?'default':'pointer'),
+        cardStyle:'display:flex;align-items:center;gap:12px;flex:1;min-width:0;width:100%;text-align:left;background:'+(locked?'#EDF2F7':'#fff')+';border:1px solid #DCE6F0;border-radius:13px;padding:13px 14px;margin-bottom:9px;cursor:'+(locked?'default':'pointer'),
         iconWrapStyle:'width:44px;height:44px;flex:none;border-radius:11px;background:'+(done?'#FADA01':(locked?'#C6D4E2':'#0C2647'))+';display:flex;align-items:center;justify-content:center',
         iconStyle:'width:'+(m.iconKey==='twinthieves'?'44px;height:44px;border-radius:11px;object-fit:cover':'26px;height:26px;object-fit:contain')+';opacity:'+(locked?'.5':'1'),
         barWrapStyle:(started&&!done&&!awaitingLight)?'display:block;height:5px;border-radius:4px;background:#DCE6F0;margin-top:8px;overflow:hidden;max-width:180px':'display:none',
@@ -20607,6 +20658,10 @@ class Component extends DCLogic {
           : ((done||awaitingLight)?this.wordFor('completed','Completed')
               :(started?this.wordFor('resume','Resume →'):this.wordFor('start','Start →'))),
         statusStyle:'flex:none;font-weight:800;font-size:11px;padding:7px 12px;border-radius:20px;white-space:nowrap;'+(locked?'background:#F3F7FB;color:#7E8D9C;border:1px solid #C6D4E2':((done||awaitingLight)?'background:#2F7F55;color:#FFFFFF':'background:#00A3E0;color:#FFFFFF')),
+        /* The circle beside a locked fundamental, for an Admin view address
+           only: opens it anyway, without unlocking it for anyone. */
+        showPeek:locked&&!s.previewMode&&isAdminViewEmail(currentUserEmail()),
+        onPeek:()=>this.go('fund',{fundId:m.id,adminPeek:m.id}),
         onOpen:locked?(()=>this.toast('Unlocks '+fmtDate(this.fundUnlockDate(m)))):(()=>this.go('fund',{fundId:m.id}))};
     })}));
 
