@@ -24680,11 +24680,13 @@ class Component extends DCLogic {
         return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
           +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
       onToggleSb:()=>this.stageOrg(o.code,{scoreboardEnabled:!this.orgVal(o,'scoreboardEnabled',false)}),
-      orgsTabLabel:this.orgsTabOn(o)?'Organizations list is ON':'Organizations list is OFF',
-      orgsTabStyle:(()=>{ const on=this.orgsTabOn(o);
+      /* The switch shows what Save will store, like the others: a tap that has
+         not been saved yet counts. */
+      orgsTabLabel:this.orgsTabOn(Object.assign({},o,{orgsTabEnabled:this.orgVal(o,'orgsTabEnabled',undefined)}))?'Organizations list is ON':'Organizations list is OFF',
+      orgsTabStyle:(()=>{ const on=this.orgsTabOn(Object.assign({},o,{orgsTabEnabled:this.orgVal(o,'orgsTabEnabled',undefined)}));
         return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
           +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
-      onToggleOrgsTab:()=>this.stageOrg(o.code,{orgsTabEnabled:!this.orgsTabOn(o)}),
+      onToggleOrgsTab:()=>this.stageOrg(o.code,{orgsTabEnabled:!this.orgsTabOn(Object.assign({},o,{orgsTabEnabled:this.orgVal(o,'orgsTabEnabled',undefined)}))}),
       orgsRows:(this.orgVal(o,'orgsList',[])||[]).map((raw,i)=>{
         const en=this.orgEntry(raw);
         const write=fn=>{ const list=(this.orgVal(o,'orgsList',[])||[]).slice();
