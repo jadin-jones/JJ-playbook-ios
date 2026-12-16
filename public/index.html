@@ -20644,7 +20644,7 @@ class Component extends DCLogic {
               const rows=[['You',meRow.wins||0,'#0C2647',true],['Team avg.',avg(mine.wins,mine.leaders.length),'#3B9BD6',false],['Community avg.',avg(b.totals.wins,all),'#9DB4CC',false]];
               const max=Math.max(1,...rows.map(x=>x[1]));
               return rows.map(x=>({label:x[0],val:String(x[1]),
-                labelStyle:'flex:none;width:104px;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
+                labelStyle:'flex:none;width:112px;white-space:nowrap;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
                 barStyle:'display:block;height:10px;border-radius:5px;width:'+Math.max(2,Math.round(x[1]*100/max))+'%;background:'+x[2]})); })(),
             note:meRow?('Share of commitments rated green, last four months. You: '+meRow.green4+' of '+meRow.set4+'.'):''}; })(),
         /* The two teams to beat. */
