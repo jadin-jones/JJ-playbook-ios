@@ -217,7 +217,7 @@ function checkin(org, now) {
 /* ---- the board ---- */
 function board(c, sb, people, now) {
   const names = teamNames(c.org);
-  const month = monthOf(now), quarter = quarterOf(now), months = monthsBack(now, 4);
+  const month = monthOf(now), quarter = quarterOf(now), months = monthsBack(now, 5);   // four past months and this one
   const live = sb.wins.filter(w => w && !w.hidden);
   const inQuarter = live.filter(w => quarterOf(w.at) === quarter);
   const byLeader = {}; inQuarter.forEach(w => { byLeader[w.idkey] = (byLeader[w.idkey] || 0) + 1; });
@@ -236,7 +236,14 @@ function board(c, sb, people, now) {
     const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '',
       last: (lm && lm.rating) || '',
       wins: byLeader[p.idkey] || 0,
-      months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '' }; }) };
+      months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '', text: (e && e.text) || '' }; }) };
+    /* A leader's follow-through: of the commitments they set in the four
+       months before this one, the share rated green. Streak: greens in a row,
+       counting back from the latest of those commitments. */
+    const past = row.months.slice(0, -1).filter(x => x.set);
+    row.set4 = past.length; row.green4 = past.filter(x => x.rating === 'green').length;
+    row.ft = past.length ? Math.round(row.green4 * 100 / past.length) : null;
+    row.streak = 0; for (let i = past.length - 1; i >= 0 && past[i].rating === 'green'; i--) row.streak++;
     if (t && at[t]) { at[t].leaders.push(row); at[t].wins += row.wins; if (row.commit) at[t].set++; }
     else unassigned.push({ idkey: p.idkey, name: p.name });
   });
@@ -249,6 +256,9 @@ function board(c, sb, people, now) {
     t.green = t.leaders.filter(l => l.last === 'green').length;
     t.ft = anyLast && t.leaders.length ? Math.round(t.green * 100 / t.leaders.length) : null;
   });
+  const share = ls => { const n = ls.reduce((a, l) => a + l.set4, 0); return n ? Math.round(ls.reduce((a, l) => a + l.green4, 0) * 100 / n) : null; };
+  teams.forEach(t => { t.ft4 = share(t.leaders); });
+  const ftAll = share(teams.reduce((a, t) => a.concat(t.leaders), []));
   const byFt = teams.filter(t => t.ft != null && t.ft > 0).sort((x, y) => y.ft - x.ft || y.green - x.green || x.name.localeCompare(y.name));
   const ci = checkin(c.org, now);
   const teamByKey = {}; teams.forEach(t => t.leaders.forEach(l => { teamByKey[l.idkey] = t.name; }));
@@ -262,7 +272,7 @@ function board(c, sb, people, now) {
   const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams,
     totals: { wins: inQuarter.length, today: live.filter(w => dayOf(w.at) === dayOf(now)).length,
       leaders: teams.reduce((n, t) => n + t.leaders.length, 0),
-      committed: teams.reduce((n, t) => n + t.set, 0), onTrack, rated: rated.length, ratedMonth: prev },
+      committed: teams.reduce((n, t) => n + t.set, 0), ft4: ftAll, onTrack, rated: rated.length, ratedMonth: prev },
     top: teams.slice().sort((x, y) => y.wins - x.wins)[0] && teams.slice().sort((x, y) => y.wins - x.wins)[0].wins > 0
       ? teams.slice().sort((x, y) => y.wins - x.wins)[0].name : '',
     topFt: byFt.length ? byFt[0].name : '', checkin: ci,
