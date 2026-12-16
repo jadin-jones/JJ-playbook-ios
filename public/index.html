@@ -4701,7 +4701,7 @@ sc-if,sc-for{display:none!important}
 <div>
 <sc-if value="{{ sb.cmp.show }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">Your follow-through</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">Commitments kept</div>
 <sc-for list="{{ sb.cmp.rows }}" as="cr" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cr.labelStyle }}">{{ cr.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cr.barStyle }}"></span></span><span style="flex:none;width:40px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cr.pct }}</span></div>
 </sc-for>
@@ -4870,7 +4870,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb.cmp.show }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">Your follow-through</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">Commitments kept</div>
 <sc-for list="{{ sb.cmp.rows }}" as="cr" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cr.labelStyle }}">{{ cr.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cr.barStyle }}"></span></span><span style="flex:none;width:40px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cr.pct }}</span></div>
 </sc-for>
@@ -20603,7 +20603,7 @@ class Component extends DCLogic {
       const showDots=!!b&&b.teams.some(t=>t.leaders.some(l=>(l.months||[]).slice(0,-1).some(x=>x.set)));
       const monthLetters=b?b.months.slice(0,-1).map(m=>new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'short'})).join(' '):'';
       const rowOf=(l,mine)=>({name:l.name, isMe:mine, canEdit:mine&&ci.state==='open'&&!!l.commit, onEdit:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.sbCheckin(true); },
-        onOpen:()=>this.setState({sbWho:l.idkey}), commit:l.commit||'Not set yet', wins:(showDots&&l.ft!=null)?(l.ft+'%'):(showDots?'\u2014':String(l.wins)),
+        onOpen:()=>this.setState({sbWho:l.idkey}), commit:l.commit||'Not set yet', wins:showDots?'':String(l.wins),
         showDots, dots:(l.months||[]).slice(0,-1).map(x=>dotOf(x,W?20:15)),
         style:'cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid #EAF1F8;background:'+(mine?'#EAF6FC':'transparent'),
         commitStyle:'display:block;font-size:12.5px;line-height:1.4;color:#7E8D9C'+(l.commit?'':';font-style:italic')});
@@ -20621,7 +20621,7 @@ class Component extends DCLogic {
           onTap:()=>this.setState({sbView:x[0]})})),
         /* Best follow-through leads once anyone has a rated month; a team's
            logo stands in for its name where the organization list has one. */
-        stats:b?(b.topFt?[{l:'Best follow-through',v:this.sbShort(b.topFt),go:'teams',logo:logoOf(b.topFt),alt:b.topFt}]:[])
+        stats:b?(b.topFt?[{l:'Most kept',v:this.sbShort(b.topFt),go:'teams',logo:logoOf(b.topFt),alt:b.topFt}]:[])
             .concat([{l:'Most wins',v:b.top?this.sbShort(b.top):'\u2014',go:'teams',logo:topLogo,alt:b.top||''}])
             .concat(b.totals.onTrack!=null?[{l:'On track',v:b.totals.onTrack+'%',go:'commit'}]:[])
             .concat([{l:'Quarter wins',v:String(b.totals.wins),go:'wins'}])
@@ -20632,17 +20632,17 @@ class Component extends DCLogic {
           style:'min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')
             +(four?';flex:0 0 50%'+(i%2?';border-left:1px solid #EAF1F8':'')+(i>1?';border-top:1px solid #EAF1F8':''):';flex:1'+(i?';border-left:1px solid #EAF1F8':''))}; }):[],
         /* The banner carries the three numbers for the whole program. */
-        hasHero:!!b, hero:b?[[b.totals.ft4!=null?b.totals.ft4+'%':'\u2014','','Follow-through','commit'],
-            [String(b.totals.committed),' of '+b.totals.leaders,monthName+' commitments','commit'],
+        hasHero:!!b, hero:b?[[b.totals.ft4!=null?b.totals.ft4+'%':'\u2014','','Commitments kept','commit'],
+            [String(b.totals.committed),' of '+b.totals.leaders,'Set for '+monthName,'commit'],
             [String(b.totals.wins),'','Wins this quarter','wins']].map((x,i)=>({value:x[0],of:x[1],label:x[2],
               onTap:()=>this.setState({sbView:x[3],sbFilter:'all'}),
               style:'flex:1;min-width:0;background:none;border:none;padding:0 6px 0 '+(i?'12px':'0')+';text-align:left;font-family:inherit;cursor:pointer'+(i?';border-left:1px solid rgba(255,255,255,.16)':'')})):[],
         hasHeroNote:!!b&&!!b.fundamental, heroNote:b&&b.fundamental?('This month\u2019s fundamental: '+b.fundamental):'',
-        showStrip:false, showDots, monthLetters, wide:!!W, narrow:!W, valHead:showDots?'Green':'Wins',
+        showStrip:false, showDots, monthLetters, wide:!!W, narrow:!W, valHead:showDots?'Last 4 months':'Wins',
         /* You against your team and everyone: the share of commitments rated
            green over the four months before this one. */
         cmp:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
-          const rows=[['You',meRow?meRow.ft:null,'#0C2647',true],['Your team',mine?mine.ft4:null,'#3B9BD6',false],['Everyone',b?b.totals.ft4:null,'#9DB4CC',false]].filter(x=>x[1]!=null);
+          const rows=[['You',meRow?meRow.ft:null,'#0C2647',true],['Your team',mine?mine.ft4:null,'#3B9BD6',false],['Everyone',b?b.totals.ft4:null,'#9DB4CC',false]].filter(x=>x[1]!=null);   // shown as bars with a percentage
           return {show:!!meRow&&meRow.ft!=null&&rows.length>1,
             rows:rows.map(x=>({label:x[0],pct:x[1]+'%',
               labelStyle:'flex:none;width:74px;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
@@ -20652,27 +20652,27 @@ class Component extends DCLogic {
                average leader on your team and across the program. */
             wins:(()=>{ if(!meRow||!b) return []; const avg=(w,n)=>n?Math.round(w*10/n)/10:0;
               const all=b.teams.reduce((a,t)=>a+t.leaders.length,0);
-              const rows=[['You',meRow.wins||0,'#0C2647',true],['Team avg.',avg(mine.wins,mine.leaders.length),'#3B9BD6',false],['Community avg.',avg(b.totals.wins,all),'#9DB4CC',false]];
+              const rows=[['You',meRow.wins||0,'#0C2647',true],['Your team',mine.wins||0,'#3B9BD6',false],['Everyone',b.totals.wins||0,'#9DB4CC',false]];
               const max=Math.max(1,...rows.map(x=>x[1]));
               return rows.map(x=>({label:x[0],val:String(x[1]),
-                labelStyle:'flex:none;width:112px;white-space:nowrap;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
+                labelStyle:'flex:none;width:74px;white-space:nowrap;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
                 barStyle:'display:block;height:10px;border-radius:5px;width:'+Math.max(2,Math.round(x[1]*100/max))+'%;background:'+x[2]})); })(),
-            note:meRow?('Share of commitments rated green, last four months. You: '+meRow.green4+' of '+meRow.set4+'.'):''}; })(),
+            note:meRow?('You did '+meRow.green4+' of your last '+meRow.set4+(meRow.set4===1?' commitment.':' commitments.')):''}; })(),
         /* The two teams to beat. */
         spot:(()=>{ if(!b) return {show:false,items:[]};
           const ftT=b.teams.find(t=>t.name===b.topFt), winT=b.teams.find(t=>t.name===b.top);
           const mk=(label,t,sub,lead)=>{ const logo=t?logoOf(t.name):''; return {label, name:t?this.sbShort(t.name):'\u2014', sub:t?sub:'', hasLogo:!!logo, noLogo:!logo, logo:logo||BLANK_IMG, alt:t?t.name:'',
             style:'flex:1;min-width:0;background:#fff;border-radius:14px;padding:12px 10px;text-align:center;border:'+(lead?'2px solid #3E9E6A':'1px solid #DCE6F0')}; };
-          return {show:!!ftT, items:[mk('Best follow-through',ftT,ftT?ftT.ft+'% green':'',true),mk('Most wins',winT,winT?winT.wins+' this quarter':'',false)]}; })(),
+          return {show:!!ftT, items:[mk('Most commitments kept',ftT,ftT?(ftT.green||0)+' of '+ftT.leaders.length+' last month':'',true),mk('Most wins',winT,winT?winT.wins+' this quarter':'',false)]}; })(),
         /* One leader's track record, opened by tapping their name. */
         rec:(()=>{ let who=null, team=''; if(b&&s.sbWho) b.teams.forEach(t=>t.leaders.forEach(l=>{ if(l.idkey===s.sbWho){ who=l; team=t.name; } }));
           if(!who) return {show:false,rows:[],nums:[]};
-          const LBL={green:'Green',yellow:'Yellow',red:'Red'};
+          const LBL={green:'Done',yellow:'Partly',red:'Missed'};
           const myWins=b.feed.filter(w=>w.who?w.who===who.idkey:(w.name===who.name&&w.team===team));
           return {show:true, name:who.name, team, onClose:()=>this.setState({sbWho:''}),
             hasWins:myWins.length>0, noWins:!myWins.length, winsHead:'Wins this quarter ('+(who.wins||0)+')',
             wins:myWins.map((w,i)=>({text:w.text, meta:this.sbAgo(w.at,b.now), style:'padding:11px 16px'+(i?';border-top:1px solid #EAF1F8':'')})),
-            nums:[[who.ft!=null?who.ft+'%':'\u2014','follow-through'],[String(who.streak||0),'green in a row'],[String(who.wins||0),'wins this quarter']].map((x,i)=>({v:x[0],l:x[1],style:'flex:1;text-align:center;padding:2px 4px'+(i?';border-left:1px solid #EAF1F8':'')})),
+            nums:[[who.set4?(who.green4+' of '+who.set4):'\u2014','commitments kept'],[String(who.streak||0),'kept in a row'],[String(who.wins||0),'wins this quarter']].map((x,i)=>({v:x[0],l:x[1],style:'flex:1;text-align:center;padding:2px 4px'+(i?';border-left:1px solid #EAF1F8':'')})),
             rows:(who.months||[]).slice().reverse().map((x,i)=>({month:mName(x.m), text:x.text||'No commitment', dot:dotOf(x,20),
               result:LBL[x.rating]||(x.set?(i===0?'Set':'Not rated'):'\u2014'),
               textStyle:'display:block;font-size:12.5px;line-height:1.4;color:#7E8D9C'+(x.text?'':';font-style:italic'),
@@ -20691,7 +20691,7 @@ class Component extends DCLogic {
         promptSub:me.toRate?('Rate '+lastName+', then set '+monthName+'. Takes one minute.'):('Set your '+monthName+' commitment.'),
         promptBtn:'Start',
         onSetCommit:()=>this.sbCheckin(false),
-        teamsHint:hasFt?'Ranked by follow-through: the share of each team\u2019s leaders who rated '+lastName+' green. Tap a team to open it.':'Ranked by wins this quarter. Tap a team to open it.',
+        teamsHint:hasFt?'Ranked by commitments kept in '+lastName+'. Tap a team to see its people.':'Ranked by wins this quarter. Tap a team to open it.',
         hasTeam:!!mine, noTeam:!!b&&!mine,
         noTeamText:me.isAdmin?'You are not on a team, so there is no row for you here. Open Teams to see every organization.'
           :'Log a win or set your commitment and you will be asked which organization you are with.',
@@ -20700,12 +20700,12 @@ class Component extends DCLogic {
           rows:mine.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}:{rows:[]},
         /* Computer: every team as its own card, your own first. */
         cards:(mine?[mine]:[]).concat(teams.filter(t=>!mine||t.name!==mine.name)).map(t=>({name:t.name, isMine:!!mine&&t.name===mine.name,
-          hasGoal:!!t.goal, goal:'Goal: '+t.goal, winsLabel:(hasFt&&t.ft!=null?t.ft+'% \u00b7 ':'')+t.wins+(t.wins===1?' win':' wins'), empty:!t.leaders.length,
+          hasGoal:!!t.goal, goal:'Goal: '+t.goal, winsLabel:(hasFt&&t.ft!=null?(t.green||0)+' of '+t.leaders.length+' kept \u00b7 ':'')+t.wins+(t.wins===1?' win':' wins'), empty:!t.leaders.length,
           head:'Leader \u00b7 '+monthName+' commitment',
           style:'background:#fff;border-radius:16px;overflow:hidden;border:'+((!!mine&&t.name===mine.name)?'2px solid #00A3E0':'1px solid #DCE6F0'),
           rows:t.leaders.map(l=>rowOf(l,l.idkey===me.idkey))})),
         teams:teams.map((t,i)=>{ const open=s.sbOpenTeam===t.name, isMine=t.name===me.team;
-          return {rank:String(i+1), name:t.name, isMine, hasBar:hasFt&&t.ft!=null, bar:'display:block;height:8px;border-radius:4px;width:'+Math.max(2,t.ft||0)+'%;background:'+((t.ft||0)>=70?'#3E9E6A':(t.ft||0)>=50?'#F2C200':'#D5502B'), wins:!t.leaders.length?'':((hasFt&&t.ft!=null)?(t.ft+'%'):String(t.wins)), hasSub:hasFt||!t.leaders.length, sub:!t.leaders.length?'No leaders yet':(t.wins+(t.wins===1?' win':' wins')), caret:open?'⌃':'⌄', open,
+          return {rank:String(i+1), name:t.name, isMine, hasBar:hasFt&&t.ft!=null, bar:'display:block;height:8px;border-radius:4px;width:'+Math.max(2,t.ft||0)+'%;background:'+((t.ft||0)>=70?'#3E9E6A':(t.ft||0)>=50?'#F2C200':'#D5502B'), wins:!t.leaders.length?'':((hasFt&&t.ft!=null)?((t.green||0)+' of '+t.leaders.length):String(t.wins)), hasSub:hasFt||!t.leaders.length, sub:!t.leaders.length?'No leaders yet':(t.wins+(t.wins===1?' win':' wins')), caret:open?'⌃':'⌄', open,
             onTap:()=>this.setState({sbOpenTeam:open?'':t.name}),
             hasGoal:!!t.goal, goal:'Goal: '+t.goal, empty:!t.leaders.length,
             rowStyle:'width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;border-top:'+(i?'1px solid #EAF1F8':'none')+';font-family:inherit;text-align:left;cursor:pointer;min-height:48px;color:#0C1B2E;background:'+(isMine?'#EAF6FC':'transparent'),
