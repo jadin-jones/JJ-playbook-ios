@@ -12,18 +12,26 @@ self.addEventListener('push', function (event) {
       icon: '/assets/icon-192.png',
       badge: '/assets/icon-192.png',
       tag: 'jj-playbook',
-      data: { url: d.url || '/' }
+      data: { url: d.url || '/', go: d.go || '' }
     })
   );
 });
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = (event.notification.data && event.notification.data.url) || '/';
+  var data = event.notification.data || {};
+  var url = data.url || '/';
+  var go = data.go || '';
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
-      if ('focus' in list[i]) return list[i].focus();
+      var c = list[i];
+      if ('focus' in c) {
+        // Already-open app: tell it which screen to show, then bring it forward.
+        if (go) { try { c.postMessage({ type: 'jj-navigate', go: go }); } catch (e) {} }
+        return c.focus();
+      }
     }
+    // Cold open: the URL carries ?go=… which the app reads on boot.
     if (self.clients.openWindow) return self.clients.openWindow(url);
   }));
 });

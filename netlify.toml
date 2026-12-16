@@ -4,7 +4,7 @@
   # path in the app, manifests and service worker already assumes public/
   # is the site root.
   publish = "public"
-  # The Netlify functions (join, members, peer, ms-verify, coach, granola,
+  # The Netlify functions (join, members, peer, ms-verify,
   # migrate-peers, auth-proxy, tt-join, tt-invite, tt-videos, tt-video, invite,
   # inv-join) live here.
   # This file overrides the dashboard's "Functions directory": the top-level
@@ -12,12 +12,6 @@
   # the Firebase CLI, never by Netlify) and must never be picked up as
   # Netlify functions.
   functions = "netlify/functions"
-
-# The app calls /api/coach; Netlify runs netlify/functions/coach.js.
-[[redirects]]
-  from = "/api/coach"
-  to = "/.netlify/functions/coach"
-  status = 200
 
 # The app adds a signed-in member to a program's guest list via /api/join.
 [[redirects]]
@@ -107,8 +101,37 @@
   status = 200
   force = true
 
-# Granola posts finished meeting notes to /api/granola.
+# Admins only: sends the release email to the admin who asks, as a test.
 [[redirects]]
-  from = "/api/granola"
-  to = "/.netlify/functions/granola"
+  from = "/api/release-email-test"
+  to = "/.netlify/functions/release-email-test"
   status = 200
+
+# The community scoreboard: wins and monthly commitments for one program.
+[[redirects]]
+  from = "/api/scoreboard"
+  to = "/.netlify/functions/scoreboard"
+  status = 200
+
+# The short link to the scoreboard: opens it in the app once signed in.
+[[redirects]]
+  from = "/scoreboard"
+  to = "/?go=sb"
+  status = 302
+
+# Admins only: who the release emails went to, for one organization.
+[[redirects]]
+  from = "/api/release-email-log"
+  to = "/.netlify/functions/release-email-log"
+  status = 200
+
+# Emails a program's members when one of its fundamentals is released
+# (netlify/functions/release-email.js). Scheduled, not called over HTTP.
+[functions."release-email"]
+  schedule = "*/10 * * * *"
+
+# One email a day to a group's members when its chat had new messages
+# (netlify/functions/chat-digest.js). It mails only in the hour from 2:30pm
+# Central, which starts at 19:30 or 20:30 UTC depending on daylight saving.
+[functions."chat-digest"]
+  schedule = "*/10 19-21 * * *"
