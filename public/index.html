@@ -8670,22 +8670,32 @@ Or upload an image
 <div style="{{ phoneGuide.cardStyle }}">
 <div style="flex:none;padding:14px 16px 10px;border-bottom:1px solid #EAF1F8">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="font-weight:900;font-size:16px;color:#0C1B2E">Add the Playbook to your phone</div><button sc-camel-on-click="{{ phoneGuide.onClose }}" aria-label="Close" style="flex:none;width:40px;height:40px;border:1px solid #C6D4E2;background:#fff;border-radius:10px;font-family:inherit;font-weight:900;font-size:16px;color:#0C1B2E;cursor:pointer">&#10005;</button></div>
-<div style="display:flex;gap:8px;margin-top:10px">
+</div>
+<sc-if value="{{ phoneGuide.pick }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1 1 auto;min-height:0;overflow:auto;background:#F3F7FB;padding:22px 16px calc(22px + env(safe-area-inset-bottom))">
+<div style="font-weight:900;font-size:20px;line-height:1.25;color:#0C1B2E;text-align:center">What kind of phone do you have?</div>
+<div style="font-size:13.5px;line-height:1.5;color:#37475C;text-align:center;margin-top:6px">Tap one. We&rsquo;ll show you each step with a picture.</div>
 <sc-for list="{{ phoneGuide.os }}" as="po" hint-placeholder-count="2">
-<button sc-camel-on-click="{{ po.onTap }}" style="{{ po.style }}">{{ po.label }}</button>
+<button sc-camel-on-click="{{ po.onTap }}" style="display:block;width:100%;text-align:left;margin-top:14px;background:#fff;border:2px solid #0C2647;border-radius:16px;padding:18px 16px;font-family:inherit;cursor:pointer;min-height:84px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="font-weight:900;font-size:19px;color:#0C1B2E">{{ po.label }}</div><div style="font-weight:900;font-size:20px;color:#0C2647">&rarr;</div></div>
+<div style="font-size:12.5px;line-height:1.45;color:#5A6B7E;margin-top:4px">{{ po.sub }}</div>
+<sc-if value="{{ po.hint }}" hint-placeholder-val="{{ false }}"><div style="display:inline-block;margin-top:8px;background:#FADA01;color:#0C1B2E;border-radius:999px;padding:4px 10px;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase">{{ po.hint }}</div></sc-if>
+</button>
 </sc-for>
 </div>
-</div>
+</sc-if>
+<sc-if value="{{ phoneGuide.steps }}" hint-placeholder-val="{{ false }}">
 <div style="flex:1 1 auto;min-height:0;overflow:auto;background:#F3F7FB;text-align:center">
 <img sc-camel-src="{{ phoneGuide.src }}" alt="{{ phoneGuide.alt }}" style="display:block;width:100%;max-width:400px;height:auto;margin:0 auto">
 </div>
 <div style="flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #EAF1F8;background:#fff">
-<div style="text-align:center;font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-bottom:8px">{{ phoneGuide.count }}</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><div style="font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">{{ phoneGuide.count }}</div><button sc-camel-on-click="{{ phoneGuide.onChange }}" style="background:none;border:none;padding:6px 0;font-family:inherit;font-weight:800;font-size:12px;color:#00709C;text-decoration:underline;cursor:pointer">Different phone?</button></div>
 <div style="display:flex;gap:10px;align-items:center">
 <sc-if value="{{ phoneGuide.canBack }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ phoneGuide.onBack }}" style="flex:none;background:#fff;border:1px solid #C6D4E2;border-radius:12px;padding:0 18px;font-family:inherit;font-weight:800;font-size:13px;color:#37475C;cursor:pointer;min-height:54px">Back</button></sc-if>
 <button sc-camel-on-click="{{ phoneGuide.onNext }}" style="flex:1;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:0 12px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:54px">{{ phoneGuide.nextLabel }}</button>
 </div>
 </div>
+</sc-if>
 </div>
 </div>
 </sc-if>
@@ -14151,7 +14161,7 @@ class Component extends DCLogic {
       ? ['In Chrome, tap the three dots in the top right corner','Tap Add to Home screen','Tap Install','Open JJ Playbook from your home screen and sign in']
       : ['In Safari, tap the menu button by the address','Tap Share','Tap View More','Tap Add to Home Screen','Tap Add','Open JJ Playbook from your home screen','Type your work email and password','Tap Sign in with email','Tap your group','Tap Turn on notifications','Tap Allow','You are in'];
     return Array.from({length:n},(_,i)=>({src:'/assets/install/'+pre+'-'+String(i+1).padStart(2,'0')+'.jpg',alt:alt[i]})); }
-  phoneOpen(os){ this.setState({phoneOpen:true,phoneOS:os||this.phoneKind()||'ios',phoneStep:0}); }
+  phoneOpen(){ this.setState({phoneOpen:true,phoneOS:'',phoneStep:0}); }
 
   /* ---- Weekly Momentum messages ----
      A written message or a video each week for a program an admin has turned
@@ -20372,12 +20382,13 @@ class Component extends DCLogic {
     /* ---- Getting the Playbook onto a phone ---- */
     { const dev=/dev/i.test(location.hostname);
       v.phoneCard={show:!!W&&s.role==='leader'&&!s.previewMode&&!!(s.org&&s.org.phoneHelp),
-        qr:'/assets/install/'+(dev?'qr-dev':'qr-live')+'.png', onSteps:()=>this.phoneOpen('ios')};
-      const os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
+        qr:'/assets/install/'+(dev?'qr-dev':'qr-live')+'.png', onSteps:()=>this.phoneOpen()};
+      const picked=s.phoneOS==='android'||s.phoneOS==='ios', guess=this.phoneKind(), os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
       const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;min-height:42px;border:1.5px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
       v.phoneGuide={show:!!s.phoneOpen, src:steps[i].src, alt:steps[i].alt,
         count:(os==='android'?'Android':'iPhone')+' · '+(os==='ios'&&last?'Done':'Step '+(i+1)+' of '+(os==='ios'?steps.length-1:steps.length)),
-        os:[['ios','iPhone'],['android','Android']].map(x=>({label:x[1],style:chip(os===x[0]),onTap:()=>this.setState({phoneOS:x[0],phoneStep:0})})),
+        pick:!picked, steps:picked, onChange:()=>this.setState({phoneOS:'',phoneStep:0}),
+        os:[['ios','iPhone','Made by Apple. It has an apple on the back.'],['android','Android','Samsung, Google Pixel, Motorola and most other phones.']].map(x=>({label:x[1],sub:x[2],hint:guess===x[0]?'This looks like your phone':'',onTap:()=>this.setState({phoneOS:x[0],phoneStep:0})})),
         isAndroid:os==='android',
         canBack:i>0, onBack:()=>this.setState({phoneStep:i-1}),
         nextLabel:last?'All done':'I did it. Next →',
