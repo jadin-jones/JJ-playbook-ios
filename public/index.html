@@ -4646,7 +4646,7 @@ sc-if,sc-for{display:none!important}
 <div style="padding-bottom:90px">
 <section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:16px 18px;margin-bottom:12px;color:#FFFFFF">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-<div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div></div>
+<div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div><sc-if value="{{ sb.testOn }}" hint-placeholder-val="{{ false }}"><div style="display:inline-block;margin-top:8px;background:#D5502B;color:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase">{{ sb.testLabel }}</div></sc-if></div>
 <sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:12px;padding:5px 7px"><img src="{{ orgLogo }}" alt="" style="display:block;height:62px;max-width:120px;object-fit:contain"></span></sc-if>
 </div>
 <sc-if value="{{ sb.mineNow.show }}" hint-placeholder-val="{{ false }}">
@@ -11540,6 +11540,7 @@ class Component extends DCLogic {
       /* ?pushask=1 forces the notification prompt open — a way to look at it
          without resetting a device's permission or retaking the baseline. */
       /* Arrived from the QR code on a phone that has not got the icon yet. */
+      this.sbTestFromUrl();
       if(!this._ciT){ this._ciT=setInterval(()=>this.sbCiTick(),20000); setTimeout(()=>this.sbCiTick(),4000); }
       try{ if(/[?&]install=1/.test(location.search)&&this.phoneKind()&&!this.phoneInstalled()) setTimeout(()=>this.phoneOpen(),600); }catch(e){}
       try{ if(/[?&]pushask=1/.test(location.search)) setTimeout(()=>this.setState({pushAsk:true}),1200); }catch(e){}
@@ -14474,15 +14475,28 @@ class Component extends DCLogic {
      through /api/scoreboard, which enforces the rules (one commitment a
      month, 24 hours to change a win); the app only shows what it returns. */
   sbOn(o){ o=o||this.state.org; return !!(o&&o.scoreboardEnabled)&&this.state.role==='leader'&&!this.state.previewMode; }
+  /* The test clock, on the Dev site only: open the site with
+     ?sbtest=2027-01-19T10:59 and the Scoreboard behaves as if it were then
+     (and keeps ticking from there); ?sbtest=off goes back to the real time.
+     The live site has no test clock. */
+  sbIsDev(){ return /^dev\./i.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
+  sbTestOffset(){ if(!this.sbIsDev()) return 0; try{ return Number(localStorage.getItem('jjSbTest'))||0; }catch(e){ return 0; } }
+  sbTestOn(){ return !!this.sbTestOffset(); }
+  sbNow(){ return Date.now()+this.sbTestOffset(); }
+  sbTestFromUrl(){ if(!this.sbIsDev()) return; const m=/[?&]sbtest=([^&]+)/.exec(location.search); if(!m) return;
+    const v=decodeURIComponent(m[1]); try{
+      if(v==='off') localStorage.removeItem('jjSbTest');
+      else{ const t=new Date(v).getTime(); if(isFinite(t)) localStorage.setItem('jjSbTest',String(t-Date.now())); } }catch(e){} }
   async sbCall(method,body){
     try{
       await authReady();
       if(!firebase.auth().currentUser) return {ok:false,error:'Sign in first'};
       const code=this.state.code;
+      const asOf=this.sbTestOn()?this.sbNow():0;
       const r=method==='GET'
-        ? await authFetch('/api/scoreboard?code='+encodeURIComponent(code),{},15000)
+        ? await authFetch('/api/scoreboard?code='+encodeURIComponent(code)+(asOf?'&asOf='+asOf:''),{},15000)
         : await authFetch('/api/scoreboard',{method:'POST',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify(Object.assign({code},body))},15000);
+            body:JSON.stringify(Object.assign({code},asOf?{asOf}:{},body))},15000);
       let j={}; try{ j=await r.json(); }catch(e){}
       if(r.ok&&j.ok&&j.code===this.state.code) return j;
       return {ok:false,error:j.error||'The scoreboard could not be reached. Try again.',code:j.code||''};
@@ -14559,12 +14573,13 @@ class Component extends DCLogic {
     this.setState({sbSheet:rate?'rate':'commit', sbText:rate?'':(canEdit?(me.commit||''):''), sbRating:rate&&canEdit&&me.last?(me.last.rating||''):'',
       sbEditId:'', sbSheetErr:'', sbTeamPick:'', sbChain:rate&&commit, sbStep:rate&&commit?'1':'', sbCiEdit:canEdit}); }
   /* When the check-in opens, bring it up once for anyone who has the app open. */
-  async sbCiTick(){ const s=this.state, now=Date.now();
+  async sbCiTick(){ const s=this.state, now=this.sbNow();
     if(!this.sbOn()||document.hidden||s.sbSheet) return;
     /* What is due comes with the board: fetch it soon after the app opens,
        then every half hour, so both pop-ups work from any screen. */
     const have=s.sb&&s.sb.code===s.code;
-    if(!this._ciL||now-this._ciL>(have?1800000:300000)){ this._ciL=now; await this.loadSb(true); }
+    const real=Date.now();
+    if(!this._ciL||real-this._ciL>(have?(this.sbTestOn()?30000:1800000):300000)){ this._ciL=real; await this.loadSb(true); }
     let b=this.state.sb; if(!b||b.code!==this.state.code||this.state.sbSheet) return;
     /* The monthly check-in, once, when it opens. */
     const at=Number(b.checkin&&b.checkin.at)||0;
@@ -20778,6 +20793,7 @@ class Component extends DCLogic {
             /* The check-in card right below is where it gets set. */
             canSet:false, onSet:()=>this.sbCheckin(false)}; })(),
         hasHeroNote:!!b&&!!b.fundamental, heroNote:b&&b.fundamental?('This month: '+b.fundamental):'',
+        testOn:this.sbTestOn(), testLabel:this.sbTestOn()?('Test clock: '+new Date(this.sbNow()).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'',
         showStrip:false, showDots, monthLetters, wide:!!W, narrow:!W, valHead:showDots?'Last 4 months':'Wins',
         /* You against your team and everyone: the share of commitments rated
            green over the four months before this one. */
