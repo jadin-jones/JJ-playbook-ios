@@ -6584,7 +6584,8 @@ sc-if,sc-for{display:none!important}
 <p style="font-size:12px;color:#7E8D9C;line-height:1.5;margin:0 0 8px">Each is off until you turn it on here. Tap a switch, then press Save below.</p>
 <button sc-camel-on-click="{{ o.mom.onToggle }}" style="{{ o.mom.onStyle }}">{{ o.mom.onLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleSb }}" style="{{ o.mom.sbStyle }}">{{ o.mom.sbLabel }}</button>
-<sc-if value="{{ o.mom.sbOn }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ o.mom.sbOn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onToggleCi }}" style="{{ o.mom.ciStyle }}">{{ o.mom.ciLabel }}</button></sc-if>
+<sc-if value="{{ o.mom.ciOn }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:12px;margin-top:8px">
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">Monthly check-in opens (your time)</div>
 <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
@@ -6599,7 +6600,7 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ o.mom.onTogglePhone }}" style="{{ o.mom.phoneStyle }}">{{ o.mom.phoneLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleNotes }}" style="{{ o.mom.notesStyle }}">{{ o.mom.notesLabel }}</button>
 <sc-if value="{{ o.mom.showCC }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onToggleCC }}" style="{{ o.mom.ccStyle }}">{{ o.mom.ccLabel }}</button></sc-if>
-<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:7px 0 0">Scoreboard: its teams are this organization&rsquo;s &ldquo;Organizations represented&rdquo; list (under Tagline &amp; company values). New bottom bar and map: the floating bar on phones, and a map you can drag and pinch. Get it on your phone: on a computer, a card under the menu with a QR code and step-by-step pictures for adding the Playbook to a phone&rsquo;s home screen. 1:1 Notes: the coaching tab members with a coach file see. Champion&rsquo;s Circle layout: Inbox and monthly session groups; turn it off to lay this group out like every other organization (Resources).</p>
+<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:7px 0 0">Scoreboard: its teams are this organization&rsquo;s &ldquo;Organizations represented&rdquo; list (under Tagline &amp; company values). New bottom bar and map: the floating bar on phones, and a map you can drag and pinch. Get it on your phone: on a computer, a card under the menu with a QR code and step-by-step pictures for adding the Playbook to a phone&rsquo;s home screen. Monthly check-in and halfway pop-ups: on session day each leader must rate last month and set this month before carrying on, and two weeks later must say whether it is on track. Off, leaders can still set a commitment and rate one, any time. 1:1 Notes: the coaching tab members with a coach file see. Champion&rsquo;s Circle layout: Inbox and monthly session groups; turn it off to lay this group out like every other organization (Resources).</p>
 <sc-if value="{{ o.mom.offNote }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px;color:#8F2D13;font-weight:700;line-height:1.5;margin:7px 0 0">Off: members do not see Momentum and nothing is sent. Tap the button, then press Save below.</p></sc-if>
 <div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E;margin:22px 0 4px">Momentum messages</div>
 <p style="font-size:12.5px;color:#7E8D9C;line-height:1.55;margin:0 0 4px">A written message or a video each week. At the time you choose, everyone in this organization gets an email and a phone notification, and it appears under Resources &rarr; Momentum.</p>
@@ -25494,6 +25495,9 @@ class Component extends DCLogic {
           notesStyle:sw(!this.orgVal(o,'notesOff',false)), onToggleNotes:()=>this.stageOrg(code,{notesOff:!this.orgVal(o,'notesOff',false)}),
           /* When the Scoreboard's monthly check-in opens: the start of the call. */
           sbOn:!!this.orgVal(o,'scoreboardEnabled',false),
+          ciOn:!!this.orgVal(o,'scoreboardEnabled',false)&&!!this.orgVal(o,'checkinOn',false),
+          ciLabel:this.orgVal(o,'checkinOn',false)?'Monthly check-in and halfway pop-ups are ON':'Monthly check-in and halfway pop-ups are OFF',
+          ciStyle:sw(!!this.orgVal(o,'checkinOn',false)), onToggleCi:()=>this.stageOrg(code,{checkinOn:!this.orgVal(o,'checkinOn',false)}),
           ...(()=>{ const at=Number(this.orgVal(o,'checkinAt',0))||0, d=at?new Date(at):null, p2=n=>String(n).padStart(2,'0');
             const date=d?(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())):'', time=d?(p2(d.getHours())+':'+p2(d.getMinutes())):'11:00';
             const put=(dt,tm)=>{ const t=dt?new Date(dt+'T'+(tm||'11:00')).getTime():0; this.stageOrg(code,{checkinAt:isFinite(t)?t:0}); };

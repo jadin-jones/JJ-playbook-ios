@@ -51,7 +51,7 @@ assert.strictEqual(T.numOf('$1,200'), 1200); assert.strictEqual(T.numOf(''), nul
 
 /* ---- a program ---- */
 const C = 'COMM26';
-put('org:' + C, { name: 'Community', scoreboardEnabled: true, orgsList: NAMES.map(name => ({ name })) });
+put('org:' + C, { name: 'Community', scoreboardEnabled: true, checkinOn: true, orgsList: NAMES.map(name => ({ name })) });
 put('org:OFF1', { name: 'Other', orgsList: [{ name: 'Foth' }] });
 const add = (email, name, code) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   put('resp:' + (code || C) + ':' + k, { name, email }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(code || C) }; return k; };
@@ -267,11 +267,11 @@ const call = async (who, method, body, code) => {
   assert.ok(/Gina October/.test(pushes[0][0].body) && pushes[0][0].link === 'https://x/?go=sb%3A' + C);
   n = await fn.nudge(clock + 3600000, pushEach, () => 'https://x'); assert.deepStrictEqual([n.programs, pushes.length], [0, 1]);   // once a month
   assert.strictEqual(T.halfDay({ checkinAt: 0 }, Date.parse('2027-11-02T16:00:00Z')), 15);                                    // no session: the 15th
-  assert.strictEqual(T.halfDay({ _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
+  assert.strictEqual(T.halfDay({ checkinOn: true, _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
 
   /* ---- small groups: each member follows their own group's session ---- */
   const G = 'CIRC26';
-  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }] });
+  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, checkinOn: true, orgsList: [{ name: 'Foth' }] });
   const mk = (email, name, smallGroup) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-'); put('resp:' + G + ':' + k, { name, email, smallGroup }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(G) }; return k; };
   const one = mk('one@foth.com', 'One', 'g1'), two = mk('two@foth.com', 'Two', 'g2'); mk('both@foth.com', 'Both', 'both'); mk('none@foth.com', 'None', '');
   const g2At = Date.parse('2027-12-09T16:00:00Z'), g1At = Date.parse('2027-12-16T17:00:00Z');
@@ -309,6 +309,19 @@ const call = async (who, method, body, code) => {
   assert.deepStrictEqual([jan[one].text, jan[one].source, jan[one].team, dec[one].rating, dec[two].rating], ['One January from chat', 'zoom', 'Foth', 'green', 'red']);
   r = await call('charlie@jadin-jones.com', 'POST', { action: 'import', entries: [{ idkey: one, rating: 'red', commit: 'Changed' }] }, G);
   assert.deepStrictEqual([r.b.imported.kept, val('sb:' + G).commits['2028-01'][one].text], [2, 'One January from chat']);   // pasted twice: nothing changes
+
+  /* ---- with the check-in switched off, a program runs as it did before ---- */
+  put('org:OLD26', { name: 'Old', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }] });
+  put('resp:OLD26:bill-foth-com', { name: 'Bill H', email: 'bill@foth.com' }); members['bill@foth.com'].orgs.push('OLD26');
+  put('events:OLD26', [{ id: 'z', startsAt: Date.parse('2028-02-22T17:00:00Z') }]);
+  clock = Date.parse('2028-02-03T17:00:00Z');                                      // before that month's session
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'Any time' }, 'OLD26');
+  assert.deepStrictEqual([r.s, r.b.checkin.state, r.b.checkin.at, r.b.me.pulse.due], [200, 'none', 0, false]);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'Again' }, 'OLD26')).b.code, 'set');
+  clock = Date.parse('2028-02-20T17:00:00Z');
+  assert.strictEqual((await call('bill@foth.com', 'GET', null, 'OLD26')).b.me.pulse.due, false);
+  pushes.length = 0; n = await fn.nudge(clock, pushEach, () => 'https://x');
+  assert.ok(!pushes.some(l => l.some(x => x.idkey === 'bill-foth-com' && /Any time/.test(x.body))));
 
   /* ---- the test clock: Dev only ---- */
   const at2 = Date.parse('2029-03-06T17:00:00Z');
