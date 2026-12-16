@@ -4656,7 +4656,7 @@ sc-if,sc-for{display:none!important}
 <div>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;display:flex;margin-bottom:12px">
 <sc-for list="{{ sb.stats }}" as="st" hint-placeholder-count="3">
-<button sc-camel-on-click="{{ st.onTap }}" style="{{ st.style }}"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px;white-space:nowrap">{{ st.label }}</span><span style="display:block;font-weight:900;font-size:20px;line-height:1.1;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ st.value }}</span></button>
+<button sc-camel-on-click="{{ st.onTap }}" style="{{ st.style }}"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px;white-space:nowrap">{{ st.label }}</span><sc-if value="{{ st.noLogo }}" hint-placeholder-val="{{ true }}"><span style="display:block;font-weight:900;font-size:20px;line-height:1.1;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ st.value }}</span></sc-if><sc-if value="{{ st.hasLogo }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ st.logo }}" alt="{{ st.logoAlt }}" style="display:block;margin:5px auto -4px;height:40px;max-width:88%;object-fit:contain"></sc-if></button>
 </sc-for>
 </div>
 <div style="display:flex;background:#EAF1F8;border-radius:12px;padding:4px;margin-bottom:12px">
@@ -20176,6 +20176,7 @@ class Component extends DCLogic {
       const mine=b?b.teams.find(t=>t.name===me.team):null;
       const monthName=b?new Date(Number(b.month.slice(0,4)),Number(b.month.slice(5))-1,1).toLocaleDateString(undefined,{month:'long'}):'';
       const list=b?b.feed.filter(w=>filt==='mine'?w.mine:(filt==='team'?(!!me.team&&w.team===me.team):true)):[];
+      const topLogo=(b&&b.top)?((((s.org&&s.org.orgsList)||[]).map(x=>this.orgEntry(x)).find(x=>x.name===b.top)||{}).logo||''):'';
       const sbv={ ready:!!b, loadingFirst:!b&&!s.sbErr, hasErr:!b&&!!s.sbErr, err:s.sbErr||'',
         onRetry:()=>{ this.setState({sbErr:''}); this.loadSb(); },
         monthLabel:b?(monthName+' '+b.month.slice(0,4)):'',
@@ -20184,6 +20185,8 @@ class Component extends DCLogic {
           onTap:()=>this.setState({sbView:x[0]})})),
         stats:b?[{l:'Quarter wins',v:String(b.totals.wins),go:'wins'},{l:'Most wins',v:b.top?this.sbShort(b.top):'—',go:'teams'},
                  {l:'This month',v:b.fundamental||'—',go:''}].map((x,i)=>({label:x.l,value:x.v,
+          /* Most wins shows the team's logo when the organization list has one. */
+          hasLogo:x.go==='teams'&&!!topLogo, noLogo:!(x.go==='teams'&&!!topLogo), logo:topLogo||BLANK_IMG, logoAlt:b.top||'',
           onTap:()=>{ if(x.go) this.setState({sbView:x.go,sbFilter:'all'}); },
           style:'flex:1;min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')+(i?';border-left:1px solid #EAF1F8':'')})):[],
         showPrompt:!!b&&!me.commit&&(!!me.team||!!me.needsTeam)&&!(me.isAdmin&&me.needsTeam),
