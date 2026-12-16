@@ -4706,11 +4706,15 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb.cmp.show }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">How you compare &middot; follow-through</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">Your follow-through</div>
 <sc-for list="{{ sb.cmp.rows }}" as="cr" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cr.labelStyle }}">{{ cr.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cr.barStyle }}"></span></span><span style="flex:none;width:40px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cr.pct }}</span></div>
 </sc-for>
 <div style="font-size:11.5px;color:#7E8D9C;margin-top:9px;line-height:1.4">{{ sb.cmp.note }}</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin:14px 0 2px;padding-top:12px;border-top:1px solid #EAF1F8">Wins this quarter</div>
+<sc-for list="{{ sb.cmp.wins }}" as="cw" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cw.labelStyle }}">{{ cw.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cw.barStyle }}"></span></span><span style="flex:none;width:32px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cw.val }}</span></div>
+</sc-for>
 <button sc-camel-on-click="{{ sb.cmp.onMine }}" style="background:none;border:none;padding:10px 0 0;font-family:inherit;font-weight:800;font-size:12.5px;color:#00709C;text-decoration:underline;cursor:pointer;min-height:36px">See my track record &rarr;</button>
 </section>
 </sc-if>
@@ -4862,11 +4866,15 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb.cmp.show }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">How you compare &middot; follow-through</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">Your follow-through</div>
 <sc-for list="{{ sb.cmp.rows }}" as="cr" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cr.labelStyle }}">{{ cr.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cr.barStyle }}"></span></span><span style="flex:none;width:40px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cr.pct }}</span></div>
 </sc-for>
 <div style="font-size:11.5px;color:#7E8D9C;margin-top:9px;line-height:1.4">{{ sb.cmp.note }}</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin:14px 0 2px;padding-top:12px;border-top:1px solid #EAF1F8">Wins this quarter</div>
+<sc-for list="{{ sb.cmp.wins }}" as="cw" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cw.labelStyle }}">{{ cw.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cw.barStyle }}"></span></span><span style="flex:none;width:32px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cw.val }}</span></div>
+</sc-for>
 <button sc-camel-on-click="{{ sb.cmp.onMine }}" style="background:none;border:none;padding:10px 0 0;font-family:inherit;font-weight:800;font-size:12.5px;color:#00709C;text-decoration:underline;cursor:pointer;min-height:36px">See my track record &rarr;</button>
 </section>
 </sc-if>
@@ -8922,6 +8930,13 @@ Or upload an image
 <div style="display:flex;gap:10px;padding:7px 16px;background:#F6F9FC;font-weight:800;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C"><span style="flex:1">Month &middot; commitment</span><span>Result</span></div>
 <sc-for list="{{ sb.rec.rows }}" as="rr" hint-placeholder-count="5">
 <div style="{{ rr.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ rr.month }}</span><span style="{{ rr.textStyle }}">{{ rr.text }}</span></div><span style="{{ rr.dot.style }}">{{ rr.dot.mark }}</span><span style="flex:none;width:58px;font-weight:800;font-size:11.5px;color:#37475C">{{ rr.result }}</span></div>
+</sc-for>
+</section>
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:12px">
+<div style="padding:7px 16px;background:#F6F9FC;font-weight:800;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">{{ sb.rec.winsHead }}</div>
+<sc-if value="{{ sb.rec.noWins }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 16px;font-size:12.5px;font-style:italic;color:#7E8D9C">No wins logged this quarter yet.</div></sc-if>
+<sc-for list="{{ sb.rec.wins }}" as="rw" hint-placeholder-count="2">
+<div style="{{ rw.style }}"><span style="display:block;font-weight:700;font-size:13.5px;line-height:1.4;color:#0C1B2E">{{ rw.text }}</span><span style="display:block;font-size:11.5px;color:#7E8D9C;margin-top:2px">{{ rw.meta }}</span></div>
 </sc-for>
 </section>
 </div>
@@ -20618,6 +20633,15 @@ class Component extends DCLogic {
               labelStyle:'flex:none;width:74px;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
               barStyle:'display:block;height:10px;border-radius:5px;width:'+Math.max(2,x[1])+'%;background:'+x[2]})),
             onMine:()=>this.setState({sbWho:me.idkey}),
+            /* The same comparison for wins this quarter: yours against the
+               average leader on your team and across the program. */
+            wins:(()=>{ if(!meRow||!b) return []; const avg=(w,n)=>n?Math.round(w*10/n)/10:0;
+              const all=b.teams.reduce((a,t)=>a+t.leaders.length,0);
+              const rows=[['You',meRow.wins||0,'#0C2647',true],['Team avg.',avg(mine.wins,mine.leaders.length),'#3B9BD6',false],['Community avg.',avg(b.totals.wins,all),'#9DB4CC',false]];
+              const max=Math.max(1,...rows.map(x=>x[1]));
+              return rows.map(x=>({label:x[0],val:String(x[1]),
+                labelStyle:'flex:none;width:104px;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
+                barStyle:'display:block;height:10px;border-radius:5px;width:'+Math.max(2,Math.round(x[1]*100/max))+'%;background:'+x[2]})); })(),
             note:meRow?('Share of commitments rated green, last four months. You: '+meRow.green4+' of '+meRow.set4+'.'):''}; })(),
         /* The two teams to beat. */
         spot:(()=>{ if(!b) return {show:false,items:[]};
@@ -20629,7 +20653,10 @@ class Component extends DCLogic {
         rec:(()=>{ let who=null, team=''; if(b&&s.sbWho) b.teams.forEach(t=>t.leaders.forEach(l=>{ if(l.idkey===s.sbWho){ who=l; team=t.name; } }));
           if(!who) return {show:false,rows:[],nums:[]};
           const LBL={green:'Green',yellow:'Yellow',red:'Red'};
+          const myWins=b.feed.filter(w=>w.who?w.who===who.idkey:(w.name===who.name&&w.team===team));
           return {show:true, name:who.name, team, onClose:()=>this.setState({sbWho:''}),
+            hasWins:myWins.length>0, noWins:!myWins.length, winsHead:'Wins this quarter ('+(who.wins||0)+')',
+            wins:myWins.map((w,i)=>({text:w.text, meta:this.sbAgo(w.at,b.now), style:'padding:11px 16px'+(i?';border-top:1px solid #EAF1F8':'')})),
             nums:[[who.ft!=null?who.ft+'%':'\u2014','follow-through'],[String(who.streak||0),'green in a row'],[String(who.wins||0),'wins this quarter']].map((x,i)=>({v:x[0],l:x[1],style:'flex:1;text-align:center;padding:2px 4px'+(i?';border-left:1px solid #EAF1F8':'')})),
             rows:(who.months||[]).slice().reverse().map((x,i)=>({month:mName(x.m), text:x.text||'No commitment', dot:dotOf(x,20),
               result:LBL[x.rating]||(x.set?(i===0?'Set':'Not rated'):'\u2014'),

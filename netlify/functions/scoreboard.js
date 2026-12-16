@@ -267,7 +267,7 @@ function board(c, sb, people, now) {
      Everyone. A win stays under the team it was logged for. */
   const feed = inQuarter.slice().sort((a, b) => b.at - a.at).slice(0, FEED).map(w => ({
     id: w.id, text: w.text, num: w.num == null ? null : w.num, unit: w.unit || '', fund: w.fund || '',
-    name: w.name || '', team: w.team || '', at: w.at, mine: w.idkey === c.idkey,
+    name: w.name || '', team: w.team || '', who: w.idkey || '', at: w.at, mine: w.idkey === c.idkey,
     canEdit: w.idkey === c.idkey && now - w.at < EDIT_MS }));
   const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams,
     totals: { wins: inQuarter.length, today: live.filter(w => dayOf(w.at) === dayOf(now)).length,
