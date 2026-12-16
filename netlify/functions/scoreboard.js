@@ -229,6 +229,9 @@ function winFields(body) {
 function checkin(org, now) {
   /* The time set in the Studio wins; without one for this month, the check-in
      opens when this month's session starts (Resources, Session Dates). */
+  /* Off unless the program has the check-in switched on (the Studio's
+     "Monthly check-in" switch): then the once-only rules apply, as before. */
+  if (!org || !org.checkinOn) return { at: 0, state: 'none' };
   const set = Number(org && org.checkinAt) || 0, ses = Number(org && org._sessionAt) || 0;
   const at = (set && monthOf(set) === monthOf(now)) ? set : (ses && monthOf(ses) === monthOf(now)) ? ses : set;
   if (!at || monthOf(at) !== monthOf(now)) return { at: at > now ? at : 0, state: 'none' };
@@ -244,7 +247,7 @@ function halfDay(org, now) {
   const ci = checkin(org, now);
   return ci.state === 'none' ? 15 : Math.min(centralParts(ci.at).d + 14, 25);
 }
-const pastHalf = (org, now) => centralParts(now).d >= halfDay(org, now);
+const pastHalf = (org, now) => !!(org && org.checkinOn) && centralParts(now).d >= halfDay(org, now);
 const PULSE = ['on', 'behind'];
 
 /* ---- the board ---- */
@@ -540,7 +543,7 @@ exports.nudge = async function (now, pushEach, siteUrl) {
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hour12: false }).format(new Date(now))) % 24;
   if (hour < 9 || hour > 18) return out;
   const orgs = (await prefix('org:')).map(d => { const o = parseVal(d); return o && Object.assign({}, o, { code: o.code || d.id.slice(4) }); })
-    .filter(o => o && o.code && o.scoreboardEnabled);
+    .filter(o => o && o.code && o.scoreboardEnabled && o.checkinOn);
   const day = centralParts(now).d;
   for (const o of orgs) {
     const code = String(o.code), month = monthOf(now);
