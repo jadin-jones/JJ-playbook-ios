@@ -1,0 +1,366 @@
+/* The community scoreboard for one program (Lucas's "Playbook scoreboard
+ * spec", version 1): wins anyone in the program can log, one commitment per
+ * leader per month, and the board everyone in the program sees.
+ *
+ * Off unless an admin turns it on for the program (org:CODE.scoreboardEnabled,
+ * the Studio's "Scoreboard is ON" switch).
+ *
+ * GET  /api/scoreboard?code=CODE          the board, for a member of CODE
+ * POST /api/scoreboard { action, code, ... }
+ *   'win'         { text, num?, unit?, fund?, team? }   log a win
+ *   'win-edit'    { id, text, num?, unit?, fund? }      own win, first 24 hours
+ *   'win-delete'  { id }                                own win, first 24 hours
+ *   'commit'      { text, team? }   this month's commitment: once, then locked
+ *   admins only:
+ *   'hide'        { id, hidden }    take a win off the board (or put it back)
+ *   'commit-fix'  { idkey, text }   correct someone's commitment for this month
+ *   'settings'    { fundamental?, buffalo?, goals?, teams? }
+ *
+ * Everything is kept in one record, sb:CODE, that only these functions touch
+ * (firestore.rules gives members no access to it), so a member can change
+ * nothing but their own entries and every rule here is enforced on the
+ * server. Changes go through a transaction: fifty people logging a win in the
+ * same minute all land.
+ *
+ * A leader's team is one of the program's organizations (org:CODE.orgsList).
+ * An admin's assignment wins; otherwise it is worked out from the email
+ * address (grande.com -> "Grande Cheese Company"); otherwise the member
+ * picks it the first time they log something.
+ *
+ * Env: FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY.
+ */
+const { admin, db, auth, missingEnv, tokenFailure } = require('../lib/firebase-admin');
+const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
+const { withCors } = require('../lib/http');
+const { ADMINS } = require('../lib/admins');
+
+const COLL = 'jj_playbook';
+const HDR = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const reply = (statusCode, body) => ({ statusCode, headers: HDR, body: JSON.stringify(body) });
+
+const WIN_MAX = 140, COMMIT_MAX = 160, EDIT_MS = 24 * 3600 * 1000, WINS_PER_DAY = 20, FEED = 300;
+const UNITS = ['', 'dollars', 'count', 'percent'];
+
+const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+const lower = e => String(e || '').trim().toLowerCase();
+const oneLine = (t, max) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, max);
+const arr = a => (Array.isArray(a) ? a : []);
+const obj = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+
+function parseVal(snap) {
+  if (!snap || !snap.exists) return null;
+  const raw = snap.get('value');
+  if (typeof raw !== 'string') return null;
+  try { const v = JSON.parse(raw); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+}
+async function prefix(p) {
+  const FP = admin.firestore.FieldPath.documentId();
+  return (await db().collection(COLL).where(FP, '>=', p).where(FP, '<', p + '').get()).docs;
+}
+
+/* ---- dates: the board runs on Central time, like the release emails ---- */
+function centralParts(ms) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const p = {}; f.formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+  return { y: +p.year, m: +p.month, d: +p.day };
+}
+const pad = n => String(n).padStart(2, '0');
+const monthOf = ms => { const c = centralParts(ms); return c.y + '-' + pad(c.m); };
+const dayOf = ms => { const c = centralParts(ms); return c.y + '-' + pad(c.m) + '-' + pad(c.d); };
+const quarterOf = ms => { const c = centralParts(ms); return c.y + '-Q' + (Math.floor((c.m - 1) / 3) + 1); };
+/* The four months shown as dots: this one and the three before it. */
+function monthsBack(ms, n) {
+  const c = centralParts(ms), out = [];
+  for (let i = n - 1; i >= 0; i--) { let y = c.y, m = c.m - i; while (m < 1) { m += 12; y--; } out.push(y + '-' + pad(m)); }
+  return out;
+}
+
+/* ---- teams ---- */
+function teamNames(org) {
+  return arr(org && org.orgsList).map(o => oneLine(o && (o.name || o), 80)).filter(Boolean);
+}
+/* "bhess@badgerminingcorp.com" -> "Badger Mining Corporation": the address's
+   domain starts with the team's first word. Two teams that both match, or
+   none, give ''. */
+function teamFromEmail(email, names) {
+  const dom = lower(email).split('@')[1] || '';
+  const label = dom.split('.')[0].replace(/[^a-z0-9]/g, '');
+  if (!label) return '';
+  const hits = names.filter(n => {
+    const first = String(n).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0] || '';
+    return first.length >= 2 && label.indexOf(first) === 0;
+  });
+  return hits.length === 1 ? hits[0] : '';
+}
+function teamOf(sb, names, idkey, email) {
+  const set = obj(sb.teams)[idkey];
+  if (set && names.indexOf(set) >= 0) return set;
+  return teamFromEmail(email, names);
+}
+
+/* ---- who is calling ---- */
+async function caller(event, code) {
+  const h = event.headers || {};
+  const m = /^Bearer\s+(.+)$/i.exec(h.authorization || h.Authorization || '');
+  if (!m) return { refuse: reply(401, { error: 'Sign in first' }) };
+  let tok;
+  try { tok = await auth().verifyIdToken(m[1], true); }
+  catch (e) { const f = tokenFailure(e); return { refuse: reply(f.status, { error: f.error, code: f.code }) }; }
+  const email = lower(tok.email);
+  if (!email) return { refuse: reply(403, { error: 'Your account has no email address' }) };
+  if (tok.email_verified !== true) return { refuse: reply(403, { error: 'Verify your email address first', code: 'unverified' }) };
+  if (!code) return { refuse: reply(400, { error: 'No program code' }) };
+  const ms = isMicrosoft(tok);
+  if (ms && !(await isConfirmed(tok.uid, email)))
+    return { refuse: reply(403, { error: 'Confirm your email address first', code: 'ms-verify' }) };
+  const isAdmin = ADMINS.indexOf(email) >= 0 && !ms;
+  const idkey = slug(email);
+  const col = db().collection(COLL);
+  const [orgSnap, memberSnap, ownSnap, ownRev] = await Promise.all([
+    col.doc('org:' + code).get(),
+    db().collection('members').doc(email).get(),
+    col.doc('resp:' + code + ':' + idkey).get(),
+    col.doc('rev:' + code + ':' + idkey).get()
+  ]);
+  const org = parseVal(orgSnap), own = parseVal(ownSnap);
+  if (!org) return { refuse: reply(404, { error: 'No program found for ' + code, code: 'no-program' }) };
+  if (!isAdmin) {
+    const orgs = memberSnap.exists ? memberSnap.get('orgs') : null;
+    if (!Array.isArray(orgs) || orgs.indexOf(code) < 0 || !own)
+      return { refuse: reply(403, { error: 'You are not in this program', code: 'not-member' }) };
+    if (parseVal(ownRev)) return { refuse: reply(403, { error: 'Your access to this program has ended', code: 'revoked' }) };
+  }
+  if (!org.scoreboardEnabled) return { refuse: reply(404, { error: 'This program has no scoreboard', code: 'off' }) };
+  return { email, idkey, isAdmin, org, name: oneLine((own && own.name) || '', 80) };
+}
+
+/* The leaders of the program: everyone with a record and a name, less
+   revoked people and preview/sample records. Kept for a minute per function
+   instance so a board that refreshes every few seconds reads it once. */
+const rosterCache = {};
+async function roster(code, now) {
+  const hit = rosterCache[code];
+  if (hit && now - hit.at < 60000) return hit.list;
+  const keys = new Set(), emails = new Set();
+  (await prefix('rev:' + code + ':')).forEach(d => {
+    const v = parseVal(d); if (!v) return;
+    keys.add(d.id.split(':')[2]);
+    [v.email].concat(arr(v.emails)).map(lower).filter(Boolean).forEach(e => emails.add(e));
+  });
+  const list = [];
+  (await prefix('resp:' + code + ':')).forEach(d => {
+    const parts = d.id.split(':'); if (parts.length !== 3) return;
+    const k = parts[2], r = parseVal(d);
+    if (!r || !r.name || k === '__preview__' || /^sample-/.test(k)) return;
+    if (keys.has(k) || (r.email && emails.has(lower(r.email)))) return;
+    list.push({ idkey: k, name: oneLine(r.name, 80), email: lower(r.email) });
+  });
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  rosterCache[code] = { at: now, list };
+  return list;
+}
+
+const sbRef = code => db().collection(COLL).doc('sb:' + code);
+const blank = () => ({ v: 1, wins: [], commits: {}, teams: {}, goals: {}, fundamental: '', buffalo: '' });
+function shape(v) {
+  const s = Object.assign(blank(), obj(v));
+  s.wins = arr(s.wins); s.commits = obj(s.commits); s.teams = obj(s.teams); s.goals = obj(s.goals);
+  return s;
+}
+async function readSb(code) { return shape(parseVal(await sbRef(code).get())); }
+/* Read, change, write: fn(sb) returns a reply to refuse, or nothing to save. */
+async function change(code, fn) {
+  let refused = null;
+  await db().runTransaction(async tx => {
+    const sb = shape(parseVal(await tx.get(sbRef(code))));
+    refused = fn(sb) || null;
+    if (!refused) tx.set(sbRef(code), { value: JSON.stringify(sb) });
+  });
+  return refused;
+}
+
+function numOf(n) {
+  if (n === '' || n == null) return null;
+  const x = Number(String(n).replace(/[$,%\s]/g, ''));
+  return isFinite(x) && Math.abs(x) < 1e12 ? Math.round(x * 100) / 100 : null;
+}
+function winFields(body) {
+  const text = oneLine(body.text, WIN_MAX);
+  const num = numOf(body.num);
+  const unit = num == null ? '' : (UNITS.indexOf(String(body.unit || '')) >= 0 ? String(body.unit || '') : '');
+  return { text, num, unit, fund: oneLine(body.fund, 60) };
+}
+
+/* ---- the board ---- */
+function board(c, sb, people, now) {
+  const names = teamNames(c.org);
+  const month = monthOf(now), quarter = quarterOf(now), months = monthsBack(now, 4);
+  const live = sb.wins.filter(w => w && !w.hidden);
+  const inQuarter = live.filter(w => quarterOf(w.at) === quarter);
+  const byLeader = {}; inQuarter.forEach(w => { byLeader[w.idkey] = (byLeader[w.idkey] || 0) + 1; });
+  const thisMonth = obj(sb.commits[month]);
+  const teams = names.map(n => ({ name: n, goal: oneLine(sb.goals[n], 200), wins: 0, set: 0, leaders: [] }));
+  const at = {}; teams.forEach(t => { at[t.name] = t; });
+  const unassigned = [];
+  people.forEach(p => {
+    const t = teamOf(sb, names, p.idkey, p.email);
+    const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '',
+      wins: byLeader[p.idkey] || 0,
+      months: months.map(m => ({ m, rating: (obj(sb.commits[m])[p.idkey] || {}).rating || '' })) };
+    if (t && at[t]) { at[t].leaders.push(row); at[t].wins += row.wins; if (row.commit) at[t].set++; }
+    else unassigned.push({ idkey: p.idkey, name: p.name });
+  });
+  const teamByKey = {}; teams.forEach(t => t.leaders.forEach(l => { teamByKey[l.idkey] = t.name; }));
+  const myTeam = teamByKey[c.idkey] || '';
+  /* The quarter's wins, newest first: the app shows them as Mine, My team or
+     Everyone. A win stays under the team it was logged for. */
+  const feed = inQuarter.slice().sort((a, b) => b.at - a.at).slice(0, FEED).map(w => ({
+    id: w.id, text: w.text, num: w.num == null ? null : w.num, unit: w.unit || '', fund: w.fund || '',
+    name: w.name || '', team: w.team || '', at: w.at, mine: w.idkey === c.idkey,
+    canEdit: w.idkey === c.idkey && now - w.at < EDIT_MS }));
+  const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams,
+    totals: { wins: inQuarter.length, today: live.filter(w => dayOf(w.at) === dayOf(now)).length,
+      leaders: teams.reduce((n, t) => n + t.leaders.length, 0),
+      committed: teams.reduce((n, t) => n + t.set, 0) },
+    top: teams.slice().sort((x, y) => y.wins - x.wins)[0] && teams.slice().sort((x, y) => y.wins - x.wins)[0].wins > 0
+      ? teams.slice().sort((x, y) => y.wins - x.wins)[0].name : '',
+    fundamental: oneLine(sb.fundamental, 60), buffalo: oneLine(sb.buffalo, 80), feed,
+    me: { idkey: c.idkey, name: c.name, team: myTeam, needsTeam: !myTeam, isAdmin: c.isAdmin,
+      commit: (thisMonth[c.idkey] || {}).text || '' } };
+  if (c.isAdmin) {
+    out.unassigned = unassigned;
+    out.hidden = sb.wins.filter(w => w && w.hidden).map(w => ({ id: w.id, text: w.text, name: w.name, team: w.team, at: w.at }));
+  }
+  return out;
+}
+
+/* The team a member's entry goes under: the one they are already on, else the
+   one they chose just now (kept, so they are asked once). */
+function settleTeam(c, sb, people, body) {
+  const names = teamNames(c.org);
+  const me = people.find(p => p.idkey === c.idkey) || { idkey: c.idkey, email: c.email };
+  const have = teamOf(sb, names, me.idkey, me.email || c.email);
+  if (have) return have;
+  const pick = oneLine(body.team, 80);
+  if (names.indexOf(pick) < 0) return '';
+  sb.teams[c.idkey] = pick;
+  return pick;
+}
+
+async function post(c, body, now) {
+  const code = c.code, action = String(body.action || '');
+  const people = await roster(code, now);
+  const NEED_TEAM = reply(400, { error: 'Choose your organization first', code: 'need-team' });
+
+  if (action === 'win') {
+    const f = winFields(body);
+    if (!f.text) return reply(400, { error: 'Write your win in one line' });
+    return (await change(code, sb => {
+      const team = settleTeam(c, sb, people, body);
+      if (!team) return NEED_TEAM;
+      const today = dayOf(now);
+      if (sb.wins.filter(w => w.idkey === c.idkey && dayOf(w.at) === today).length >= WINS_PER_DAY)
+        return reply(429, { error: 'That is plenty of wins for one day. Log more tomorrow.' });
+      sb.wins.push(Object.assign({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), idkey: c.idkey,
+        name: c.name, team, at: now, source: 'app' }, f));
+    })) || reply(200, { ok: true });
+  }
+  if (action === 'win-edit' || action === 'win-delete') {
+    const id = String(body.id || '');
+    const f = action === 'win-edit' ? winFields(body) : null;
+    if (f && !f.text) return reply(400, { error: 'Write your win in one line' });
+    return (await change(code, sb => {
+      const i = sb.wins.findIndex(w => w && w.id === id);
+      if (i < 0) return reply(404, { error: 'That win is no longer there' });
+      const w = sb.wins[i];
+      if (w.idkey !== c.idkey) return reply(403, { error: 'You can only change your own wins' });
+      if (now - w.at >= EDIT_MS) return reply(403, { error: 'Wins can be changed for 24 hours' });
+      if (f) Object.assign(w, f, { editedAt: now }); else sb.wins.splice(i, 1);
+    })) || reply(200, { ok: true });
+  }
+  if (action === 'commit') {
+    const text = oneLine(body.text, COMMIT_MAX);
+    if (!text) return reply(400, { error: 'Write your commitment' });
+    const month = monthOf(now);
+    return (await change(code, sb => {
+      const team = settleTeam(c, sb, people, body);
+      if (!team) return NEED_TEAM;
+      const m = sb.commits[month] = obj(sb.commits[month]);
+      if (m[c.idkey] && m[c.idkey].text)
+        return reply(409, { error: 'Your commitment for this month is already set', code: 'set' });
+      m[c.idkey] = { text, at: now, name: c.name, team, rating: '' };
+    })) || reply(200, { ok: true });
+  }
+
+  if (!c.isAdmin) return reply(403, { error: 'Admins only' });
+  if (action === 'hide') {
+    const id = String(body.id || '');
+    return (await change(code, sb => {
+      const w = sb.wins.find(x => x && x.id === id);
+      if (!w) return reply(404, { error: 'That win is no longer there' });
+      if (body.hidden === false) delete w.hidden; else w.hidden = true;
+    })) || reply(200, { ok: true });
+  }
+  if (action === 'commit-fix') {
+    const idkey = String(body.idkey || ''), text = oneLine(body.text, COMMIT_MAX), month = monthOf(now);
+    const who = people.find(p => p.idkey === idkey);
+    if (!who) return reply(404, { error: 'No such leader in this program' });
+    return (await change(code, sb => {
+      const m = sb.commits[month] = obj(sb.commits[month]);
+      if (!text) { delete m[idkey]; return; }
+      m[idkey] = Object.assign({ at: now, name: who.name, rating: '' }, obj(m[idkey]), { text, fixedBy: c.email, fixedAt: now });
+    })) || reply(200, { ok: true });
+  }
+  if (action === 'settings') {
+    const names = teamNames(c.org);
+    return (await change(code, sb => {
+      if (typeof body.fundamental === 'string') sb.fundamental = oneLine(body.fundamental, 60);
+      if (typeof body.buffalo === 'string') sb.buffalo = oneLine(body.buffalo, 80);
+      Object.keys(obj(body.goals)).forEach(n => {
+        if (names.indexOf(n) < 0) return;
+        const g = oneLine(body.goals[n], 200); if (g) sb.goals[n] = g; else delete sb.goals[n];
+      });
+      Object.keys(obj(body.teams)).forEach(k => {
+        if (!people.some(p => p.idkey === k)) return;
+        const t = oneLine(body.teams[k], 80);
+        if (!t) delete sb.teams[k]; else if (names.indexOf(t) >= 0) sb.teams[k] = t;
+      });
+    })) || reply(200, { ok: true });
+  }
+  return reply(400, { error: 'Unknown action' });
+}
+
+exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', async function (event) {
+  if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: HDR, body: '' };
+  const missing = missingEnv();
+  if (missing.length) return reply(500, { error: 'Server is not configured (' + missing.join(', ') + ')' });
+  const now = Date.now();
+  try {
+    if (event.httpMethod === 'GET') {
+      const code = cleanCode((event.queryStringParameters || {}).code);
+      const c = await caller(event, code); if (c.refuse) return c.refuse;
+      c.code = code;
+      const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
+      return reply(200, board(c, sb, people, now));
+    }
+    if (event.httpMethod === 'POST') {
+      let body = {};
+      try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Bad request' }); }
+      const code = cleanCode(body.code);
+      const c = await caller(event, code); if (c.refuse) return c.refuse;
+      c.code = code;
+      const r = await post(c, body, now);
+      if (r.statusCode !== 200) return r;
+      // Answer with the fresh board so the screen updates in one round trip.
+      const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
+      return reply(200, board(c, sb, people, now));
+    }
+    return reply(405, { error: 'GET or POST only' });
+  } catch (e) {
+    console.error('scoreboard failed', e && e.message);
+    return reply(502, { error: 'The scoreboard could not be reached. Try again.' });
+  }
+});
+
+exports._test = { teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };

@@ -107,6 +107,18 @@
   to = "/.netlify/functions/release-email-test"
   status = 200
 
+# The community scoreboard: wins and monthly commitments for one program.
+[[redirects]]
+  from = "/api/scoreboard"
+  to = "/.netlify/functions/scoreboard"
+  status = 200
+
+# The short link to the scoreboard: opens it in the app once signed in.
+[[redirects]]
+  from = "/scoreboard"
+  to = "/?go=sb"
+  status = 302
+
 # Admins only: who the release emails went to, for one organization.
 [[redirects]]
   from = "/api/release-email-log"
