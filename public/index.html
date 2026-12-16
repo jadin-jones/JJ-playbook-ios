@@ -4567,6 +4567,216 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 
+<sc-if value="{{ hubIsMom }}" hint-placeholder-val="{{ false }}">
+<div style="padding-bottom:90px">
+<sc-if value="{{ mom.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:18px 2px">Loading this week's message…</p></sc-if>
+<sc-if value="{{ mom.hasErr }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ mom.err }}</p><button sc-camel-on-click="{{ mom.onRetry }}" style="background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 18px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px">Try again</button></div>
+</sc-if>
+<sc-if value="{{ mom.ready }}" hint-placeholder-val="{{ false }}">
+<div>
+<sc-if value="{{ mom.isList }}" hint-placeholder-val="{{ true }}">
+<div>
+<p style="font-size:13.5px;line-height:1.5;color:#37475C;margin:0 0 12px">A short message each week from the Jadin | Jones Team.</p>
+<sc-if value="{{ mom.empty }}" hint-placeholder-val="{{ false }}"><div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:20px 16px;font-size:14px;color:#7E8D9C;font-style:italic">The first message will show up here.</div></sc-if>
+<sc-if value="{{ mom.hasFirst }}" hint-placeholder-val="{{ true }}">
+<button sc-camel-on-click="{{ mom.first.onTap }}" style="display:block;width:100%;text-align:left;font-family:inherit;cursor:pointer;color:#0C1B2E;background:#fff;border:1px solid #DCE6F0;border-left:5px solid #FADA01;border-radius:16px;padding:14px 16px;margin-bottom:14px">
+<span style="display:block;font-weight:800;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#9A8400">{{ mom.first.label }}<sc-if value="{{ mom.first.isNew }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;background:#D5502B;color:#fff;border-radius:999px;padding:2px 8px;letter-spacing:.05em">New</span></sc-if></span>
+<span style="display:flex;gap:12px;align-items:center;margin-top:9px">
+<sc-if value="{{ mom.first.hasThumb }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ mom.first.thumb }}" alt="" style="flex:none;width:96px;height:58px;object-fit:cover;border-radius:8px;display:block"></sc-if>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:17px;line-height:1.25">{{ mom.first.title }}</span><span style="display:block;font-size:12.5px;color:#7E8D9C;margin-top:3px">{{ mom.first.meta }}</span></span>
+</span>
+<span style="display:block;font-weight:800;font-size:12.5px;color:#00A3E0;margin-top:10px">{{ mom.first.cta }}</span>
+</button>
+</sc-if>
+<sc-if value="{{ mom.hasPast }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;gap:12px;font-weight:800;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#00A3E0;margin:0 0 10px"><span>Past messages</span><span style="flex:1;height:1px;background:#C6D4E2"></span></div>
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<sc-for list="{{ mom.past }}" as="pm" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ pm.onTap }}" style="{{ pm.style }}">
+<sc-if value="{{ pm.hasThumb }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ pm.thumb }}" alt="" style="flex:none;width:64px;height:40px;object-fit:cover;border-radius:7px;display:block"></sc-if>
+<sc-if value="{{ pm.isVideo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;width:34px;height:34px;border-radius:10px;background:#0C2647;color:#FADA01;font-size:12px;display:flex;align-items:center;justify-content:center">&#9654;</span></sc-if>
+<sc-if value="{{ pm.isText }}" hint-placeholder-val="{{ true }}"><span style="flex:none;width:34px;height:34px;border-radius:10px;background:#EAF1F8;color:#0C2647;font-size:15px;display:flex;align-items:center;justify-content:center">&#8801;</span></sc-if>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:14.5px;line-height:1.3">{{ pm.title }}</span><span style="display:block;font-size:11.5px;color:#7E8D9C;margin-top:2px">{{ pm.meta }}</span></span>
+<sc-if value="{{ pm.isNew }}" hint-placeholder-val="{{ false }}"><span style="flex:none;width:9px;height:9px;border-radius:50%;background:#D5502B"></span></sc-if>
+<span style="flex:none;color:#9DAAB8">&rsaquo;</span>
+</button>
+</sc-for>
+</section>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ mom.isOpen }}" hint-placeholder-val="{{ false }}">
+<div>
+<button sc-camel-on-click="{{ mom.onBack }}" style="background:none;border:none;padding:6px 0;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#00A3E0;cursor:pointer;min-height:36px">&larr; Momentum</button>
+<div style="font-weight:800;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#9A8400;margin-top:8px">{{ mom.open.kicker }}</div>
+<h3 style="font-weight:900;font-size:24px;line-height:1.2;color:#0C1B2E;margin:6px 0 0;text-wrap:pretty">{{ mom.open.title }}</h3>
+<sc-if value="{{ mom.open.hasSub }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;color:#7E8D9C;font-style:italic;margin-top:5px">{{ mom.open.sub }}</div></sc-if>
+<sc-if value="{{ mom.open.rule }}" hint-placeholder-val="{{ false }}"><div style="height:3px;background:#0C1B2E;margin:14px 0 0"></div></sc-if>
+<sc-if value="{{ mom.open.isVideo }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;width:100%;aspect-ratio:16/9;background:#0C1B2E;border-radius:14px;overflow:hidden;margin-top:14px">
+<sc-if value="{{ mom.open.showPoster }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ mom.open.onPlay }}" aria-label="Play the video" style="position:absolute;inset:0;width:100%;height:100%;padding:0;border:none;background:none;cursor:pointer"><img sc-camel-src="{{ mom.open.poster }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></button>
+</sc-if>
+<sc-if value="{{ mom.open.showFrame }}" hint-placeholder-val="{{ false }}">
+<iframe sc-camel-src="{{ mom.open.frameSrc }}" title="This week's video" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;fullscreen" allowfullscreen="true" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:block"></iframe>
+</sc-if>
+<sc-if value="{{ mom.open.showFile }}" hint-placeholder-val="{{ false }}">
+<video sc-camel-src="{{ mom.open.fileSrc }}" sc-camel-plays-inline="{{ true }}" controls="controls" sc-camel-auto-play="{{ true }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;background:#000"></video>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ mom.open.hasBody }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top:16px">
+<sc-for list="{{ mom.open.paras }}" as="mp" hint-placeholder-count="3">
+<p style="font-size:15.5px;line-height:1.65;color:#0C1B2E;margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere">{{ mp.text }}</p>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
+<div style="padding-bottom:90px">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:16px 18px;margin-bottom:12px;color:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div></div>
+<sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:12px;padding:5px 7px"><img src="{{ orgLogo }}" alt="" style="display:block;height:62px;max-width:120px;object-fit:contain"></span></sc-if>
+</section>
+<sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:18px 2px">Loading the scoreboard…</p></sc-if>
+<sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ sb.err }}</p><button sc-camel-on-click="{{ sb.onRetry }}" style="background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 18px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px">Try again</button></div>
+</sc-if>
+<sc-if value="{{ sb.ready }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;display:flex;margin-bottom:12px">
+<sc-for list="{{ sb.stats }}" as="st" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ st.onTap }}" style="{{ st.style }}"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px;white-space:nowrap">{{ st.label }}</span><span style="display:block;font-weight:900;font-size:20px;line-height:1.1;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ st.value }}</span></button>
+</sc-for>
+</div>
+<div style="display:flex;background:#EAF1F8;border-radius:12px;padding:4px;margin-bottom:12px">
+<sc-for list="{{ sb.views }}" as="sv" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ sv.onTap }}" style="{{ sv.style }}">{{ sv.label }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ sb.isCommit }}" hint-placeholder-val="{{ true }}">
+<div>
+<sc-if value="{{ sb.showPrompt }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFF8D6;border:1.5px solid #FADA01;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px">
+<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.promptTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px">One thing you will do this month.</div></div>
+<button sc-camel-on-click="{{ sb.onSetCommit }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:11px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Set it</button>
+</div>
+</sc-if>
+<sc-if value="{{ sb.hasTeam }}" hint-placeholder-val="{{ true }}">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+<div style="min-width:0"><div style="font-weight:800;font-size:16.5px;color:#0C1B2E">{{ sb.mine.name }}</div><sc-if value="{{ sb.mine.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#7E8D9C;margin-top:3px;line-height:1.4">{{ sb.mine.goal }}</div></sc-if></div>
+<span style="flex:none;background:#0C2647;color:#FADA01;border-radius:999px;padding:6px 11px;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap">{{ sb.mine.winsLabel }}</span>
+</div>
+<div style="display:flex;gap:10px;padding:7px 16px;background:#F6F9FC;border-top:1px solid #EAF1F8;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px"><span style="flex:1">{{ sb.mine.head }}</span><span>Wins</span></div>
+<sc-for list="{{ sb.mine.rows }}" as="r" hint-placeholder-count="3">
+<div style="{{ r.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></div><span style="flex:none;min-width:24px;text-align:right;font-weight:900;font-size:15px;color:#0C1B2E">{{ r.wins }}</span></div>
+</sc-for>
+</section>
+</sc-if>
+<sc-if value="{{ sb.noTeam }}" hint-placeholder-val="{{ false }}"><div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:16px;font-size:13.5px;line-height:1.55;color:#37475C">{{ sb.noTeamText }}</div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ sb.isTeams }}" hint-placeholder-val="{{ false }}">
+<div>
+<p style="font-size:11.5px;font-weight:700;color:#7E8D9C;margin:0 2px 10px">Ranked by wins this quarter. Tap a team to open it.</p>
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<sc-for list="{{ sb.teams }}" as="t" hint-placeholder-count="4">
+<div>
+<button sc-camel-on-click="{{ t.onTap }}" style="{{ t.rowStyle }}"><span style="flex:none;width:18px;font-weight:800;font-size:12px;color:#9DAAB8">{{ t.rank }}</span><span style="flex:1;min-width:0;font-weight:800;font-size:14.5px">{{ t.name }}<sc-if value="{{ t.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="flex:none;font-weight:900;font-size:15.5px">{{ t.wins }}</span><span style="flex:none;color:#9DAAB8;font-size:16px;width:14px;text-align:center">{{ t.caret }}</span></button>
+<sc-if value="{{ t.open }}" hint-placeholder-val="{{ false }}">
+<div>
+<sc-if value="{{ t.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="padding:0 16px 10px 46px;font-size:12.5px;color:#7E8D9C;line-height:1.4">{{ t.goal }}</div></sc-if>
+<sc-if value="{{ t.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 16px 14px;border-top:1px solid #EAF1F8;font-size:12.5px;color:#9DAAB8;font-style:italic">No leaders on this team yet.</div></sc-if>
+<sc-for list="{{ t.rows }}" as="r" hint-placeholder-count="2">
+<div style="{{ r.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></div><span style="flex:none;min-width:24px;text-align:right;font-weight:900;font-size:15px;color:#0C1B2E">{{ r.wins }}</span></div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+<sc-if value="{{ sb.isAdmin }}" hint-placeholder-val="{{ false }}">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:16px;padding:16px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;color:#D5502B">Admin only</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">Fundamental this month</div>
+<div style="display:flex;gap:8px;margin-top:6px"><input type="text" value="{{ sb.admin.fundamental }}" sc-camel-on-change="{{ sb.admin.onFundamental }}" placeholder="Energy" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:11px 12px;font-size:14px;font-family:inherit"><button sc-camel-on-click="{{ sb.admin.onSaveFundamental }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 16px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:16px">Each team's goal</div>
+<sc-for list="{{ sb.admin.goals }}" as="g" hint-placeholder-count="2">
+<div style="margin-top:9px"><div style="font-weight:700;font-size:12.5px;color:#0C1B2E">{{ g.name }}</div><div style="display:flex;gap:8px;margin-top:4px"><input type="text" value="{{ g.value }}" sc-camel-on-change="{{ g.onChange }}" placeholder="Team success statement" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 12px;font-size:13.5px;font-family:inherit"><button sc-camel-on-click="{{ g.onSave }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 14px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div></div>
+</sc-for>
+<sc-if value="{{ sb.admin.hasUnassigned }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:18px">Not on a team yet</div>
+<p style="font-size:12px;color:#7E8D9C;margin:4px 0 0;line-height:1.5">The app could not tell their organization from their email address. Jadin | Jones staff can be left here.</p>
+<sc-for list="{{ sb.admin.unassigned }}" as="u" hint-placeholder-count="1">
+<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="flex:1;min-width:0;font-weight:700;font-size:13px;color:#0C1B2E">{{ u.name }}</span>
+<sc-raw-select value="{{ u.value }}" sc-camel-on-change="{{ u.onPick }}" style="flex:1.2;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 8px;font-size:13px;font-family:inherit;color:#0C1B2E;min-height:42px">
+<sc-for list="{{ u.options }}" as="uo" hint-placeholder-count="2">
+<option value="{{ uo.value }}">{{ uo.label }}</option>
+</sc-for>
+</sc-raw-select></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ sb.admin.hasHidden }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:18px">Hidden wins</div>
+<sc-for list="{{ sb.admin.hidden }}" as="hw" hint-placeholder-count="1">
+<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="flex:1;min-width:0;font-size:13px;color:#37475C"><b style="color:#0C1B2E">{{ hw.text }}</b><br>{{ hw.meta }}</span><button sc-camel-on-click="{{ hw.onShow }}" style="flex:none;background:none;border:1px solid #C6D4E2;border-radius:9px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#37475C;cursor:pointer">Show again</button></div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ sb.isWins }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;gap:6px;margin-bottom:10px">
+<sc-for list="{{ sb.filters }}" as="sf" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ sf.onTap }}" style="{{ sf.style }}">{{ sf.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ sb.hasCount }}" hint-placeholder-val="{{ false }}"><p style="font-size:11.5px;font-weight:700;color:#7E8D9C;margin:0 2px 10px">{{ sb.countLabel }}</p></sc-if>
+<sc-if value="{{ sb.winsEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:22px 16px;text-align:center"><p style="font-size:14px;color:#37475C;margin:0 0 14px;line-height:1.5">{{ sb.emptyText }}</p><button sc-camel-on-click="{{ sb.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:14px 22px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:48px">+ Log a win</button></div>
+</sc-if>
+<sc-if value="{{ sb.hasWins }}" hint-placeholder-val="{{ true }}">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<sc-for list="{{ sb.wins }}" as="w" hint-placeholder-count="3">
+<div style="{{ w.style }}"><div style="font-weight:800;font-size:14.5px;line-height:1.35;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</div><div style="font-size:11.5px;color:#7E8D9C;margin-top:3px">{{ w.meta }}</div>
+<sc-if value="{{ w.hasActions }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:4px;margin:6px 0 -6px -8px">
+<sc-if value="{{ w.canEdit }}" hint-placeholder-val="{{ false }}"><span><button sc-camel-on-click="{{ w.onEdit }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#00A3E0;cursor:pointer;min-height:36px">Edit</button><button sc-camel-on-click="{{ w.onDelete }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#00A3E0;cursor:pointer;min-height:36px">Delete</button></span></sc-if>
+<sc-if value="{{ w.canHide }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ w.onHide }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#D5502B;cursor:pointer;min-height:36px">Hide (admin)</button></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</sc-if>
+</div>
+</sc-if>
+
 <sc-if value="{{ hubIsEvents }}" hint-placeholder-val="{{ false }}">
 <div>
 <p style="color:#37475C;font-size:13px;line-height:1.6;margin:0 0 14px">Live Session — join right from here.</p>
@@ -5298,6 +5508,14 @@ sc-if,sc-for{display:none!important}
 </span>
 <span style="flex:none;width:26px;height:26px;border-radius:50%;background:#F6F9FC;border:1px solid #DCE6F0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#37475C">&rsaquo;</span>
 </button>
+<sc-if value="{{ meShowAssess }}" hint-placeholder-val="{{ false }}">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:18px 18px 16px;margin-bottom:16px;color:#FFFFFF">
+<div style="font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#6FC0EA">Optional</div>
+<div style="font-weight:900;font-size:18px;line-height:1.15;text-transform:uppercase;margin-top:6px">The Playbook Signature Assessment</div>
+<p style="font-size:13px;line-height:1.5;color:#C6D4E2;margin:7px 0 0">Score yourself on ten statements, and see your results any time.</p>
+<button sc-camel-on-click="{{ onMeAssess }}" style="width:100%;margin-top:14px;background:#FADA01;color:#0C2647;border:none;border-radius:12px;padding:14px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;min-height:48px;cursor:pointer">Open the assessment &rarr;</button>
+</section>
+</sc-if>
 <sc-if value="{{ isOrgLead }}" hint-placeholder-val="{{ false }}">
 <button sc-camel-on-click="{{ onOpenOrgDash }}" style="display:flex;align-items:center;gap:12px;width:100%;background:#E4F2E7;border:1px solid #A9D4B6;border-left:4px solid #3E9E6A;border-radius:14px;padding:15px 16px;margin-bottom:12px;cursor:pointer;text-align:left">
 <span style="flex:1;min-width:0">
@@ -6077,6 +6295,59 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 </sc-if>
+<button sc-camel-on-click="{{ o.sec.momentum.onToggle }}" style="{{ o.sec.momentum.rowStyle }}"><span style="flex:1;min-width:0;text-align:left">Momentum messages</span><span style="flex:none;color:#9DAAB8">{{ o.sec.momentum.caret }}</span></button>
+<sc-if value="{{ o.sec.momentum.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding:4px 0 14px">
+<p style="font-size:12.5px;color:#7E8D9C;line-height:1.55;margin:10px 0 10px">A written message or a video each week. At the time you choose, everyone in this organization gets an email and a phone notification, and it appears under Resources &rarr; Momentum.</p>
+<button sc-camel-on-click="{{ o.mom.onToggle }}" style="{{ o.mom.onStyle }}">{{ o.mom.onLabel }}</button>
+<sc-if value="{{ o.mom.offNote }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px;color:#8F2D13;font-weight:700;line-height:1.5;margin:7px 0 0">Off: members do not see Momentum and nothing is sent. Tap the button, then press Save below.</p></sc-if>
+<div id="{{ o.mom.formId }}" style="background:#F6F9FC;border:1px solid #DCE6F0;border-radius:12px;padding:14px;margin-top:14px">
+<div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">{{ o.mom.formTitle }}</div>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:14px 0 5px">1. Title</div>
+<input type="text" value="{{ o.mom.title }}" sc-camel-on-change="{{ o.mom.onTitle }}" placeholder="Eat the Grey" maxlength="120" style="{{ o.mom.inp }}">
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:14px 0 5px">2. The message (leave blank for a video-only week)</div>
+<textarea value="{{ o.mom.body }}" sc-camel-on-change="{{ o.mom.onBody }}" placeholder="Paste or type the message here. Leave a blank line between paragraphs." rows="7" style="{{ o.mom.inp }};resize:vertical;line-height:1.5;min-height:140px"></textarea>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:14px 0 5px">3. Video link (leave blank for a written week)</div>
+<input type="text" value="{{ o.mom.video }}" sc-camel-on-change="{{ o.mom.onVideo }}" placeholder="https://vimeo.com/… or a YouTube or HubSpot video link" sc-camel-auto-capitalize="none" sc-camel-spell-check="false" style="{{ o.mom.inp }}">
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:14px 0 5px">4. Picture (the thumbnail shown in the email and before the video plays)</div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<sc-if value="{{ o.mom.hasThumb }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ o.mom.thumb }}" alt="" style="width:128px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #C6D4E2;display:block"></sc-if>
+<label style="display:inline-flex;align-items:center;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:11px 14px;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#0C1B2E;cursor:pointer;min-height:42px">{{ o.mom.thumbLabel }}<input type="file" accept="image/*" sc-camel-on-change="{{ o.mom.onThumb }}" style="display:none"></label>
+<sc-if value="{{ o.mom.hasThumb }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onThumbClear }}" style="background:none;border:none;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#7E8D9C;cursor:pointer;padding:8px 4px">Remove</button></sc-if>
+</div>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:14px 0 5px">Subtitle (optional, e.g. Story Review)</div>
+<input type="text" value="{{ o.mom.sub }}" sc-camel-on-change="{{ o.mom.onSub }}" placeholder="" maxlength="120" style="{{ o.mom.inp }}">
+<sc-if value="{{ o.mom.showWhen }}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:14px 0 5px">5. When it goes out (your time)</div>
+<div style="display:flex;gap:8px"><input type="date" value="{{ o.mom.date }}" sc-camel-on-change="{{ o.mom.onDate }}" style="{{ o.mom.inp }};flex:1.4;min-width:0"><input type="time" value="{{ o.mom.time }}" sc-camel-on-change="{{ o.mom.onTime }}" style="{{ o.mom.inp }};flex:1;min-width:0"></div>
+</div>
+</sc-if>
+<button sc-camel-on-click="{{ o.mom.onSave }}" style="width:100%;margin-top:16px;background:#FADA01;color:#0C2647;border:none;border-radius:11px;padding:15px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;min-height:50px;cursor:pointer">{{ o.mom.saveLabel }}</button>
+<button sc-camel-on-click="{{ o.mom.onTest }}" style="width:100%;margin-top:8px;background:#fff;color:#0C1B2E;border:1px solid #C6D4E2;border-radius:11px;padding:13px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;min-height:46px;cursor:pointer">{{ o.mom.testLabel }}</button>
+<sc-if value="{{ o.mom.editing }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onClear }}" style="width:100%;margin-top:4px;background:none;border:none;color:#7E8D9C;padding:10px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Clear the form</button></sc-if>
+<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:8px 0 0">The test goes only to you: the email, and the notification if your phone has them on. Nobody else gets anything until its time.</p>
+</div>
+<sc-if value="{{ o.mom.hasNote }}" hint-placeholder-val="{{ false }}"><p style="{{ o.mom.noteStyle }}">{{ o.mom.note }}</p></sc-if>
+<div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E;margin:20px 0 8px">Your messages</div>
+<sc-if value="{{ o.mom.loading }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#7E8D9C;margin:0">Loading…</p></sc-if>
+<sc-if value="{{ o.mom.hasErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#8F2D13;font-weight:700;margin:0">{{ o.mom.err }}</p></sc-if>
+<sc-if value="{{ o.mom.empty }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#7E8D9C;font-style:italic;margin:0">None yet. Write the first one in the form.</p></sc-if>
+<sc-for list="{{ o.mom.rows }}" as="mr" hint-placeholder-count="2">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:11px;padding:12px 13px;margin-bottom:8px">
+<span style="display:block;font-weight:800;font-size:14.5px;color:#0C1B2E;line-height:1.3">{{ mr.title }} <span style="font-weight:700;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C">&middot; {{ mr.kind }}</span></span>
+<span style="{{ mr.statusStyle }}">{{ mr.status }}</span>
+<sc-if value="{{ mr.hasFailed }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:11.5px;color:#8F2D13;margin-top:4px;line-height:1.45;overflow-wrap:anywhere">Could not reach: {{ mr.failedText }}</span></sc-if>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+<button sc-camel-on-click="{{ mr.onEdit }}" style="{{ mr.small }}">Edit</button>
+<button sc-camel-on-click="{{ mr.onTest }}" style="{{ mr.small }}">{{ mr.testLabel }}</button>
+<sc-if value="{{ mr.canSend }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ mr.onSend }}" style="{{ mr.small }}">{{ mr.sendLabel }}</button></sc-if>
+<button sc-camel-on-click="{{ mr.onDelete }}" style="{{ mr.smallRed }}">Delete</button>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
 <button sc-camel-on-click="{{ o.sec.released.onToggle }}" style="{{ o.sec.released.rowStyle }}"><span style="flex:1;min-width:0;text-align:left">Activities &amp; sharing</span><span style="flex:none;color:#9DAAB8">{{ o.sec.released.caret }}</span></button>
 <sc-if value="{{ o.sec.released.open }}" hint-placeholder-val="{{ false }}">
 <div style="padding:4px 0 10px">
@@ -6377,6 +6648,7 @@ Or upload an image
 <button sc-camel-on-click="{{ o.onToggleMap }}" style="{{ o.mapStyle }}">{{ o.mapLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleCal }}" style="{{ o.calStyle }}">{{ o.calLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleOrgsTab }}" style="{{ o.orgsTabStyle }}">{{ o.orgsTabLabel }}</button>
+<button sc-camel-on-click="{{ o.onToggleSb }}" style="{{ o.sbStyle }}">{{ o.sbLabel }}</button>
 <p style="font-size:11.5px;line-height:1.5;color:#9DAAB8;margin:7px 0 0">The map shows where everyone on this access code is, from pins they share themselves. Off unless this group has asked for it.</p>
 <div style="margin-top:16px;padding-top:14px;border-top:1px solid #EAF1F8">
 <div style="font-weight:900;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#9DAAB8">Organizations represented</div>
@@ -8341,6 +8613,41 @@ Or upload an image
 </sc-if>
 <button sc-camel-on-click="{{ onWelcomeDone }}" style="width:100%;margin-top:14px;background:#FADA01;color:#0C2647;border:2px solid #FADA01;border-radius:10px;padding:14px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;min-height:44px">Continue →</button>
 </section>
+</div>
+</sc-if>
+<sc-if value="{{ sbFab.show }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ sbFab.onTap }}" style="{{ sbFab.style }}">+ Log a win</button>
+</sc-if>
+<sc-if value="{{ sbSheet.show }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;z-index:89;display:flex;align-items:flex-end;justify-content:center;background:rgba(7,20,38,.62);backdrop-filter:blur(3px);animation:jjIn .2s ease both">
+<div style="position:relative;background:#fff;border-radius:22px 22px 0 0;max-width:460px;width:100%;padding:22px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 60px rgba(0,0,0,.35);max-height:92vh;overflow:auto">
+<sc-if value="{{ sbSheet.isForm }}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="font-weight:900;font-size:22px;line-height:1.2;color:#0C1B2E;text-wrap:pretty">{{ sbSheet.title }}</div>
+<sc-if value="{{ sbSheet.needTeam }}" hint-placeholder-val="{{ false }}">
+<sc-raw-select value="{{ sbSheet.teamValue }}" sc-camel-on-change="{{ sbSheet.onTeam }}" style="width:100%;margin-top:14px;background:#fff;border:2px solid #C6D4E2;border-radius:12px;padding:14px 12px;font-size:16px;font-weight:600;font-family:inherit;color:#0C1B2E;min-height:52px">
+<sc-for list="{{ sbSheet.teamOptions }}" as="so" hint-placeholder-count="3">
+<option value="{{ so.value }}">{{ so.label }}</option>
+</sc-for>
+</sc-raw-select>
+</sc-if>
+<textarea value="{{ sbSheet.text }}" sc-camel-on-change="{{ sbSheet.onText }}" maxlength="{{ sbSheet.maxLen }}" placeholder="{{ sbSheet.placeholder }}" rows="3" style="display:block;box-sizing:border-box;width:100%;margin-top:14px;border:2px solid #0C2647;border-radius:14px;padding:14px;font-family:inherit;font-size:17px;line-height:1.4;color:#0C1B2E;background:#fff;resize:none;min-height:104px"></textarea>
+<sc-if value="{{ sbSheet.isCommit }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#37475C;margin:12px 0 0;line-height:1.5">You can only set this once. Check it before you save.</p></sc-if>
+<sc-if value="{{ sbSheet.hasErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;font-weight:700;color:#D5502B;margin:12px 0 0;line-height:1.45">{{ sbSheet.err }}</p></sc-if>
+<button sc-camel-on-click="{{ sbSheet.onSubmit }}" style="{{ sbSheet.submitStyle }}">{{ sbSheet.submitLabel }}</button>
+<button sc-camel-on-click="{{ sbSheet.onCancel }}" style="width:100%;margin-top:6px;background:none;color:#7E8D9C;border:none;padding:14px;font-family:inherit;font-weight:700;font-size:14px;min-height:48px;cursor:pointer">Cancel</button>
+</div>
+</sc-if>
+<sc-if value="{{ sbSheet.isDone }}" hint-placeholder-val="{{ false }}">
+<div style="text-align:center;padding-top:8px">
+<div style="width:64px;height:64px;border-radius:50%;background:#3E9E6A;color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">✓</div>
+<div style="font-weight:900;font-size:22px;color:#0C1B2E">Win logged</div>
+<p style="font-size:14.5px;color:#37475C;margin:8px 0 0">It is on the board for everyone to see.</p>
+<button sc-camel-on-click="{{ sbSheet.onDone }}" style="width:100%;margin-top:18px;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:18px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.07em;text-transform:uppercase;min-height:56px;cursor:pointer">Done</button>
+<button sc-camel-on-click="{{ sbSheet.onAnother }}" style="width:100%;margin-top:6px;background:none;color:#00A3E0;border:none;padding:14px;font-family:inherit;font-weight:800;font-size:14px;min-height:48px;cursor:pointer">Log another win</button>
+</div>
+</sc-if>
+</div>
 </div>
 </sc-if>
 <sc-if value="{{ pushAsk.show }}" hint-placeholder-val="{{ false }}">
@@ -10783,6 +11090,8 @@ class Component extends DCLogic {
       previewMode:false, drafts:{}, playing:{}, cel:null, toast:'', toastErr:false, known:null,
       theme:'light',
       hubTab:'updates', updates:[], events:[], chatMsgs:[], chatDraft:'', chatSending:false,
+      mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
+      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbAdmin:{},
       chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
@@ -10962,7 +11271,7 @@ class Component extends DCLogic {
     L.forEach(([n,fn,opt])=>document.addEventListener(n,fn,opt));
     this._zoomLock=L;
   }
-  componentWillUnmount(){ clearTimeout(this._tt); clearTimeout(this._mid); clearTimeout(this._pushAskT);
+  componentWillUnmount(){ clearTimeout(this._tt); clearTimeout(this._mid); clearTimeout(this._pushAskT); clearInterval(this._sbT);
     if(this._vis) document.removeEventListener('visibilitychange',this._vis);
     this.stopVerifyWatch();
     (this._zoomLock||[]).forEach(([n,fn,opt])=>document.removeEventListener(n,fn,opt));
@@ -12208,6 +12517,28 @@ class Component extends DCLogic {
         if(tab) this._afterSwitch={view:'hub',hubTab:tab};
         this.switchGroup(g);
       }
+    } else if(go.indexOf('mom:')===0){
+      /* A Momentum email or notification: mom:CODE:ID opens that message,
+         switching group first for someone who is in several. */
+      const parts=go.split(':'), c2=parts[1]||'', id=parts[2]||'';
+      const tryIt=n=>{
+        const g=(this.state.myGroups||[]).find(x=>x.code===c2);
+        if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'mom',momOpen:id}; this.switchGroup(g); }
+        else if(n>0) setTimeout(()=>tryIt(n-1),500);
+      };
+      if(c2&&c2!==this.state.code) tryIt(12); else if(this.momOn()) this.openMom(id);
+      return;
+    } else if(go==='sb'||go.indexOf('sb:')===0){
+      /* The scoreboard's short link (/scoreboard) and links to it: sb, or
+         sb:CODE to open it in that group, switching first if need be. */
+      const c2=go.slice(3);
+      const tryIt=n=>{
+        const g=(this.state.myGroups||[]).find(x=>x.code===c2);
+        if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'sb'}; this.switchGroup(g); }
+        else if(n>0) setTimeout(()=>tryIt(n-1),500);
+      };
+      if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()) this.openSb();
+      return;
     } else if(go.indexOf('chat:')===0){
       /* The daily chat email's button: chat:CODE. Opens that group's chat,
          switching group first for someone who is in several. Their groups
@@ -13575,6 +13906,173 @@ class Component extends DCLogic {
   // session dates and members, with chat always on.
   /* An explicit org type wins; older orgs with no type fall back to the name so
      nothing that worked yesterday stops working today. */
+
+
+  /* ---- Weekly Momentum messages ----
+     A written message or a video each week for a program an admin has turned
+     them on for. Members read them under Resources; the Studio writes and
+     schedules them. Everything goes through /api/momentum. */
+  momOn(o){ o=o||this.state.org; return !!(o&&o.momentumEnabled)&&this.state.role==='leader'&&!this.state.previewMode; }
+  async momCall(method,body,code){
+    try{
+      await authReady();
+      if(!firebase.auth().currentUser) return {ok:false,error:'Sign in first'};
+      code=code||this.state.code;
+      const r=method==='GET'
+        ? await authFetch('/api/momentum?code='+encodeURIComponent(code),{},20000)
+        : await authFetch('/api/momentum',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(Object.assign({code},body))},45000);
+      let j={}; try{ j=await r.json(); }catch(e){}
+      if(r.ok&&j.ok&&j.code===code) return j;
+      return {ok:false,error:j.error||'Momentum messages could not be reached. Try again.',code:j.code||''};
+    }catch(e){ return {ok:false,error:'Momentum messages could not be reached. Check your connection and try again.'}; }
+  }
+  async loadMom(quiet){
+    if(!this.momOn()||this._momBusy) return;
+    if(quiet&&this._momAt&&this._momCode===this.state.code&&Date.now()-this._momAt<60000) return;
+    this._momBusy=true;
+    const code=this.state.code, j=await this.momCall('GET');
+    this._momBusy=false;
+    if(code!==this.state.code) return;
+    if(j.ok){ this._momAt=Date.now(); this._momCode=code; this.setState({mom:j,momErr:''}); }
+    else if(!quiet||!this.state.mom) this.setState({momErr:j.error});
+  }
+  momSeen(code){ try{ const a=JSON.parse(localStorage.getItem('jjMomSeen:'+code)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  momMarkSeen(code,id){ try{ const a=this.momSeen(code); if(a.indexOf(id)<0){ a.push(id); localStorage.setItem('jjMomSeen:'+code,JSON.stringify(a.slice(-200))); } }catch(e){} }
+  /* Unread: out in the last two weeks and not opened on this device. */
+  momUnread(){ const s=this.state, b=s.mom&&s.mom.code===s.code?s.mom:null; if(!b) return 0;
+    const seen=this.momSeen(s.code); return b.messages.filter(m=>m.at<=b.now&&b.now-m.at<14*86400000&&seen.indexOf(m.id)<0).length; }
+  openMom(id){ const s=this.state;
+    this.setState({view:'hub',tab:'hub',hubTab:'mom',momOpen:id||'',momPlaying:''});
+    if(id) this.momMarkSeen(s.code,id);
+    this.loadMom(true); try{ window.scrollTo(0,0); }catch(e){} }
+  /* Studio: one program's messages, the form, and what the buttons do. */
+  async momAdminLoad(code){ const j=await this.momCall('GET',null,code);
+    this.setState({momAdmin:Object.assign({},this.state.momAdmin,{[code]:j.ok?j:{error:j.error,messages:[]}})}); }
+  momNextMonday(){ const d=new Date(); d.setHours(7,0,0,0); do{ d.setDate(d.getDate()+1); }while(d.getDay()!==1);
+    const p=n=>String(n).padStart(2,'0'); return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:'07:00'}; }
+  momDraftOf(code){ return (this.state.momDraft||{})[code]||Object.assign({id:'',title:'',sub:'',body:'',video:'',thumb:null,thumbShow:''},this.momNextMonday()); }
+  momSetDraft(code,patch){ this.setState({momDraft:Object.assign({},this.state.momDraft,{[code]:Object.assign({},this.momDraftOf(code),patch)})}); }
+  momSay(code,text,err){ this.setState({momNote:Object.assign({},this.state.momNote,{[code]:{text,err:!!err}})}); }
+  momEdit(code,m){ const d=new Date(m.at), p=n=>String(n).padStart(2,'0');
+    this.momSetDraft(code,{id:m.id,title:m.title,sub:m.sub||'',body:m.body||'',video:m.video||'',thumb:null,thumbShow:m.thumb||'',
+      date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes()),sent:m.status==='sent'});
+    this.momSay(code,'');
+    setTimeout(()=>{ try{ const el=document.getElementById('jj-mom-form-'+code); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} },80); }
+  /* A chosen picture, shrunk to a JPEG small enough to keep and to email. */
+  momPickThumb(code,file){ if(!file) return;
+    const fr=new FileReader();
+    fr.onload=()=>{ const img=new Image();
+      img.onload=()=>{ let w=Math.min(960,img.width), q=.82, out='';
+        for(let i=0;i<5;i++){ const c=document.createElement('canvas'); c.width=w; c.height=Math.round(img.height*w/img.width);
+          c.getContext('2d').drawImage(img,0,0,c.width,c.height); out=c.toDataURL('image/jpeg',q);
+          if(out.length<380000) break; w=Math.round(w*.8); q-=.06; }
+        this.momSetDraft(code,{thumb:out,thumbShow:out}); };
+      img.onerror=()=>this.momSay(code,'That file is not a picture this browser can read.',true);
+      img.src=fr.result; };
+    fr.readAsDataURL(file); }
+  /* Save the form. Returns the saved message's id, or '' (the reason is shown). */
+  async momSave(code){
+    const d=this.momDraftOf(code);
+    if(!String(d.title).trim()){ this.momSay(code,'Give the message a title.',true); return ''; }
+    if(!String(d.body).trim()&&!String(d.video).trim()){ this.momSay(code,'Add the message, a video link, or both.',true); return ''; }
+    const at=new Date(d.date+'T'+(d.time||'07:00')).getTime();
+    if(!isFinite(at)){ this.momSay(code,'Choose the day and time it goes out.',true); return ''; }
+    this.setState({momBusy:code+':save'});
+    const body={action:'save',title:d.title,sub:d.sub,body:d.body,video:String(d.video).trim(),at};
+    if(d.id) body.id=d.id; if(d.thumb!==null) body.thumb=d.thumb;
+    const before=((this.state.momAdmin[code]||{}).messages||[]).map(m=>m.id);
+    const j=await this.momCall('POST',body,code);
+    this.setState({momBusy:''});
+    if(!j.ok){ this.momSay(code,j.error,true); return ''; }
+    const id=d.id||((j.messages.find(m=>before.indexOf(m.id)<0)||{}).id)||'';
+    this.setState({momAdmin:Object.assign({},this.state.momAdmin,{[code]:j})});
+    return id;
+  }
+  async momSchedule(code){ const d=this.momDraftOf(code), id=await this.momSave(code); if(!id) return;
+    const at=new Date(d.date+'T'+(d.time||'07:00'));
+    const when=at.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' at '+at.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+    const nd=Object.assign({},this.state.momDraft); delete nd[code]; this.setState({momDraft:nd});
+    this.momSay(code,d.sent?'Saved.':(at.getTime()>Date.now()?'Scheduled for '+when+'.':'Saved to the list as already out. No email was sent.')); }
+  async momAct(code,action,m,okText){
+    this.setState({momBusy:code+':'+action+':'+m.id});
+    const j=await this.momCall('POST',{action,id:m.id},code);
+    this.setState({momBusy:''});
+    if(!j.ok){ this.momSay(code,j.error,true); return; }
+    this.setState({momAdmin:Object.assign({},this.state.momAdmin,{[code]:j})});
+    this.momSay(code,typeof okText==='function'?okText(j):okText); }
+  async momTestDraft(code){ const id=await this.momSave(code); if(!id) return;
+    this.momSetDraft(code,{id,thumb:null});
+    await this.momAct(code,'test',{id},j=>'Test sent to '+((j.test&&j.test.to)||'you')+((j.test&&j.test.pushed)?' and to your phone.':'. (No phone notification: this account has none turned on.)')); }
+
+  /* ---- Community scoreboard (version 1 of Lucas's spec) ----
+     Wins anyone in the program can log and one commitment per leader per
+     month, on a board the whole program sees. Off unless an admin turns it
+     on for the organization in the Studio. Everything is read and written
+     through /api/scoreboard, which enforces the rules (one commitment a
+     month, 24 hours to change a win); the app only shows what it returns. */
+  sbOn(o){ o=o||this.state.org; return !!(o&&o.scoreboardEnabled)&&this.state.role==='leader'&&!this.state.previewMode; }
+  async sbCall(method,body){
+    try{
+      await authReady();
+      if(!firebase.auth().currentUser) return {ok:false,error:'Sign in first'};
+      const code=this.state.code;
+      const r=method==='GET'
+        ? await authFetch('/api/scoreboard?code='+encodeURIComponent(code),{},15000)
+        : await authFetch('/api/scoreboard',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(Object.assign({code},body))},15000);
+      let j={}; try{ j=await r.json(); }catch(e){}
+      if(r.ok&&j.ok&&j.code===this.state.code) return j;
+      return {ok:false,error:j.error||'The scoreboard could not be reached. Try again.',code:j.code||''};
+    }catch(e){ return {ok:false,error:'The scoreboard could not be reached. Check your connection and try again.'}; }
+  }
+  /* quiet: a background refresh, which never replaces a board that is showing
+     with an error. The board refreshes itself every 10 seconds while it is
+     the screen in front. */
+  async loadSb(quiet){
+    if(!this.sbOn()||this._sbBusy) return;
+    this._sbBusy=true;
+    const j=await this.sbCall('GET');
+    this._sbBusy=false;
+    if(j.ok) this.setState({sb:j,sbErr:''});
+    else if(!quiet||!this.state.sb) this.setState({sbErr:j.error});
+    if(!this._sbT) this._sbT=setInterval(()=>{ const s=this.state;
+      if(this.sbOn()&&s.view==='hub'&&s.hubTab==='sb'&&!s.sbSheet&&!document.hidden) this.loadSb(true); },10000);
+  }
+  openSb(view){ this.setState({view:'hub',tab:'hub',hubTab:'sb',sbView:view||this.state.sbView||'commit'}); this.loadSb(true);
+    try{ window.scrollTo(0,0); }catch(e){} }
+  sbOpenSheet(kind,win){ this.setState({sbSheet:kind,sbText:win?win.text:'',sbEditId:win?win.id:'',sbSheetErr:'',sbTeamPick:''});
+    if(!this.state.sb) this.loadSb(true); }
+  sbCloseSheet(){ this.setState({sbSheet:'',sbText:'',sbEditId:'',sbSheetErr:'',sbBusy:false}); }
+  async sbSubmit(){
+    const s=this.state; if(s.sbBusy) return;
+    const text=String(s.sbText||'').replace(/\s+/g,' ').trim();
+    const commit=s.sbSheet==='commit';
+    if(!text){ this.setState({sbSheetErr:commit?'Write your commitment first':'Write your win first'}); return; }
+    const needTeam=!!(s.sb&&s.sb.me&&s.sb.me.needsTeam);
+    if(needTeam&&!s.sbTeamPick){ this.setState({sbSheetErr:'Choose your organization'}); return; }
+    this.setState({sbBusy:true,sbSheetErr:''});
+    const body=commit?{action:'commit',text}:(s.sbEditId?{action:'win-edit',id:s.sbEditId,text}:{action:'win',text});
+    if(needTeam) body.team=s.sbTeamPick;
+    const j=await this.sbCall('POST',body);
+    if(!j.ok){ this.setState({sbBusy:false,sbSheetErr:j.error}); if(j.code==='set') this.loadSb(true); return; }
+    if(commit){ this.setState({sb:j,sbBusy:false,sbSheet:'',sbText:''}); this.toast('Your commitment is set'); }
+    else if(s.sbEditId){ this.setState({sb:j,sbBusy:false,sbSheet:'',sbText:'',sbEditId:''}); this.toast('Win updated'); }
+    else this.setState({sb:j,sbBusy:false,sbSheet:'done',sbText:''});
+  }
+  async sbAct(body,okMsg){
+    const j=await this.sbCall('POST',body);
+    if(j.ok){ this.setState({sb:j}); if(okMsg) this.toast(okMsg); } else this.toast(j.error,true);
+    return j.ok;
+  }
+  sbDeleteWin(w){ if(!window.confirm('Delete this win?\n\n"'+w.text+'"')) return; this.sbAct({action:'win-delete',id:w.id},'Win deleted'); }
+  sbHideWin(w){ if(!window.confirm('Take this win off the board?\n\n"'+w.text+'"\n\nIt is hidden, not deleted.')) return; this.sbAct({action:'hide',id:w.id},'Win hidden'); }
+  sbAgo(t,now){ const d=Math.max(0,(now||Date.now())-t), m=Math.floor(d/60000);
+    if(m<1) return 'just now'; if(m<60) return m+' min ago'; const h=Math.floor(m/60);
+    if(h<24) return h+(h===1?' hour ago':' hours ago');
+    return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+  sbShort(n){ n=String(n||''); if(n.length<=14) return n;
+    const w=n.split(/\s+/); let out=w[0]; if(w[1]&&(out+' '+w[1]).length<=14) out+=' '+w[1]; return out; }
   ccGroup(o){ o=o||this.state.org; const t=o&&o.orgType;
     if(t==='cc') return true; if(t==='org') return false;
     return /champion.?s?\s*circle/i.test(String((o&&o.name)||'')); }
@@ -14126,7 +14624,7 @@ class Component extends DCLogic {
     const ok=await this.loadLeader(g.code,g.idkey,g.name,this.state.email);
     if(ok){
       const want=this._afterSwitch; this._afterSwitch=null;
-      if(want){ this.setState(want,()=>this.markSeen(want.hubTab)); }
+      if(want){ this.setState(want,()=>{ this.markSeen(want.hubTab); if(want.hubTab==='mom'){ if(want.momOpen) this.momMarkSeen(g.code,want.momOpen); this.loadMom(); } if(want.hubTab==='sb') this.loadSb(); }); }
       this.toast('Switched to '+(g.orgName||g.code));
     }
     else this.setState({booting:false});
@@ -19524,20 +20022,154 @@ class Component extends DCLogic {
     v.hubShowSubtabs=ht!=='chat';
     v.hubIsUpdates=false; v.hubIsEvents=ht==='events'; v.hubIsChat=ht==='chat'; v.hubIsMembers=ht==='members';
     v.hubIsOrgs=ht==='orgs';
+    const sbOn=this.sbOn(); v.hubIsSb=sbOn&&ht==='sb'&&s.view==='hub';
+    const momOn=this.momOn(); v.hubIsMom=momOn&&ht==='mom'&&s.view==='hub';
+    /* Where Momentum is on, Resources is Scoreboard, Momentum, Session Dates
+       and Members, and the (optional) assessment is opened from My Profile. */
+    if(momOn&&(s.view==='score'||s.view==='assess')){ v.hubTitle='Assessment'; v.hubShowSubtabs=false; }
+    v.meShowAssess=momOn;
+    v.onMeAssess=()=>{ this.setNavDir(s.view,'score'); this.setState({view:'score',tab:'me'}); window.scrollTo(0,0); };
+    const nm=momOn?this.momUnread():0;
     const seg=(on,badge)=>'position:relative;flex:1;border:none;border-radius:7px;padding:9px 6px;font-weight:800;font-size:11px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:'+(on?'#0C2647':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C');
     const nu=this.unreadUpdates(), ne=this.unreadEvents(), nc=this.unreadChat();
     /* Assessment now lives under Resources: its pill opens the Assessment
        screen (Resources stays lit); Session Dates and Members switch panels. */
-    v.hubTabs=[{k:'assess',l:'Assessment',n:0,go:true},
+    v.hubTabs=(sbOn?[{k:'sb',l:'Scoreboard',n:0,sb:true}]:[]).concat(momOn?[{k:'mom',l:'Momentum',n:nm,mom:true}]:[{k:'assess',l:'Assessment',n:0,go:true}]).concat([
       {k:'events',l:'Session Dates',n:ne},
-      {k:'members',l:'Members',n:0}].map(t=>({
+      {k:'members',l:'Members',n:0}]).map(t=>({
       label:t.l, badge:t.n>9?'9+':String(t.n),
-      badgeStyle:t.n>0?'position:absolute;top:2px;right:4px;background:#D5502B;color:#FFFFFF;border-radius:999px;min-width:16px;height:16px;padding:0 4px;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center':'display:none',
-      style:seg(t.go?(s.view==='score'||s.view==='assess'):(s.view==='hub'&&ht===t.k)),
-      onTap:t.go
+      badgeStyle:t.n>0?'position:absolute;'+((sbOn||momOn)?'top:-6px;right:-3px;z-index:1':'top:2px;right:4px')+';background:#D5502B;color:#FFFFFF;border-radius:999px;min-width:16px;height:16px;padding:0 4px;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center':'display:none',
+      style:seg(t.go?(s.view==='score'||s.view==='assess'):(s.view==='hub'&&ht===t.k))+((sbOn||momOn)?';font-size:9.5px;letter-spacing:.03em;padding:9px 2px;white-space:nowrap':''),
+      onTap:t.sb ? (()=>this.openSb()) : t.mom ? (()=>this.openMom('')) : t.go
         ? (()=>{ this.setNavDir(s.view,'score'); this.setState({view:'score',tab:'hub'}); window.scrollTo(0,0); })
         : (()=>{ this.setState({view:'hub',tab:'hub',hubTab:t.k}); this.markSeen(t.k);
             if(t.k==='members') this.loadMembers(s.code); }) }));
+
+
+    /* ---- Weekly Momentum messages ---- */
+    { const b=s.mom&&s.mom.code===s.code?s.mom:null;
+      const msgs=b?b.messages.filter(m=>m.at<=b.now):[];
+      const seen=momOn?this.momSeen(s.code):[];
+      const dateOf=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      const isNew=m=>b&&b.now-m.at<14*86400000&&seen.indexOf(m.id)<0;
+      const row=(m,i)=>({title:m.title, isVideo:!!m.video, isText:!m.video, hasThumb:!!m.thumb, thumb:m.thumb||BLANK_IMG,
+        meta:(m.video?'Video':'Written')+' · '+dateOf(m.at), isNew:isNew(m), cta:m.video?'Watch it →':'Read it →',
+        onTap:()=>this.openMom(m.id),
+        style:'width:100%;display:flex;align-items:center;gap:12px;padding:13px 16px;border:none;background:none;font-family:inherit;text-align:left;cursor:pointer;color:#0C1B2E;min-height:56px;'+(i?'border-top:1px solid #EAF1F8':'')});
+      const cur=momOn&&s.momOpen?msgs.find(m=>m.id===s.momOpen):null;
+      const first=msgs[0]||null;
+      let player={};
+      if(cur&&cur.video){ const e=embedUrl(cur.video), direct=isDirectVideo(cur.video);
+        const playing=s.momPlaying===cur.id||(!cur.thumb&&!direct);
+        const auto=e+(e.indexOf('?')>=0?'&':'?')+'autoplay=1';
+        player={isVideo:true, showPoster:!!cur.thumb&&!playing, poster:cur.thumb||BLANK_IMG,
+          showFrame:playing&&!direct, frameSrc:s.momPlaying===cur.id?auto:e,
+          showFile:direct&&(playing||!cur.thumb), fileSrc:cur.video,
+          onPlay:()=>this.setState({momPlaying:cur.id})}; }
+      v.mom={ ready:!!b, loadingFirst:!b&&!s.momErr, hasErr:!b&&!!s.momErr, err:s.momErr||'',
+        onRetry:()=>{ this.setState({momErr:''}); this.loadMom(); },
+        isList:!cur, isOpen:!!cur, empty:!!b&&!msgs.length,
+        hasFirst:!!first, first:first?Object.assign(row(first,0),{label:(b&&b.now-first.at<7*86400000)?'This week':'Latest'}):{},
+        hasPast:msgs.length>1, past:msgs.slice(1).map(row),
+        onBack:()=>this.setState({momOpen:'',momPlaying:''}),
+        open:cur?Object.assign({title:cur.title, hasSub:!!cur.sub, sub:cur.sub||'', kicker:'Momentum message · '+dateOf(cur.at),
+          isVideo:false, hasBody:!!cur.body, paras:String(cur.body||'').split(/\n{2,}/).map(t=>({text:t})).filter(x=>x.text.trim()),
+          rule:!cur.video},player):{paras:[]} };
+    }
+    /* ---- Community scoreboard ---- */
+    { const b=s.sb&&s.sb.code===s.code?s.sb:null, me=(b&&b.me)||{};
+      const view=s.sbView||'commit', filt=s.sbFilter||'all';
+      const pill=on=>'flex:1;border:none;border-radius:9px;padding:11px 2px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;min-height:40px;background:'+(on?'#FFFFFF':'transparent')+';color:'+(on?'#0C1B2E':'#7E8D9C')+(on?';box-shadow:0 1px 3px rgba(12,27,46,.15)':'');
+      const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;min-height:40px;border:1px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
+      const rowOf=(l,mine)=>({name:l.name, isMe:mine, commit:l.commit||'Not set yet', wins:String(l.wins),
+        style:'display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid #EAF1F8;background:'+(mine?'#EAF6FC':'transparent'),
+        commitStyle:'display:block;font-size:12.5px;line-height:1.4;color:#7E8D9C'+(l.commit?'':';font-style:italic')});
+      const teams=b?b.teams.slice().sort((x,y)=>y.wins-x.wins||x.name.localeCompare(y.name)):[];
+      const mine=b?b.teams.find(t=>t.name===me.team):null;
+      const monthName=b?new Date(Number(b.month.slice(0,4)),Number(b.month.slice(5))-1,1).toLocaleDateString(undefined,{month:'long'}):'';
+      const list=b?b.feed.filter(w=>filt==='mine'?w.mine:(filt==='team'?(!!me.team&&w.team===me.team):true)):[];
+      const sbv={ ready:!!b, loadingFirst:!b&&!s.sbErr, hasErr:!b&&!!s.sbErr, err:s.sbErr||'',
+        onRetry:()=>{ this.setState({sbErr:''}); this.loadSb(); },
+        monthLabel:b?(monthName+' '+b.month.slice(0,4)):'',
+        isCommit:view==='commit', isTeams:view==='teams', isWins:view==='wins', isAdmin:!!me.isAdmin,
+        views:[['commit','Commitments'],['teams','Teams'],['wins','Wins']].map(x=>({label:x[1],style:pill(view===x[0]),
+          onTap:()=>this.setState({sbView:x[0]})})),
+        stats:b?[{l:'Quarter wins',v:String(b.totals.wins),go:'wins'},{l:'Most wins',v:b.top?this.sbShort(b.top):'—',go:'teams'},
+                 {l:'This month',v:b.fundamental||'—',go:''}].map((x,i)=>({label:x.l,value:x.v,
+          onTap:()=>{ if(x.go) this.setState({sbView:x.go,sbFilter:'all'}); },
+          style:'flex:1;min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')+(i?';border-left:1px solid #EAF1F8':'')})):[],
+        showPrompt:!!b&&!me.commit&&(!!me.team||!!me.needsTeam)&&!(me.isAdmin&&me.needsTeam),
+        promptTitle:'Set your '+monthName+' commitment',
+        onSetCommit:()=>this.sbOpenSheet('commit'),
+        hasTeam:!!mine, noTeam:!!b&&!mine,
+        noTeamText:me.isAdmin?'You are not on a team, so there is no row for you here. Open Teams to see every organization.'
+          :'Log a win or set your commitment and you will be asked which organization you are with.',
+        mine:mine?{name:mine.name, hasGoal:!!mine.goal, goal:'Goal: '+mine.goal, winsLabel:mine.wins+(mine.wins===1?' win':' wins'),
+          head:'Leader · '+monthName+' commitment',
+          rows:mine.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}:{rows:[]},
+        teams:teams.map((t,i)=>{ const open=s.sbOpenTeam===t.name, isMine=t.name===me.team;
+          return {rank:String(i+1), name:t.name, isMine, wins:String(t.wins), caret:open?'⌃':'⌄', open,
+            onTap:()=>this.setState({sbOpenTeam:open?'':t.name}),
+            hasGoal:!!t.goal, goal:'Goal: '+t.goal, empty:!t.leaders.length,
+            rowStyle:'width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;border-top:'+(i?'1px solid #EAF1F8':'none')+';font-family:inherit;text-align:left;cursor:pointer;min-height:48px;color:#0C1B2E;background:'+(isMine?'#EAF6FC':'transparent'),
+            rows:t.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}; }),
+        filters:[['mine','Mine'],['team','My team'],['all','Everyone']].map(x=>({label:x[1],style:chip(filt===x[0]),
+          onTap:()=>this.setState({sbFilter:x[0]})})),
+        hasCount:!!b&&filt!=='all',
+        countLabel:filt==='mine'?('Your wins this quarter: '+list.length):((me.team||'Your team')+' wins this quarter: '+list.length),
+        winsEmpty:!!b&&!list.length,
+        emptyText:filt==='mine'?'You have not logged a win this quarter yet.':(filt==='team'?'No wins from your team yet this quarter.':'No wins yet this quarter. Be the first to log one.'),
+        hasWins:list.length>0,
+        wins:list.map((w,i)=>({text:w.text,
+          meta:(w.mine?'You':w.name)+(filt==='all'&&w.team?' · '+this.sbShort(w.team):'')+' · '+this.sbAgo(w.at,b.now),
+          canEdit:!!w.canEdit, canHide:!!me.isAdmin&&!w.canEdit, hasActions:!!w.canEdit||!!me.isAdmin,
+          onEdit:()=>this.sbOpenSheet('win',w), onDelete:()=>this.sbDeleteWin(w), onHide:()=>this.sbHideWin(w),
+          style:'padding:13px 16px;'+(i?'border-top:1px solid #EAF1F8':'')})),
+        onLog:()=>this.sbOpenSheet('win') };
+      /* Admins: the month's fundamental, each team's goal, and where to put
+         leaders the app could not place from their email address. */
+      if(me.isAdmin&&b){ const A=s.sbAdmin||{};
+        const setA=(k,val)=>this.setState({sbAdmin:Object.assign({},this.state.sbAdmin,{[k]:val})});
+        sbv.admin={ fundamental:A.fundamental!==undefined?A.fundamental:(b.fundamental||''),
+          onFundamental:e=>setA('fundamental',e.target.value),
+          onSaveFundamental:async()=>{ const val=(this.state.sbAdmin||{}).fundamental;
+            if(val===undefined) return; if(await this.sbAct({action:'settings',fundamental:val},'Saved')) setA('fundamental',undefined); },
+          goals:b.teams.map(t=>({name:t.name, value:A['g:'+t.name]!==undefined?A['g:'+t.name]:(t.goal||''),
+            onChange:e=>setA('g:'+t.name,e.target.value),
+            onSave:async()=>{ const val=(this.state.sbAdmin||{})['g:'+t.name]; if(val===undefined) return;
+              if(await this.sbAct({action:'settings',goals:{[t.name]:val}},'Saved')) setA('g:'+t.name,undefined); }})),
+          hasUnassigned:(b.unassigned||[]).length>0,
+          unassigned:(b.unassigned||[]).map(u=>({name:u.name, value:'',
+            options:[{value:'',label:'Choose a team'}].concat(b.teamNames.map(n=>({value:n,label:n}))),
+            onPick:e=>{ const t=e.target.value; if(t) this.sbAct({action:'settings',teams:{[u.idkey]:t}},u.name+' is on '+t); }})),
+          hasHidden:(b.hidden||[]).length>0,
+          hidden:(b.hidden||[]).map(w=>({text:w.text, meta:w.name+' · '+this.sbShort(w.team),
+            onShow:()=>this.sbAct({action:'hide',id:w.id,hidden:false},'Win is back on the board')})) };
+      } else sbv.admin={goals:[],unassigned:[],hidden:[]};
+      v.sb=sbv;
+      /* The "Log a win" button: on the main screens of a program with a
+         scoreboard, never over the chat box, a form or an open sheet. */
+      const fabViews=['home','fund','toolkit','me','score','completed'];
+      const fabShow=sbOn&&!s.sbSheet&&!s.chatTyping&&!s.mapFull&&!s.booting
+        &&(fabViews.indexOf(s.view)>=0||(s.view==='hub'&&ht!=='chat'));
+      v.sbFab={show:fabShow, onTap:()=>this.sbOpenSheet('win'),
+        style:'position:fixed;z-index:39;right:'+(W?'28px':'14px')+';bottom:'+(W?'28px':'calc(86px + env(safe-area-inset-bottom))')+';background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:16px 22px;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:52px;box-shadow:0 6px 16px rgba(12,27,46,.35)'};
+      const kind=s.sbSheet, isCommit=kind==='commit', needTeam=!!me.needsTeam;
+      v.sbSheet={show:sbOn&&!!kind, isDone:kind==='done', isForm:kind==='win'||kind==='commit', isCommit,
+        title:isCommit?('What is the one thing you will do in '+(monthName||'this month')+'?'):(s.sbEditId?'Edit your win':'What was your win?'),
+        placeholder:isCommit?'One thing you will do this month':'Your win, in one line',
+        maxLen:isCommit?160:140,
+        text:s.sbText||'', onText:e=>this.setState({sbText:e.target.value,sbSheetErr:''}),
+        needTeam:needTeam&&!!b, teamValue:s.sbTeamPick||'',
+        teamOptions:[{value:'',label:'Choose your organization'}].concat(((b&&b.teamNames)||[]).map(n=>({value:n,label:n}))),
+        onTeam:e=>this.setState({sbTeamPick:e.target.value,sbSheetErr:''}),
+        hasErr:!!s.sbSheetErr, err:s.sbSheetErr||'',
+        submitLabel:s.sbBusy?'Saving…':(isCommit?'Save my commitment':(s.sbEditId?'Save':'Post my win')),
+        submitStyle:'width:100%;margin-top:16px;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:18px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.07em;text-transform:uppercase;min-height:56px;cursor:pointer;opacity:'+(s.sbBusy?'.6':'1'),
+        onSubmit:()=>this.sbSubmit(), onCancel:()=>this.sbCloseSheet(),
+        onAnother:()=>this.sbOpenSheet('win'),
+        onDone:()=>{ this.sbCloseSheet(); if(this.state.view==='hub'&&this.state.hubTab==='sb') this.setState({sbView:'wins',sbFilter:'all'}); } };
+    }
     v.chatEnabled=this.chatOn();
     v.mapEnabled=this.mapOn();
 
@@ -23773,7 +24405,7 @@ class Component extends DCLogic {
             +'font-weight:800;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;'
             +'color:'+(danger?'#8F2D13':'#0C1B2E')+';cursor:pointer;min-height:46px'});
         const out={};
-        ['people','released','wording','welcome','rubric','setup','brand','access','values','chat','dates','learn']
+        ['momentum','people','released','wording','welcome','rubric','setup','brand','access','values','chat','dates','learn']
           .forEach(k=>{ out[k]=mk(k); });
         out.danger=mk('danger',true);
         return out;
@@ -23924,6 +24556,11 @@ class Component extends DCLogic {
         return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
           +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
       onToggleCal:()=>this.stageOrg(o.code,{calendarOff:this.calOn(o)}),
+      sbLabel:this.orgVal(o,'scoreboardEnabled',false)?'Scoreboard is ON':'Scoreboard is OFF',
+      sbStyle:(()=>{ const on=!!this.orgVal(o,'scoreboardEnabled',false);
+        return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
+          +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
+      onToggleSb:()=>this.stageOrg(o.code,{scoreboardEnabled:!this.orgVal(o,'scoreboardEnabled',false)}),
       orgsTabLabel:this.orgsTabOn(o)?'Organizations list is ON':'Organizations list is OFF',
       orgsTabStyle:(()=>{ const on=this.orgsTabOn(o);
         return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
@@ -24005,6 +24642,56 @@ class Component extends DCLogic {
             if(on) delete fu[m.id]; else fu[m.id]=true;
             this.stageOrg(o.code,{forceUnlocked:fu}); }};
       }),
+      /* Weekly Momentum messages: the switch, the form to write one, and
+         every message with where it stands. */
+      mom:(()=>{
+        const so=s.secOpen||{}, code=o.code, A=(s.momAdmin||{})[code];
+        if(so[code+':momentum']&&A===undefined&&!this['_momL'+code]){ this['_momL'+code]=1; this.momAdminLoad(code); }
+        const on=!!this.orgVal(o,'momentumEnabled',false), d=this.momDraftOf(code), busy=s.momBusy||'', note=(s.momNote||{})[code]||{};
+        const set=k=>e=>this.momSetDraft(code,{[k]:e.target.value});
+        const inp='width:100%;box-sizing:border-box;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:12px;font-size:14.5px;font-family:inherit;color:#0C1B2E';
+        const fmt=t=>{ const x=new Date(t); return x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' at '+x.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); };
+        const small='flex:none;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#0C1B2E;cursor:pointer;min-height:38px';
+        return {
+          onLabel:on?'Momentum messages are ON':'Momentum messages are OFF',
+          onStyle:'width:100%;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '+(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'),
+          onToggle:()=>this.stageOrg(code,{momentumEnabled:!on}),
+          offNote:!on, formId:'jj-mom-form-'+code,
+          formTitle:d.id?(d.sent?'Edit a message that has gone out':'Edit this message'):'Write a new message',
+          title:d.title, onTitle:set('title'), sub:d.sub, onSub:set('sub'), body:d.body, onBody:set('body'),
+          video:d.video, onVideo:set('video'), date:d.date, onDate:set('date'), time:d.time, onTime:set('time'),
+          inp, hasThumb:!!d.thumbShow, thumb:d.thumbShow||BLANK_IMG, thumbLabel:d.thumbShow?'Change picture':'Choose a picture',
+          onThumb:e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; this.momPickThumb(code,f); },
+          onThumbClear:()=>this.momSetDraft(code,{thumb:'',thumbShow:''}),
+          showWhen:!d.sent,
+          saveLabel:busy===code+':save'?'Saving…':(d.sent?'Save changes':(d.id?'Save and keep its time':'Schedule it')),
+          onSave:()=>this.momSchedule(code),
+          testLabel:busy.indexOf(code+':test')===0?'Sending…':'Send me a test first',
+          onTest:()=>this.momTestDraft(code),
+          editing:!!d.id||!!d.title||!!d.body||!!d.video,
+          onClear:()=>{ const nd=Object.assign({},this.state.momDraft); delete nd[code]; this.setState({momDraft:nd}); this.momSay(code,''); },
+          hasNote:!!note.text, note:note.text||'',
+          noteStyle:'margin:12px 0 0;border-radius:9px;padding:11px 12px;font-size:13.5px;font-weight:700;line-height:1.45;background:'+(note.err?'#FCEBE6':'#E4F2E7')+';color:'+(note.err?'#8F2D13':'#1F6A40'),
+          loading:A===undefined, hasErr:!!(A&&A.error), err:(A&&A.error)||'',
+          empty:!!A&&!A.error&&!A.messages.length, hasRows:!!A&&A.messages.length>0,
+          rows:((A&&A.messages)||[]).map(m=>{ const failed=(m.failed||[]).length;
+            const st=m.status==='sent'?((m.sentTo||m.pushed)?('Sent '+fmt(m.sentAt)+' · '+m.sentTo+' emails · '+m.pushed+' phones'+(failed?' · '+failed+' failed':'')):'Out since '+fmt(m.at)+' (no email sent)')
+              :m.missed?'Missed its time ('+fmt(m.at)+'). Not sent.'
+              :m.status==='sending'?'Sending now…':'Scheduled for '+fmt(m.at);
+            return {title:m.title, kind:m.video?'Video':'Written', status:st,
+              statusStyle:'display:block;font-size:12.5px;margin-top:3px;line-height:1.4;color:'+(m.missed?'#8F2D13':(m.status==='sent'?'#1F6A40':'#37475C'))+';font-weight:'+(m.status==='sent'?'600':'700'),
+              hasFailed:failed>0, failedText:(m.failed||[]).join(' · '),
+              canSend:m.status!=='sent'||(!m.sentTo&&!m.pushed), small, smallRed:small.replace('color:#0C1B2E','color:#D5502B'),
+              sendLabel:busy===code+':send-now:'+m.id?'Sending…':'Send now',
+              testLabel:busy===code+':test:'+m.id?'Sending…':'Test to me',
+              onEdit:()=>this.momEdit(code,m),
+              onTest:()=>this.momAct(code,'test',m,j=>'Test sent to '+((j.test&&j.test.to)||'you')+'.'),
+              onSend:()=>{ if(!on){ this.momSay(code,'Turn Momentum messages ON and press Save first.',true); return; }
+                if(!window.confirm('Send "'+m.title+'" to everyone in '+(o.name||code)+' right now?\n\nThey get the email and the phone notification straight away.')) return;
+                this.momAct(code,'send-now',m,j=>'Sent to '+((j.sent&&j.sent.emails)||0)+' people'+((j.sent&&j.sent.failed)?', '+j.sent.failed+' failed':'')+((j.sent&&j.sent.more)?'. Still sending: press Send now again in a minute.':'.')); },
+              onDelete:()=>{ if(!window.confirm('Delete "'+m.title+'"?\n\nIt disappears for everyone and cannot be brought back.')) return;
+                this.momAct(code,'delete',m,'Deleted.'); }}; }) };
+      })(),
       /* Team chat, for moderation: every message in this organization's
          chat, newest first, each with Delete, and one button to clear it. */
       chatAdmin:(()=>{

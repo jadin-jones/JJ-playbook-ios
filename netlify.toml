@@ -107,6 +107,24 @@
   to = "/.netlify/functions/release-email-test"
   status = 200
 
+# Weekly Momentum messages: what members read and what the Studio manages.
+[[redirects]]
+  from = "/api/momentum"
+  to = "/.netlify/functions/momentum"
+  status = 200
+
+# The community scoreboard: wins and monthly commitments for one program.
+[[redirects]]
+  from = "/api/scoreboard"
+  to = "/.netlify/functions/scoreboard"
+  status = 200
+
+# The short link to the scoreboard: opens it in the app once signed in.
+[[redirects]]
+  from = "/scoreboard"
+  to = "/?go=sb"
+  status = 302
+
 # Admins only: who the release emails went to, for one organization.
 [[redirects]]
   from = "/api/release-email-log"
@@ -123,3 +141,8 @@
 # Central, which starts at 19:30 or 20:30 UTC depending on daylight saving.
 [functions."chat-digest"]
   schedule = "*/10 19-21 * * *"
+
+# Sends each Momentum message at its time: an email to the program and a
+# phone notification (netlify/functions/momentum-send.js). Live site only.
+[functions."momentum-send"]
+  schedule = "*/10 * * * *"

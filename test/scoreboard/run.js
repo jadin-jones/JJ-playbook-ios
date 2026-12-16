@@ -1,0 +1,168 @@
+/* Checks for netlify/functions/scoreboard.js. Run: node test/scoreboard/run.js
+   Firestore and sign-in are stubbed; nothing leaves this machine. */
+const assert = require('assert');
+const Module = require('module');
+const path = require('path');
+
+const store = {}, members = {};
+const put = (id, v) => { store[id] = { value: JSON.stringify(v) }; };
+const val = id => JSON.parse(store[id].value);
+const doc = id => ({ id, exists: id in store, data: () => store[id], get: k => (store[id] || {})[k] });
+const col = {
+  doc: id => ({ _id: id, get: async () => doc(id), set: async v => { store[id] = v; } }),
+  where(f, op, v) { const q = Object.create(col); q._lo = op === '>=' ? v : this._lo; q._hi = op === '<' ? v : this._hi; return q; },
+  async get() { return { docs: Object.keys(store).filter(k => k >= this._lo && k < this._hi).sort().map(doc) }; }
+};
+const memCol = { doc: e => ({ get: async () => ({ exists: e in members, get: k => (members[e] || {})[k] }) }) };
+const dbi = { collection: n => (n === 'members' ? memCol : col),
+  runTransaction: async fn => fn({ get: async r => doc(r._id), set: (r, v) => { store[r._id] = v; } }) };
+const fakes = {
+  firebase: { admin: { firestore: { FieldPath: { documentId() {} } } }, db: () => dbi, missingEnv: () => [],
+    auth: () => ({ verifyIdToken: async t => { if (t === 'bad') throw new Error('x'); const [email, prov] = t.split('|'); return { email, email_verified: true, uid: 'u', firebase: { sign_in_provider: prov || 'password' } }; } }),
+    tokenFailure: () => ({ status: 401, error: 'Sign in again', code: 'expired' }) },
+  ms: { isMicrosoft: t => t.firebase.sign_in_provider === 'microsoft.com', isConfirmed: async () => true }
+};
+const load = Module._load;
+Module._load = function (req) {
+  if (/firebase-admin$/.test(req)) return fakes.firebase;
+  if (/lib\/ms-verify$/.test(req)) return fakes.ms;
+  return load.apply(this, arguments);
+};
+process.env.FIREBASE_PROJECT_ID = 'jj-playbook-dev';
+const fn = require(path.join(__dirname, '../../netlify/functions/scoreboard.js'));
+const T = fn._test;
+
+/* ---- helpers ---- */
+const NAMES = ['Foth', 'Grande Cheese Company', 'Evans Transportation', 'Badger Mining Corporation', 'C3 Organization', 'Tanduo'];
+assert.strictEqual(T.teamFromEmail('bill@foth.com', NAMES), 'Foth');
+assert.strictEqual(T.teamFromEmail('a@grande.com', NAMES), 'Grande Cheese Company');
+assert.strictEqual(T.teamFromEmail('k@evanstrans.com', NAMES), 'Evans Transportation');
+assert.strictEqual(T.teamFromEmail('b@badgerminingcorp.com', NAMES), 'Badger Mining Corporation');
+assert.strictEqual(T.teamFromEmail('b@c3ingenuity.com', NAMES), 'C3 Organization');
+assert.strictEqual(T.teamFromEmail('x@tanduo.io', NAMES), 'Tanduo');
+assert.strictEqual(T.teamFromEmail('charlie@jadin-jones.com', NAMES), '');
+assert.strictEqual(T.teamFromEmail('x@gmail.com', NAMES), '');
+assert.strictEqual(T.monthOf(Date.parse('2027-01-01T05:30:00Z')), '2026-12');   // 11:30pm Central, Dec 31
+assert.strictEqual(T.monthOf(Date.parse('2027-01-01T06:30:00Z')), '2027-01');
+assert.strictEqual(T.quarterOf(Date.parse('2027-03-31T12:00:00Z')), '2027-Q1');
+assert.strictEqual(T.quarterOf(Date.parse('2027-04-01T12:00:00Z')), '2027-Q2');
+assert.deepStrictEqual(T.monthsBack(Date.parse('2027-02-10T12:00:00Z'), 4), ['2026-11', '2026-12', '2027-01', '2027-02']);
+assert.strictEqual(T.numOf('$1,200'), 1200); assert.strictEqual(T.numOf(''), null); assert.strictEqual(T.numOf('abc'), null);
+
+/* ---- a program ---- */
+const C = 'COMM26';
+put('org:' + C, { name: 'Community', scoreboardEnabled: true, orgsList: NAMES.map(name => ({ name })) });
+put('org:OFF1', { name: 'Other', orgsList: [{ name: 'Foth' }] });
+const add = (email, name, code) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  put('resp:' + (code || C) + ':' + k, { name, email }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(code || C) }; return k; };
+const bill = add('bill@foth.com', 'Bill H'), gina = add('gina@foth.com', 'Gina W'), jen = add('jen@grande.com', 'Jenny D');
+const solo = add('pat@gmail.com', 'Pat G');
+add('gone@foth.com', 'Gone'); put('rev:' + C + ':gone-foth-com', { email: 'gone@foth.com' });
+add('bill@foth.com', 'Bill H', 'OFF1');
+put('resp:' + C + ':sample-x', { name: 'Sample', email: 's@foth.com' });
+
+const real = Date.now; let clock = Date.parse('2027-01-19T16:00:00Z'); Date.now = () => clock;
+const call = async (who, method, body, code) => {
+  const ev = { httpMethod: method, headers: who ? { authorization: 'Bearer ' + who } : {},
+    queryStringParameters: { code: code || C }, body: body ? JSON.stringify(Object.assign({ code: code || C }, body)) : null };
+  const r = await fn.handler(ev); return { s: r.statusCode, b: JSON.parse(r.body || '{}') };
+};
+
+(async () => {
+  /* who may read it */
+  assert.strictEqual((await call('', 'GET')).s, 401);
+  assert.strictEqual((await call('stranger@x.com', 'GET')).s, 403);
+  assert.strictEqual((await call('gone@foth.com', 'GET')).s, 403);                 // access ended
+  assert.strictEqual((await call('bill@foth.com', 'GET', null, 'OFF1')).b.code, 'off');   // not switched on
+  assert.strictEqual((await call('bill@foth.com', 'GET', null, 'NOPE')).s, 404);
+
+  /* the empty board */
+  let r = await call('bill@foth.com', 'GET');
+  assert.strictEqual(r.s, 200);
+  assert.deepStrictEqual(r.b.teams.map(t => t.name), NAMES);
+  assert.deepStrictEqual(r.b.teams[0].leaders.map(l => l.name), ['Bill H', 'Gina W']);   // no revoked, no sample
+  assert.deepStrictEqual([r.b.me.team, r.b.me.needsTeam, r.b.me.isAdmin, r.b.totals.wins, r.b.top], ['Foth', false, false, 0, '']);
+  assert.strictEqual(r.b.unassigned, undefined);                                   // admins only
+
+  /* logging wins */
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'win', text: '   ' })).s, 400);
+  r = await call('bill@foth.com', 'POST', { action: 'win', text: '  Closeout docs\n filed  early ' });
+  assert.strictEqual(r.s, 200);
+  assert.deepStrictEqual([r.b.feed[0].text, r.b.feed[0].team, r.b.feed[0].name, r.b.feed[0].mine, r.b.feed[0].canEdit],
+    ['Closeout docs filed early', 'Foth', 'Bill H', true, true]);
+  assert.strictEqual(r.b.feed[0].idkey, undefined);
+  const winId = r.b.feed[0].id;
+  clock += 60000; await call('jen@grande.com', 'POST', { action: 'win', text: 'Audit done' });
+  clock += 60000; r = await call('gina@foth.com', 'POST', { action: 'win', text: 'x'.repeat(400) });
+  assert.strictEqual(r.b.feed[0].text.length, 140);
+  assert.deepStrictEqual([r.b.totals.wins, r.b.top, r.b.teams[0].wins, r.b.teams[1].wins], [3, 'Foth', 2, 1]);
+  assert.deepStrictEqual(r.b.feed.map(w => w.mine), [true, false, false]);
+
+  /* someone the app cannot place picks their organization once */
+  r = await call('pat@gmail.com', 'GET'); assert.strictEqual(r.b.me.needsTeam, true);
+  assert.strictEqual((await call('pat@gmail.com', 'POST', { action: 'win', text: 'A win' })).b.code, 'need-team');
+  assert.strictEqual((await call('pat@gmail.com', 'POST', { action: 'win', text: 'A win', team: 'Not A Team' })).b.code, 'need-team');
+  r = await call('pat@gmail.com', 'POST', { action: 'win', text: 'A win', team: 'Tanduo' });
+  assert.deepStrictEqual([r.s, r.b.me.team, r.b.me.needsTeam], [200, 'Tanduo', false]);
+  assert.strictEqual((await call('pat@gmail.com', 'POST', { action: 'win', text: 'Another' })).s, 200);   // not asked again
+
+  /* editing and deleting: own, first 24 hours */
+  assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'win-edit', id: winId, text: 'Mine now' })).s, 403);
+  assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'win-delete', id: winId })).s, 403);
+  r = await call('bill@foth.com', 'POST', { action: 'win-edit', id: winId, text: 'Closeout docs filed two weeks early' });
+  assert.ok(r.b.feed.some(w => w.id === winId && w.text === 'Closeout docs filed two weeks early'));
+  clock += 25 * 3600000;
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'win-edit', id: winId, text: 'Late' })).s, 403);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'win-delete', id: winId })).s, 403);
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.feed.find(w => w.id === winId).canEdit, false);
+  r = await call('bill@foth.com', 'POST', { action: 'win', text: 'Oops' });
+  const oops = r.b.feed[0].id;
+  r = await call('bill@foth.com', 'POST', { action: 'win-delete', id: oops });
+  assert.ok(!r.b.feed.some(w => w.id === oops));
+
+  /* one commitment a month, then locked */
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: '' })).s, 400);
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'Send closeout docs to agencies' });
+  assert.deepStrictEqual([r.s, r.b.me.commit, r.b.teams[0].leaders[0].commit], [200, 'Send closeout docs to agencies', 'Send closeout docs to agencies']);
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'Something easier' });
+  assert.deepStrictEqual([r.s, r.b.code], [409, 'set']);
+  assert.strictEqual((await call('bill@foth.com', 'GET')).b.me.commit, 'Send closeout docs to agencies');
+  clock = Date.parse('2027-02-16T16:00:00Z');                                      // next month: a new one
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.me.commit, '');
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'February thing' });
+  assert.strictEqual(r.b.me.commit, 'February thing');
+  assert.strictEqual(val('sb:' + C).commits['2027-01'][bill].text, 'Send closeout docs to agencies');
+
+  /* admin actions are admin-only; a Microsoft sign-in is never an admin */
+  for (const a of ['hide', 'commit-fix', 'settings'])
+    assert.strictEqual((await call('bill@foth.com', 'POST', { action: a, id: winId })).s, 403);
+  assert.strictEqual((await call('charlie@jadin-jones.com|microsoft.com', 'GET')).s, 403);
+  r = await call('charlie@jadin-jones.com', 'GET');
+  assert.deepStrictEqual([r.s, r.b.me.isAdmin, r.b.me.needsTeam], [200, true, true]);
+  assert.ok(Array.isArray(r.b.unassigned));
+  const before = r.b.totals.wins;
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'hide', id: winId });
+  assert.deepStrictEqual([r.b.totals.wins, r.b.hidden.length, r.b.feed.some(w => w.id === winId)], [before - 1, 1, false]);
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'hide', id: winId, hidden: false });
+  assert.strictEqual(r.b.totals.wins, before);
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: bill, text: 'Fixed wording' });
+  assert.strictEqual(r.b.teams[0].leaders[0].commit, 'Fixed wording');
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'settings', fundamental: 'Energy',
+    goals: { Foth: 'Roll the Playbook out', Nope: 'x' }, teams: { [solo]: 'Foth', 'no-one': 'Foth' } });
+  assert.deepStrictEqual([r.b.fundamental, r.b.teams[0].goal, r.b.teams[0].leaders.map(l => l.name).join()], ['Energy', 'Roll the Playbook out', 'Bill H,Gina W,Pat G']);
+  assert.deepStrictEqual(Object.keys(val('sb:' + C).goals), ['Foth']);
+
+  /* a day's limit, and wins from last quarter drop off the count */
+  clock = Date.parse('2027-02-17T16:00:00Z');
+  for (let i = 0; i < 20; i++) { clock += 1000; assert.strictEqual((await call('jen@grande.com', 'POST', { action: 'win', text: 'w' + i })).s, 200); }
+  assert.strictEqual((await call('jen@grande.com', 'POST', { action: 'win', text: 'one more' })).s, 429);
+  r = await call('jen@grande.com', 'GET'); assert.strictEqual(r.b.top, 'Grande Cheese Company');
+  clock = Date.parse('2027-04-02T16:00:00Z');
+  r = await call('jen@grande.com', 'GET');
+  assert.deepStrictEqual([r.b.totals.wins, r.b.feed.length, r.b.top], [0, 0, '']);
+  assert.strictEqual(val('sb:' + C).wins.length > 20, true);                       // nothing is deleted
+
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
+  Date.now = real;
+  console.log('scoreboard: all checks passed');
+})().catch(e => { console.error(e); process.exit(1); });
