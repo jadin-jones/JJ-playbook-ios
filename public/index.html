@@ -14431,7 +14431,11 @@ class Component extends DCLogic {
   /* When the check-in opens, bring it up once for anyone who has the app open. */
   async sbCiTick(){ const s=this.state, o=s.org||{};
     const at=Number((s.sb&&s.sb.code===s.code&&s.sb.checkin&&s.sb.checkin.at)||o.checkinAt)||0, now=Date.now();
-    if(!at||!this.sbOn()||now<at||now-at>18*3600000||s.sbSheet||document.hidden||this.sbFlag('ci'+at)) return;
+    if(!this.sbOn()||document.hidden) return;
+    /* The opening time comes with the board (it may be this month's session),
+       so fetch the board now and then until it is known. */
+    if(!at){ if(!this._ciL||now-this._ciL>300000){ this._ciL=now; await this.loadSb(true); } return; }
+    if(now<at||now-at>18*3600000||s.sbSheet||this.sbFlag('ci'+at)) return;
     await this.loadSb(true);
     const b=this.state.sb, me=(b&&b.me)||{};
     if(!b||b.code!==this.state.code||!b.checkin||b.checkin.state!=='open'||this.state.sbSheet) return;
@@ -25300,7 +25304,7 @@ class Component extends DCLogic {
             const date=d?(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())):'', time=d?(p2(d.getHours())+':'+p2(d.getMinutes())):'11:00';
             const put=(dt,tm)=>{ const t=dt?new Date(dt+'T'+(tm||'11:00')).getTime():0; this.stageOrg(code,{checkinAt:isFinite(t)?t:0}); };
             return {ciDate:date, ciTime:time, onCiDate:e=>put(e.target.value,time), onCiTime:e=>put(date,e.target.value), onCiClear:()=>this.stageOrg(code,{checkinAt:0}),
-              ciNote:!at?'No time set: members can rate last month and set this month whenever they like, once each. Set the date and time of the monthly call to hold it until then.'
+              ciNote:!at?'No time set: the check-in opens by itself when this month\u2019s session starts (the first one on Session Dates). In a month with no session, members can do it any time, once each. Set a date and time here only to open it at a different moment.'
                 :(at>Date.now()?'Opens ':'Opened ')+d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' at '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'. Members can rate last month and set that month\u2019s commitment from then, and change them until the end of that day. Press Save below. Set a new date each month.'}; })(),
           phoneLabel:this.orgVal(o,'phoneHelp',false)?'Get it on your phone card is ON':'Get it on your phone card is OFF',
           phoneStyle:sw(!!this.orgVal(o,'phoneHelp',false)), onTogglePhone:()=>this.stageOrg(code,{phoneHelp:!this.orgVal(o,'phoneHelp',false)}),

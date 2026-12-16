@@ -166,6 +166,18 @@ async function roster(code, now) {
   return list;
 }
 
+/* When this month's first session starts, from the program's session list.
+   Kept for a minute per function instance, like the roster. */
+const sessionCache = {};
+async function sessionAt(code, now) {
+  const hit = sessionCache[code];
+  if (hit && now - hit.at < 60000) return hit.v;
+  const list = arr(parseVal(await db().collection(COLL).doc('events:' + code).get()));
+  const m = monthOf(now);
+  const v = list.map(e => Number(e && e.startsAt) || 0).filter(t => t && monthOf(t) === m).sort((a, b) => a - b)[0] || 0;
+  sessionCache[code] = { at: now, v };
+  return v;
+}
 const sbRef = code => db().collection(COLL).doc('sb:' + code);
 const blank = () => ({ v: 1, wins: [], commits: {}, teams: {}, goals: {}, fundamental: '', buffalo: '' });
 function shape(v) {
@@ -208,7 +220,10 @@ function winFields(body) {
    With no time set, or one left over from an earlier month or set for a
    later one, the once-only rules apply all month ('none'). */
 function checkin(org, now) {
-  const at = Number(org && org.checkinAt) || 0;
+  /* The time set in the Studio wins; without one for this month, the check-in
+     opens when this month's session starts (Resources, Session Dates). */
+  const set = Number(org && org.checkinAt) || 0, ses = Number(org && org._sessionAt) || 0;
+  const at = (set && monthOf(set) === monthOf(now)) ? set : (ses && monthOf(ses) === monthOf(now)) ? ses : set;
   if (!at || monthOf(at) !== monthOf(now)) return { at: at > now ? at : 0, state: 'none' };
   if (now < at) return { at, state: 'before' };
   return { at, state: dayOf(at) === dayOf(now) ? 'open' : 'after' };
@@ -422,7 +437,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
     if (event.httpMethod === 'GET') {
       const code = cleanCode((event.queryStringParameters || {}).code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
-      c.code = code;
+      c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now) });
       const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
       return reply(200, board(c, sb, people, now));
     }
@@ -431,7 +446,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Bad request' }); }
       const code = cleanCode(body.code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
-      c.code = code;
+      c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now) });
       const r = await post(c, body, now);
       if (r.statusCode !== 200) return r;
       // Answer with the fresh board so the screen updates in one round trip.
@@ -445,4 +460,4 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
   }
 });
 
-exports._test = { checkin, teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };
+exports._test = { checkin, sessionCache, teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };

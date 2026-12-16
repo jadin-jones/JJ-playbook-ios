@@ -229,6 +229,20 @@ const call = async (who, method, body, code) => {
   r = await call('bill@foth.com', 'GET'); assert.deepStrictEqual([r.b.checkin.state, r.b.checkin.at], ['none', 0]);
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'July thing' })).s, 200);
   assert.strictEqual(T.checkin({ checkinAt: 'x' }, clock).state, 'none');
+  /* with no time set, the check-in opens when the month's session starts */
+  clock = Date.parse('2027-08-03T16:00:00Z');
+  put('events:' + C, [{ id: 'e1', startsAt: Date.parse('2027-08-17T16:00:00Z') }, { id: 'e2', startsAt: Date.parse('2027-08-24T16:00:00Z') }, { id: 'e0', startsAt: Date.parse('2027-07-13T16:00:00Z') }]);
+  delete T.sessionCache[C];
+  r = await call('bill@foth.com', 'GET');
+  assert.deepStrictEqual([r.b.checkin.state, r.b.checkin.at], ['before', Date.parse('2027-08-17T16:00:00Z')]);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'Early' })).b.code, 'not-open');
+  clock = Date.parse('2027-08-17T16:05:00Z');
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'August thing' });
+  assert.deepStrictEqual([r.s, r.b.checkin.state, r.b.me.commit], [200, 'open', 'August thing']);
+  setOrg({ checkinAt: Date.parse('2027-08-20T15:00:00Z') });                       // a time set in the Studio wins
+  r = await call('bill@foth.com', 'GET'); assert.deepStrictEqual([r.b.checkin.state, r.b.checkin.at], ['before', Date.parse('2027-08-20T15:00:00Z')]);
+  clock = Date.parse('2027-09-07T16:00:00Z'); delete T.sessionCache[C];            // a month with no session and no time: once-only
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'none');
 
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
