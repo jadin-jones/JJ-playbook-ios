@@ -139,7 +139,7 @@ async function caller(event, code) {
     if (parseVal(ownRev)) return { refuse: reply(403, { error: 'Your access to this program has ended', code: 'revoked' }) };
   }
   if (!org.scoreboardEnabled) return { refuse: reply(404, { error: 'This program has no scoreboard', code: 'off' }) };
-  return { email, idkey, isAdmin, org, name: oneLine((own && own.name) || '', 80) };
+  return { email, idkey, isAdmin, org, name: oneLine((own && own.name) || '', 80), group: String((own && own.smallGroup) || '') };
 }
 
 /* The leaders of the program: everyone with a record and a name, less
@@ -161,24 +161,26 @@ async function roster(code, now) {
     const k = parts[2], r = parseVal(d);
     if (!r || !r.name || k === '__preview__' || /^sample-/.test(k)) return;
     if (keys.has(k) || (r.email && emails.has(lower(r.email)))) return;
-    list.push({ idkey: k, name: oneLine(r.name, 80), email: lower(r.email) });
+    list.push({ idkey: k, name: oneLine(r.name, 80), email: lower(r.email), group: String(r.smallGroup || '') });
   });
   list.sort((a, b) => a.name.localeCompare(b.name));
   rosterCache[code] = { at: now, list };
   return list;
 }
 
-/* When this month's first session starts, from the program's session list.
-   Kept for a minute per function instance, like the roster. */
+/* When this month's first session starts for one member: sessions for the
+   whole program, plus those of their own small group where a program has
+   them (a Champion's Circle). Someone in both groups follows the earlier.
+   The session list is kept for a minute per function instance. */
 const sessionCache = {};
-async function sessionAt(code, now) {
-  const hit = sessionCache[code];
-  if (hit && now - hit.at < 60000) return hit.v;
-  const list = arr(parseVal(await db().collection(COLL).doc('events:' + code).get()));
-  const m = monthOf(now);
-  const v = list.map(e => Number(e && e.startsAt) || 0).filter(t => t && monthOf(t) === m).sort((a, b) => a - b)[0] || 0;
-  sessionCache[code] = { at: now, v };
-  return v;
+async function sessionAt(code, now, group) {
+  let hit = sessionCache[code];
+  if (!hit || now - hit.at >= 60000) {
+    hit = sessionCache[code] = { at: now, list: arr(parseVal(await db().collection(COLL).doc('events:' + code).get())) };
+  }
+  const m = monthOf(now), mine = String(group || '');
+  return hit.list.filter(e => { const g = (e && e.group) || 'all'; return g === 'all' || mine === 'both' || g === mine; })
+    .map(e => Number(e && e.startsAt) || 0).filter(t => t && monthOf(t) === m).sort((a, b) => a - b)[0] || 0;
 }
 const sbRef = code => db().collection(COLL).doc('sb:' + code);
 const blank = () => ({ v: 1, wins: [], commits: {}, teams: {}, goals: {}, fundamental: '', buffalo: '' });
@@ -464,7 +466,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
     if (event.httpMethod === 'GET') {
       const code = cleanCode((event.queryStringParameters || {}).code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
-      c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now) });
+      c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
       const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
       return reply(200, board(c, sb, people, now));
     }
@@ -473,7 +475,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Bad request' }); }
       const code = cleanCode(body.code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
-      c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now) });
+      c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
       const r = await post(c, body, now);
       if (r.statusCode !== 200) return r;
       // Answer with the fresh board so the screen updates in one round trip.
@@ -488,30 +490,34 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
 });
 
 /* The halfway nudge, run on a schedule: one notification to each leader who
-   has a commitment this month and has not said how it is going. Sent once a
-   month per program, from 9am Central on the halfway day and for three days
-   after (so a program switched on late in the month is not nudged at the
-   end of it). Returns what it did. */
+   has a commitment this month and has not said how it is going. Each leader
+   is nudged once, from 9am Central on their own halfway day (it follows
+   their group's session) and for three days after, so a program switched on
+   late in the month is not nudged at the end of it. Returns what it did. */
 exports.nudge = async function (now, pushEach, siteUrl) {
   const out = { programs: 0, people: 0, pushed: 0 };
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hour12: false }).format(new Date(now))) % 24;
   if (hour < 9 || hour > 18) return out;
   const orgs = (await prefix('org:')).map(d => { const o = parseVal(d); return o && Object.assign({}, o, { code: o.code || d.id.slice(4) }); })
     .filter(o => o && o.code && o.scoreboardEnabled);
+  const day = centralParts(now).d;
   for (const o of orgs) {
     const code = String(o.code), month = monthOf(now);
-    const org = Object.assign({}, o, { _sessionAt: await sessionAt(code, now) });
-    const day = centralParts(now).d, target = halfDay(org, now);
-    if (day < target || day > target + 3) continue;
+    const people = await roster(code, now);
+    const due = {};
+    for (const p of people) {
+      const target = halfDay(Object.assign({}, o, { _sessionAt: await sessionAt(code, now, p.group) }), now);
+      if (day >= target && day <= target + 3) due[p.idkey] = true;
+    }
+    if (!Object.keys(due).length) continue;
     let todo = [];
-    const refused = await change(code, sb => {
-      sb.nudged = obj(sb.nudged);
-      if (sb.nudged[month]) return reply(409, {});
+    await change(code, sb => {
       const m = obj(sb.commits[month]);
-      todo = Object.keys(m).filter(k => m[k] && m[k].text && !m[k].pulse).map(k => ({ idkey: k, text: m[k].text }));
-      sb.nudged[month] = now;
+      todo = Object.keys(m).filter(k => due[k] && m[k] && m[k].text && !m[k].pulse && !m[k].nudgedAt).map(k => ({ idkey: k, text: m[k].text }));
+      if (!todo.length) return reply(409, {});
+      todo.forEach(t => { m[t.idkey].nudgedAt = now; });
     });
-    if (refused) continue;
+    if (!todo.length) continue;
     out.programs++; out.people += todo.length;
     const link = siteUrl() + '/?go=' + encodeURIComponent('sb:' + code);
     try {
