@@ -8944,8 +8944,8 @@ Or upload an image
 <button sc-camel-on-click="{{ sbFab.onTap }}" style="{{ sbFab.style }}">+ Log a win</button>
 </sc-if>
 <sc-if value="{{ sb.rec.show }}" hint-placeholder-val="{{ false }}">
-<div style="position:fixed;inset:0;z-index:88;display:flex;align-items:flex-end;justify-content:center;background:rgba(7,20,38,.62);backdrop-filter:blur(3px);animation:jjIn .2s ease both">
-<div style="position:relative;background:#F3F7FB;border-radius:22px 22px 0 0;max-width:460px;width:100%;padding:18px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 60px rgba(0,0,0,.35);max-height:92vh;overflow:auto">
+<div style="position:fixed;inset:0;z-index:88;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:16px;background:rgba(7,20,38,.62);backdrop-filter:blur(3px);animation:jjIn .2s ease both">
+<div style="position:relative;background:#F3F7FB;border-radius:22px;max-width:460px;width:100%;padding:18px 16px 18px;box-shadow:0 20px 70px rgba(0,0,0,.4);max-height:calc(100vh - 32px);overflow:auto">
 <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:20px;color:#0C1B2E">{{ sb.rec.name }}</div><div style="font-size:13px;color:#5A6B7E;font-weight:600;margin-top:1px">{{ sb.rec.team }}</div></div>
 <button sc-camel-on-click="{{ sb.rec.onClose }}" aria-label="Close" style="flex:none;width:44px;height:44px;border:1px solid #C6D4E2;background:#fff;border-radius:12px;font-family:inherit;font-weight:900;font-size:16px;color:#0C1B2E;cursor:pointer">&#10005;</button></div>
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 8px;margin-top:14px">
@@ -8973,8 +8973,8 @@ Or upload an image
 </div>
 </sc-if>
 <sc-if value="{{ sbSheet.show }}" hint-placeholder-val="{{ false }}">
-<div style="position:fixed;inset:0;z-index:89;display:flex;align-items:flex-end;justify-content:center;background:rgba(7,20,38,.62);backdrop-filter:blur(3px);animation:jjIn .2s ease both">
-<div style="position:relative;background:#fff;border-radius:22px 22px 0 0;max-width:460px;width:100%;padding:22px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 60px rgba(0,0,0,.35);max-height:92vh;overflow:auto">
+<div style="{{ sbSheet.wrapStyle }}">
+<div style="position:relative;background:#fff;border-radius:22px;max-width:460px;width:100%;padding:22px 20px 20px;box-shadow:0 20px 70px rgba(0,0,0,.4);max-height:calc(100vh - 32px);overflow:auto">
 <sc-if value="{{ sbSheet.isForm }}" hint-placeholder-val="{{ true }}">
 <div>
 <sc-if value="{{ sbSheet.hasStep }}" hint-placeholder-val="{{ false }}"><div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#00A3E0;margin-bottom:6px">{{ sbSheet.stepLabel }}</div></sc-if>
@@ -20813,7 +20813,11 @@ class Component extends DCLogic {
       const kind=s.sbSheet, isCommit=kind==='commit', isRate=kind==='rate', needTeam=!!me.needsTeam&&!isRate;
       const rateBtn=(k,label,bg,fg)=>({label,onTap:()=>this.setState({sbRating:k,sbSheetErr:''}),
         style:'flex:1;min-width:0;border-radius:12px;padding:14px 4px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;min-height:64px;border:2px solid '+bg+';background:'+bg+';color:'+fg+';transition:opacity .12s'+(s.sbRating===k?';box-shadow:0 0 0 3px #fff,0 0 0 6px #0C2647':(s.sbRating?';opacity:.4':''))});
-      v.sbSheet={show:sbOn&&!!kind, isPulse:kind==='pulse', pulseText:me.commit||'',
+      /* Pop-ups sit in the middle of the screen. On a phone the two you type in
+         sit a little higher, so the keyboard does not cover the box. */
+      const typing=!W&&(kind==='win'||kind==='commit');
+      v.sbSheet={show:sbOn&&!!kind, isPulse:kind==='pulse',
+        wrapStyle:'position:fixed;inset:0;z-index:89;display:flex;justify-content:center;box-sizing:border-box;padding:16px;background:rgba(7,20,38,.62);backdrop-filter:blur(3px);animation:jjIn .2s ease both;align-items:'+(typing?'flex-start;padding-top:max(16px,9vh)':'center'), pulseText:me.commit||'',
         onPulseOn:async()=>{ await this.sbAct({action:'pulse',value:'on'},'Thanks. Keep going'); this.sbCloseSheet(); },
         onPulseBehind:async()=>{ await this.sbAct({action:'pulse',value:'behind'},'Thanks for the honesty. There is still time'); this.sbCloseSheet(); },
         isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
