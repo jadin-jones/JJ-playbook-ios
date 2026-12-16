@@ -295,6 +295,21 @@ const call = async (who, method, body, code) => {
   n = await fn.nudge(Date.parse('2027-12-26T16:00:00Z'), pushEach, () => 'https://x');
   assert.strictEqual(pushes.length, 2);                                            // nobody twice
 
+  /* ---- from the Zoom chat: admins only, and it only fills gaps ---- */
+  clock = Date.parse('2028-01-20T17:30:00Z');                                      // January: December is last month
+  assert.strictEqual((await call('one@foth.com', 'POST', { action: 'import', entries: [{ idkey: two, rating: 'green' }] }, G)).s, 403);
+  assert.strictEqual((await call('two@foth.com', 'POST', { action: 'rate', rating: 'red' }, G)).s, 200);   // Two rated in the app
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'import', entries: [
+    { idkey: one, rating: 'green', commit: '  One January   from chat ' },         // both land
+    { idkey: two, rating: 'green', commit: 'Two January from chat' },              // rating kept as entered, commitment lands
+    { idkey: 'both-foth-com', rating: 'yellow' },                                  // no December commitment to rate
+    { idkey: 'nobody', rating: 'green' }, { idkey: one, rating: 'purple' }] }, G);
+  assert.deepStrictEqual([r.s, r.b.imported], [200, { ratings: 1, commits: 2, kept: 1, noLast: 1, unknown: 1 }]);
+  const jan = val('sb:' + G).commits['2028-01'], dec = val('sb:' + G).commits['2027-12'];
+  assert.deepStrictEqual([jan[one].text, jan[one].source, jan[one].team, dec[one].rating, dec[two].rating], ['One January from chat', 'zoom', 'Foth', 'green', 'red']);
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'import', entries: [{ idkey: one, rating: 'red', commit: 'Changed' }] }, G);
+  assert.deepStrictEqual([r.b.imported.kept, val('sb:' + G).commits['2028-01'][one].text], [2, 'One January from chat']);   // pasted twice: nothing changes
+
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');

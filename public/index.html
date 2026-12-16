@@ -4787,6 +4787,29 @@ sc-if,sc-for{display:none!important}
 <sc-for list="{{ sb.admin.call }}" as="cl" hint-placeholder-count="3">
 <div style="margin-top:8px;font-size:13px;line-height:1.5;color:#37475C"><b style="color:#0C1B2E">{{ cl.label }}</b> {{ cl.names }}</div>
 </sc-for>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:18px">From the Zoom chat</div>
+<p style="font-size:12px;color:#7E8D9C;margin:4px 0 0;line-height:1.5">For leaders who typed in the Zoom chat. Ask them to type <b>green</b>, <b>yellow</b> or <b>red</b> for last month, and <b>commit: &hellip;</b> for this month. After the call, save the chat in Zoom, paste it here and press Read it. Anything a leader already entered in the app is left alone.</p>
+<textarea value="{{ sb.admin.zoom.text }}" sc-camel-on-change="{{ sb.admin.zoom.onText }}" placeholder="Paste the saved Zoom chat here" rows="4" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;border:1px solid #C6D4E2;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:#0C1B2E;background:#fff;resize:vertical;min-height:88px"></textarea>
+<button sc-camel-on-click="{{ sb.admin.zoom.onRead }}" style="margin-top:8px;background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 18px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px">Read it</button>
+<sc-if value="{{ sb.admin.zoom.hasNote }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px;font-weight:700;color:#37475C;margin:10px 0 0;line-height:1.5">{{ sb.admin.zoom.note }}</p></sc-if>
+<sc-if value="{{ sb.admin.zoom.hasRows }}" hint-placeholder-val="{{ false }}">
+<div>
+<p style="font-size:12.5px;font-weight:700;color:#0C1B2E;margin:12px 0 0">{{ sb.admin.zoom.summary }}</p>
+<sc-for list="{{ sb.admin.zoom.rows }}" as="zr" hint-placeholder-count="2">
+<div style="border:1px solid #DCE6F0;border-radius:10px;padding:10px 12px;margin-top:8px">
+<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-weight:800;font-size:13px;color:#0C1B2E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ zr.zoom }}</span><span style="{{ zr.statusStyle }}">{{ zr.status }}</span></div>
+<sc-raw-select value="{{ zr.value }}" sc-camel-on-change="{{ zr.onPick }}" style="width:100%;margin-top:7px;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 8px;font-size:13px;font-family:inherit;color:#0C1B2E;min-height:44px">
+<sc-for list="{{ zr.options }}" as="zo" hint-placeholder-count="2">
+<option value="{{ zo.value }}">{{ zo.label }}</option>
+</sc-for>
+</sc-raw-select>
+<sc-if value="{{ zr.hasRating }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#37475C;margin-top:7px">Last month: <b style="color:#0C1B2E">{{ zr.rating }}</b></div></sc-if>
+<sc-if value="{{ zr.hasCommit }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#37475C;margin-top:4px;overflow-wrap:anywhere">Commitment: <b style="color:#0C1B2E">{{ zr.commit }}</b></div></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ sb.admin.zoom.canSave }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb.admin.zoom.onSave }}" style="width:100%;margin-top:10px;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:15px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:52px">{{ sb.admin.zoom.saveLabel }}</button></sc-if>
+</div>
+</sc-if>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">Fundamental this month</div>
 <div style="display:flex;gap:8px;margin-top:6px"><input type="text" value="{{ sb.admin.fundamental }}" sc-camel-on-change="{{ sb.admin.onFundamental }}" placeholder="Energy" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:11px 12px;font-size:14px;font-family:inherit"><button sc-camel-on-click="{{ sb.admin.onSaveFundamental }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 16px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:16px">Each team's goal</div>
@@ -4964,6 +4987,29 @@ sc-if,sc-for{display:none!important}
 <sc-for list="{{ sb.admin.call }}" as="cl" hint-placeholder-count="3">
 <div style="margin-top:8px;font-size:13px;line-height:1.5;color:#37475C"><b style="color:#0C1B2E">{{ cl.label }}</b> {{ cl.names }}</div>
 </sc-for>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:18px">From the Zoom chat</div>
+<p style="font-size:12px;color:#7E8D9C;margin:4px 0 0;line-height:1.5">For leaders who typed in the Zoom chat. Ask them to type <b>green</b>, <b>yellow</b> or <b>red</b> for last month, and <b>commit: &hellip;</b> for this month. After the call, save the chat in Zoom, paste it here and press Read it. Anything a leader already entered in the app is left alone.</p>
+<textarea value="{{ sb.admin.zoom.text }}" sc-camel-on-change="{{ sb.admin.zoom.onText }}" placeholder="Paste the saved Zoom chat here" rows="4" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;border:1px solid #C6D4E2;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:#0C1B2E;background:#fff;resize:vertical;min-height:88px"></textarea>
+<button sc-camel-on-click="{{ sb.admin.zoom.onRead }}" style="margin-top:8px;background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 18px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px">Read it</button>
+<sc-if value="{{ sb.admin.zoom.hasNote }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px;font-weight:700;color:#37475C;margin:10px 0 0;line-height:1.5">{{ sb.admin.zoom.note }}</p></sc-if>
+<sc-if value="{{ sb.admin.zoom.hasRows }}" hint-placeholder-val="{{ false }}">
+<div>
+<p style="font-size:12.5px;font-weight:700;color:#0C1B2E;margin:12px 0 0">{{ sb.admin.zoom.summary }}</p>
+<sc-for list="{{ sb.admin.zoom.rows }}" as="zr" hint-placeholder-count="2">
+<div style="border:1px solid #DCE6F0;border-radius:10px;padding:10px 12px;margin-top:8px">
+<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-weight:800;font-size:13px;color:#0C1B2E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ zr.zoom }}</span><span style="{{ zr.statusStyle }}">{{ zr.status }}</span></div>
+<sc-raw-select value="{{ zr.value }}" sc-camel-on-change="{{ zr.onPick }}" style="width:100%;margin-top:7px;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 8px;font-size:13px;font-family:inherit;color:#0C1B2E;min-height:44px">
+<sc-for list="{{ zr.options }}" as="zo" hint-placeholder-count="2">
+<option value="{{ zo.value }}">{{ zo.label }}</option>
+</sc-for>
+</sc-raw-select>
+<sc-if value="{{ zr.hasRating }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#37475C;margin-top:7px">Last month: <b style="color:#0C1B2E">{{ zr.rating }}</b></div></sc-if>
+<sc-if value="{{ zr.hasCommit }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#37475C;margin-top:4px;overflow-wrap:anywhere">Commitment: <b style="color:#0C1B2E">{{ zr.commit }}</b></div></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ sb.admin.zoom.canSave }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb.admin.zoom.onSave }}" style="width:100%;margin-top:10px;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:15px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:52px">{{ sb.admin.zoom.saveLabel }}</button></sc-if>
+</div>
+</sc-if>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">Fundamental this month</div>
 <div style="display:flex;gap:8px;margin-top:6px"><input type="text" value="{{ sb.admin.fundamental }}" sc-camel-on-change="{{ sb.admin.onFundamental }}" placeholder="Energy" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:11px 12px;font-size:14px;font-family:inherit"><button sc-camel-on-click="{{ sb.admin.onSaveFundamental }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 16px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:16px">Each team's goal</div>
@@ -11472,7 +11518,7 @@ class Component extends DCLogic {
       hubTab:'updates', updates:[], events:[], chatMsgs:[], chatDraft:'', chatSending:false,
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
-      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbWho:'', sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0,
+      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0,
       chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
@@ -14460,6 +14506,48 @@ class Component extends DCLogic {
   sbOpenSheet(kind,win){ this.setState({sbSheet:kind,sbText:win?win.text:'',sbEditId:win?win.id:'',sbSheetErr:'',sbTeamPick:'',sbRating:''});
     if(!this.state.sb) this.loadSb(true); }
   sbCloseSheet(){ this.setState({sbSheet:'',sbText:'',sbEditId:'',sbSheetErr:'',sbBusy:false,sbChain:false,sbStep:''}); }
+  /* Reading a saved Zoom chat. Each message is a time, who sent it and what
+     they typed, in one of the shapes Zoom saves:
+       11:07:12 From Chad Hofmeister to Everyone: green
+       11:07:12 From Chad Hofmeister to Everyone:      (the text on the next line)
+       00:07:12<tab>Chad Hofmeister:<tab>green
+     A message that starts with green, yellow or red (or done, partly, missed)
+     is a rating; one with "commit:" or "commitment:" is a commitment. Anything
+     else is ignored. A person's latest of each wins. */
+  sbZoomParse(text){ const msgs=[]; let cur=null;
+    String(text||'').split(/\r?\n/).forEach(line=>{
+      const f=/^\s*\d{1,2}:\d{2}(?::\d{2})?\s+From\s+(.+?)\s+to\s+(.+?):\s*(.*)$/i.exec(line), t2=f?null:/^\s*\d{1,2}:\d{2}:\d{2}\t(.+?):\t?(.*)$/.exec(line);
+      const m=f?[0,f[1],f[3],f[2]]:(t2?[0,t2[1],t2[2],'']:null);
+      /* A private message to one person is not for the board. */
+      if(m){ cur={who:m[1].replace(/\s+/g,' ').trim(),text:m[2]||'',dm:/direct message|privately/i.test(m[3]||'')}; msgs.push(cur); }
+      else if(cur&&line.trim()) cur.text+=(cur.text?' ':'')+line.trim(); });
+    const RT={green:'green',done:'green',yellow:'yellow',partly:'yellow',red:'red',missed:'red'}, by={};
+    msgs.forEach(x=>{ const t=x.text.replace(/\s+/g,' ').trim(); if(!t||x.dm) return;
+      const o=by[x.who]=by[x.who]||{zoom:x.who,rating:'',commit:''};
+      const c=/\bcommit(?:ment)?\s*[:\-\u2013\u2014]\s*(.+)$/i.exec(t); if(c) o.commit=c[1].trim().slice(0,160);
+      const r=/^(green|yellow|red|done|partly|missed)\b/i.exec(t); if(r&&(!c||c.index>0)&&(c||t.length<=60)) o.rating=RT[r[1].toLowerCase()]; });
+    return Object.keys(by).map(k=>by[k]).filter(o=>o.rating||o.commit); }
+  /* Whose message it is: the same name, or a first name with the start of
+     the surname ("Bill H"), when only one leader fits. */
+  sbZoomMatch(zoom,people){ const n=x=>String(x||'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim();
+    const z=n(zoom); if(!z) return {idkey:'',status:'no'};
+    const exact=people.filter(p=>n(p.name)===z); if(exact.length===1) return {idkey:exact[0].idkey,status:'ok'};
+    const zt=z.split(' ');
+    const close=people.filter(p=>{ const pt=n(p.name).split(' '); if(!pt[0]||pt[0]!==zt[0]) return false;
+      if(zt.length===1) return true; const zl=zt[zt.length-1], pl=pt[pt.length-1]||''; return pl.indexOf(zl)===0||zl.indexOf(pl)===0; });
+    return close.length===1?{idkey:close[0].idkey,status:'check'}:{idkey:'',status:'no'}; }
+  sbZoomRead(){ const b=this.state.sb, z=this.state.sbZoom||{}; if(!b) return;
+    const people=[]; b.teams.forEach(t=>t.leaders.forEach(l=>people.push({idkey:l.idkey,name:l.name}))); (b.unassigned||[]).forEach(u=>people.push(u));
+    const rows=this.sbZoomParse(z.text).map(o=>Object.assign(o,this.sbZoomMatch(o.zoom,people)));
+    this.setState({sbZoom:{text:z.text,rows,note:rows.length?'':'Nothing found. Leaders type green, yellow or red for last month, and \u201ccommit: \u2026\u201d for this month.'}}); }
+  async sbZoomSave(){ const z=this.state.sbZoom||{}, rows=(z.rows||[]).filter(r=>r.idkey); if(!rows.length||this._zoomBusy) return;
+    this._zoomBusy=true;
+    const j=await this.sbCall('POST',{action:'import',entries:rows.map(r=>({idkey:r.idkey,rating:r.rating,commit:r.commit}))});
+    this._zoomBusy=false;
+    if(!j.ok){ this.toast(j.error,true); return; }
+    const d=j.imported||{};
+    this.setState({sb:j,sbZoom:{text:'',rows:null,note:'Saved '+(d.ratings||0)+' ratings and '+(d.commits||0)+' commitments.'+(d.kept?' '+d.kept+' left as the leader entered them.':'')+(d.noLast?' '+d.noLast+' had no commitment last month to rate.':'')}});
+    this.toast('Saved to the Scoreboard'); }
   /* The monthly check-in: rate last month, then set this month, as one flow.
      With edit (the call day only) both steps open filled in. */
   sbCheckin(edit){ const b=this.state.sb, me=(b&&b.me)||{}, ci=(b&&b.checkin)||{};
@@ -20786,7 +20874,20 @@ class Component extends DCLogic {
         const call=[pick('Missed '+lastName,l=>l.last==='red'),pick('Partly done',l=>l.last==='yellow'),
           pick('Not rated yet',l=>((l.months||[])[lastM]||{}).set&&!l.last),pick('No '+monthName+' commitment',l=>!l.commit),
           pick('Behind at halfway',l=>l.pulse==='behind')];
-        sbv.admin={ call, fundamental:A.fundamental!==undefined?A.fundamental:(b.fundamental||''),
+        const Z=s.sbZoom||{}, zr=Z.rows||[], zPeople=everyone.map(x=>({value:x.l.idkey,label:x.l.name+' \u00b7 '+x.t})).concat((b.unassigned||[]).map(u=>({value:u.idkey,label:u.name})));
+        const RL={green:'Done',yellow:'Partly done',red:'Missed'};
+        const setZ=patch=>this.setState({sbZoom:Object.assign({},this.state.sbZoom,patch)});
+        const zoom={text:Z.text||'', onText:e=>setZ({text:e.target.value,rows:null,note:''}), onRead:()=>this.sbZoomRead(), onSave:()=>this.sbZoomSave(),
+          hasRows:zr.length>0, hasNote:!!Z.note, note:Z.note||'',
+          count:zr.filter(r=>r.idkey).length, saveLabel:'Save '+zr.filter(r=>r.idkey).length+' to the Scoreboard', canSave:zr.some(r=>r.idkey),
+          summary:zr.length+(zr.length===1?' person':' people')+' found. Check the names, then save.',
+          rows:zr.map((r,i)=>({zoom:r.zoom, value:r.idkey||'',
+            options:[{value:'',label:'Choose a member'}].concat(zPeople),
+            onPick:e=>{ const rows=zr.slice(); rows[i]=Object.assign({},r,{idkey:e.target.value,status:e.target.value?'ok':'no'}); setZ({rows}); },
+            hasRating:!!r.rating, rating:RL[r.rating]||'', hasCommit:!!r.commit, commit:r.commit,
+            status:r.status==='ok'?'Matched':r.status==='check'?'Check name':'No match',
+            statusStyle:'flex:none;font-size:10.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap;'+(r.status==='ok'?'background:#E1F3E8;color:#256B45':r.status==='check'?'background:#FFF1C2;color:#7A5B00':'background:#FBE0D8;color:#9C3417')}))};
+        sbv.admin={ call, zoom, fundamental:A.fundamental!==undefined?A.fundamental:(b.fundamental||''),
           onFundamental:e=>setA('fundamental',e.target.value),
           onSaveFundamental:async()=>{ const val=(this.state.sbAdmin||{}).fundamental;
             if(val===undefined) return; if(await this.sbAct({action:'settings',fundamental:val},'Saved')) setA('fundamental',undefined); },
@@ -20801,7 +20902,7 @@ class Component extends DCLogic {
           hasHidden:(b.hidden||[]).length>0,
           hidden:(b.hidden||[]).map(w=>({text:w.text, meta:w.name+' · '+this.sbShort(w.team),
             onShow:()=>this.sbAct({action:'hide',id:w.id,hidden:false},'Win is back on the board')})) };
-      } else sbv.admin={call:[],goals:[],unassigned:[],hidden:[]};
+      } else sbv.admin={call:[],zoom:{rows:[]},goals:[],unassigned:[],hidden:[]};
       v.sb=sbv;
       /* The "Log a win" button: on the main screens of a program with a
          scoreboard, never over the chat box, a form or an open sheet. */
