@@ -4699,7 +4699,7 @@ sc-if,sc-for{display:none!important}
 <div>
 <sc-if value="{{ sb.cmp.show }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">You, your team and everyone</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">You, your team and the community</div>
 <sc-for list="{{ sb.cmp.rows }}" as="cr" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cr.labelStyle }}">{{ cr.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cr.barStyle }}"></span></span><span style="flex:none;width:40px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cr.pct }}</span></div>
 </sc-for>
@@ -4868,7 +4868,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb.cmp.show }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">You, your team and everyone</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">You, your team and the community</div>
 <sc-for list="{{ sb.cmp.rows }}" as="cr" hint-placeholder-count="3">
 <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cr.labelStyle }}">{{ cr.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cr.barStyle }}"></span></span><span style="flex:none;width:40px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cr.pct }}</span></div>
 </sc-for>
@@ -20645,20 +20645,20 @@ class Component extends DCLogic {
         /* You against your team and everyone: the share of commitments rated
            green over the four months before this one. */
         cmp:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
-          const rows=[['You',meRow?meRow.ft:null,'#0C2647',true],['Your team',mine?mine.ft4:null,'#3B9BD6',false],['Everyone',b?b.totals.ft4:null,'#9DB4CC',false]].filter(x=>x[1]!=null);   // shown as bars with a percentage
+          const rows=[['You',meRow?meRow.ft:null,'#0C2647',true],['Your team',mine?mine.ft4:null,'#3B9BD6',false],['Community',b?b.totals.ft4:null,'#9DB4CC',false]].filter(x=>x[1]!=null);   // shown as bars with a percentage
           return {show:!!meRow&&meRow.ft!=null&&rows.length>1,
             rows:rows.map(x=>({label:x[0],pct:x[1]+'%',
-              labelStyle:'flex:none;width:74px;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
+              labelStyle:'flex:none;width:84px;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
               barStyle:'display:block;height:10px;border-radius:5px;width:'+Math.max(2,x[1])+'%;background:'+x[2]})),
             onMine:()=>this.setState({sbWho:me.idkey}), hasWins:!!meRow&&!!b,
             /* The same comparison for wins this quarter: yours against the
                average leader on your team and across the program. */
             wins:(()=>{ if(!meRow||!b) return []; const avg=(w,n)=>n?Math.round(w*10/n)/10:0;
               const all=b.teams.reduce((a,t)=>a+t.leaders.length,0);
-              const rows=[['You',meRow.wins||0,'#0C2647',true],['Your team',mine.wins||0,'#3B9BD6',false],['Everyone',b.totals.wins||0,'#9DB4CC',false]];
+              const rows=[['You',meRow.wins||0,'#0C2647',true],['Your team',mine.wins||0,'#3B9BD6',false],['Community',b.totals.wins||0,'#9DB4CC',false]];
               const max=Math.max(1,...rows.map(x=>x[1]));
               return rows.map(x=>({label:x[0],val:String(x[1]),
-                labelStyle:'flex:none;width:74px;white-space:nowrap;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
+                labelStyle:'flex:none;width:84px;white-space:nowrap;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
                 barStyle:'display:block;height:10px;border-radius:5px;width:'+Math.max(2,Math.round(x[1]*100/max))+'%;background:'+x[2]})); })(),
             note:'Share of commitments kept over the last four months.'}; })(),
         /* The two teams to beat. */
@@ -20713,7 +20713,7 @@ class Component extends DCLogic {
             hasGoal:!!t.goal, goal:'Goal: '+t.goal, empty:!t.leaders.length,
             rowStyle:'width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;border-top:'+(i?'1px solid #EAF1F8':'none')+';font-family:inherit;text-align:left;cursor:pointer;min-height:48px;color:#0C1B2E;background:'+(isMine?'#EAF6FC':'transparent'),
             rows:t.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}; }),
-        filters:[['mine','Mine'],['team','My team'],['all','Everyone']].map(x=>({label:x[1],style:chip(filt===x[0]),
+        filters:[['mine','Mine'],['team','My team'],['all','Community']].map(x=>({label:x[1],style:chip(filt===x[0]),
           onTap:()=>this.setState({sbFilter:x[0]})})),
         hasCount:!!b&&filt!=='all',
         countLabel:filt==='mine'?('Your wins this quarter: '+list.length):((me.team||'Your team')+' wins this quarter: '+list.length),
