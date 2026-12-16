@@ -20376,7 +20376,7 @@ class Component extends DCLogic {
       const os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
       const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;min-height:42px;border:1.5px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
       v.phoneGuide={show:!!s.phoneOpen, src:steps[i].src, alt:steps[i].alt,
-        count:(os==='android'?'Android':'iPhone')+' · '+(i+1)+' of '+steps.length,
+        count:(os==='android'?'Android':'iPhone')+' · '+(os==='ios'&&last?'Done':'Step '+(i+1)+' of '+(os==='ios'?steps.length-1:steps.length)),
         os:[['ios','iPhone'],['android','Android']].map(x=>({label:x[1],style:chip(os===x[0]),onTap:()=>this.setState({phoneOS:x[0],phoneStep:0})})),
         isAndroid:os==='android',
         canBack:i>0, onBack:()=>this.setState({phoneStep:i-1}),
