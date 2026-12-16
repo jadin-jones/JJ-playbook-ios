@@ -11,9 +11,13 @@
  *   'win-edit'    { id, text, num?, unit?, fund? }      own win, first 24 hours
  *   'win-delete'  { id }                                own win, first 24 hours
  *   'commit'      { text, team? }   this month's commitment: once, then locked
+ *   'rate'        { rating, note? } last month's commitment: green (done),
+ *                 yellow (partly done) or red (missed), once
  *   admins only:
  *   'hide'        { id, hidden }    take a win off the board (or put it back)
  *   'commit-fix'  { idkey, text }   correct someone's commitment for this month
+ *   'rate-fix'    { idkey, rating } correct (or, with '', clear) someone's rating
+ *                 of last month's commitment
  *   'settings'    { fundamental?, buffalo?, goals?, teams? }
  *
  * Everything is kept in one record, sb:CODE, that only these functions touch
@@ -40,6 +44,7 @@ const reply = (statusCode, body) => ({ statusCode, headers: HDR, body: JSON.stri
 
 const WIN_MAX = 140, COMMIT_MAX = 160, EDIT_MS = 24 * 3600 * 1000, WINS_PER_DAY = 20, FEED = 300;
 const UNITS = ['', 'dollars', 'count', 'percent'];
+const RATINGS = ['green', 'yellow', 'red'];
 
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -200,6 +205,11 @@ function board(c, sb, people, now) {
   const inQuarter = live.filter(w => quarterOf(w.at) === quarter);
   const byLeader = {}; inQuarter.forEach(w => { byLeader[w.idkey] = (byLeader[w.idkey] || 0) + 1; });
   const thisMonth = obj(sb.commits[month]);
+  /* Last month's commitments are the ones being rated now. On track is the
+     share of those rated so far that came out green. */
+  const prev = months[months.length - 2], lastMonth = obj(sb.commits[prev]);
+  const rated = Object.keys(lastMonth).filter(k => RATINGS.indexOf(lastMonth[k].rating) >= 0);
+  const onTrack = rated.length ? Math.round(rated.filter(k => lastMonth[k].rating === 'green').length * 100 / rated.length) : null;
   const teams = names.map(n => ({ name: n, goal: oneLine(sb.goals[n], 200), wins: 0, set: 0, leaders: [] }));
   const at = {}; teams.forEach(t => { at[t.name] = t; });
   const unassigned = [];
@@ -207,7 +217,7 @@ function board(c, sb, people, now) {
     const t = teamOf(sb, names, p.idkey, p.email);
     const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '',
       wins: byLeader[p.idkey] || 0,
-      months: months.map(m => ({ m, rating: (obj(sb.commits[m])[p.idkey] || {}).rating || '' })) };
+      months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '' }; }) };
     if (t && at[t]) { at[t].leaders.push(row); at[t].wins += row.wins; if (row.commit) at[t].set++; }
     else unassigned.push({ idkey: p.idkey, name: p.name });
   });
@@ -222,12 +232,14 @@ function board(c, sb, people, now) {
   const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams,
     totals: { wins: inQuarter.length, today: live.filter(w => dayOf(w.at) === dayOf(now)).length,
       leaders: teams.reduce((n, t) => n + t.leaders.length, 0),
-      committed: teams.reduce((n, t) => n + t.set, 0) },
+      committed: teams.reduce((n, t) => n + t.set, 0), onTrack, rated: rated.length, ratedMonth: prev },
     top: teams.slice().sort((x, y) => y.wins - x.wins)[0] && teams.slice().sort((x, y) => y.wins - x.wins)[0].wins > 0
       ? teams.slice().sort((x, y) => y.wins - x.wins)[0].name : '',
     fundamental: oneLine(sb.fundamental, 60), buffalo: oneLine(sb.buffalo, 80), feed,
     me: { idkey: c.idkey, name: c.name, team: myTeam, needsTeam: !myTeam, isAdmin: c.isAdmin,
-      commit: (thisMonth[c.idkey] || {}).text || '' } };
+      commit: (thisMonth[c.idkey] || {}).text || '',
+      /* Their commitment from last month, when it still needs its rating. */
+      toRate: (lastMonth[c.idkey] && lastMonth[c.idkey].text && !lastMonth[c.idkey].rating) ? { month: prev, text: lastMonth[c.idkey].text } : null } };
   if (c.isAdmin) {
     out.unassigned = unassigned;
     out.hidden = sb.wins.filter(w => w && w.hidden).map(w => ({ id: w.id, text: w.text, name: w.name, team: w.team, at: w.at }));
@@ -293,7 +305,29 @@ async function post(c, body, now) {
     })) || reply(200, { ok: true });
   }
 
+  if (action === 'rate') {
+    const rating = String(body.rating || ''), note = oneLine(body.note, 160);
+    if (RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
+    const prev = monthsBack(now, 2)[0];
+    return (await change(code, sb => {
+      const e = obj(sb.commits[prev])[c.idkey];
+      if (!e || !e.text) return reply(404, { error: 'You have no commitment from last month to rate' });
+      if (e.rating) return reply(409, { error: 'You have already rated last month', code: 'rated' });
+      e.rating = rating; e.ratingNote = note; e.ratedAt = now;
+    })) || reply(200, { ok: true });
+  }
+
   if (!c.isAdmin) return reply(403, { error: 'Admins only' });
+  if (action === 'rate-fix') {
+    const idkey = String(body.idkey || ''), rating = String(body.rating || ''), prev = monthsBack(now, 2)[0];
+    if (rating && RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
+    return (await change(code, sb => {
+      const e = obj(sb.commits[prev])[idkey];
+      if (!e || !e.text) return reply(404, { error: 'No commitment from last month for that leader' });
+      if (rating) { e.rating = rating; e.ratedAt = now; } else { e.rating = ''; delete e.ratedAt; delete e.ratingNote; }
+      e.fixedBy = c.email; e.fixedAt = now;
+    })) || reply(200, { ok: true });
+  }
   if (action === 'hide') {
     const id = String(body.id || '');
     return (await change(code, sb => {
