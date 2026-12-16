@@ -20113,7 +20113,7 @@ class Component extends DCLogic {
       {k:'events',l:'Session Dates',n:ne},
       {k:'members',l:'Members',n:0}]).map(t=>({
       label:t.l, badge:t.n>9?'9+':String(t.n),
-      badgeStyle:t.n>0?'position:absolute;top:-6px;right:-3px;z-index:1;background:#D5502B;color:#FFFFFF;border-radius:999px;min-width:16px;height:16px;padding:0 4px;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center':'display:none',
+      badgeStyle:t.n>0?'position:absolute;'+((sbOn||momOn)?'top:-6px;right:-3px;z-index:1':'top:2px;right:4px')+';background:#D5502B;color:#FFFFFF;border-radius:999px;min-width:16px;height:16px;padding:0 4px;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center':'display:none',
       style:seg(t.go?(s.view==='score'||s.view==='assess'):(s.view==='hub'&&ht===t.k))+((sbOn||momOn)?';font-size:9.5px;letter-spacing:.03em;padding:9px 2px;white-space:nowrap':''),
       onTap:t.sb ? (()=>this.openSb()) : t.mom ? (()=>this.openMom('')) : t.go
         ? (()=>{ this.setNavDir(s.view,'score'); this.setState({view:'score',tab:'hub'}); window.scrollTo(0,0); })
