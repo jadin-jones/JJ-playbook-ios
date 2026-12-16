@@ -4646,22 +4646,13 @@ sc-if,sc-for{display:none!important}
 <div style="padding-bottom:90px">
 <section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:16px 18px;margin-bottom:12px;color:#FFFFFF">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-<div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div><sc-if value="{{ sb.hasHeroNote }}" hint-placeholder-val="{{ false }}"><div style="display:inline-block;margin-top:9px;border:1px solid rgba(250,218,1,.7);color:#FADA01;border-radius:999px;padding:4px 10px;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase">{{ sb.heroNote }}</div></sc-if></div>
+<div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div></div>
 <sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:12px;padding:5px 7px"><img src="{{ orgLogo }}" alt="" style="display:block;height:62px;max-width:120px;object-fit:contain"></span></sc-if>
 </div>
-<sc-if value="{{ sb.hasHero }}" hint-placeholder-val="{{ false }}">
-<div style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.14)">
-<sc-if value="{{ sb.ring.show }}" hint-placeholder-val="{{ false }}">
-<button sc-camel-on-click="{{ sb.ring.onTap }}" style="display:flex;align-items:center;gap:14px;width:100%;background:none;border:none;padding:0 0 14px;font-family:inherit;text-align:left;cursor:pointer;color:#fff">
-<span style="{{ sb.ring.style }}"><span style="width:54px;height:54px;border-radius:50%;background:#0F2D55;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;color:#fff">{{ sb.ring.pct }}</span></span>
-<span style="flex:1;min-width:0"><span style="display:block;font-weight:900;font-size:16.5px;line-height:1.2">{{ sb.ring.title }}</span><span style="display:block;font-size:12.5px;color:#A9C2DB;margin-top:3px;line-height:1.35">{{ sb.ring.sub }}</span></span>
-</button>
-</sc-if>
-<div style="display:flex;gap:8px">
-<sc-for list="{{ sb.hero }}" as="hs" hint-placeholder-count="2">
-<button sc-camel-on-click="{{ hs.onTap }}" style="{{ hs.style }}"><span style="display:block;font-weight:800;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#8FADCB;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hs.label }}</span><span style="{{ hs.valueStyle }}">{{ hs.value }}<span style="font-size:12.5px;font-weight:700;color:#A9C2DB">{{ hs.of }}</span></span></button>
-</sc-for>
-</div>
+<sc-if value="{{ sb.mineNow.show }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:16px;padding-top:15px;border-top:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:12px">
+<button sc-camel-on-click="{{ sb.mineNow.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;cursor:pointer;color:#fff"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8FADCB">{{ sb.mineNow.label }}</span><span style="{{ sb.mineNow.textStyle }}">{{ sb.mineNow.text }}</span></button>
+<sc-if value="{{ sb.mineNow.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb.mineNow.onSet }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:11px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Set it</button></sc-if>
 </div>
 </sc-if>
 </section>
@@ -20639,25 +20630,16 @@ class Component extends DCLogic {
           style:'min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')
             +(four?';flex:0 0 50%'+(i%2?';border-left:1px solid #EAF1F8':'')+(i>1?';border-top:1px solid #EAF1F8':''):';flex:1'+(i?';border-left:1px solid #EAF1F8':''))}; }):[],
         /* The banner carries the three numbers for the whole program. */
-        /* The banner is the leader's own: what they kept, what they have
-           committed to this month, and their wins. Someone with no row (an
-           admin on no team) sees the whole program's numbers instead. */
-        hasHero:!!b,
-        ...(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
-          const ringOf=(p,mid,title,sub,onTap)=>({show:true, pct:mid, title, sub, onTap,
-            style:'flex:none;width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#FADA01 '+(p||0)+'%, rgba(255,255,255,.16) 0)'});
-          const box=(value,of,label,onTap,wide,small)=>({value,of,label,onTap,
-            style:'flex:'+(wide?'1.7':'1')+';min-width:0;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:11px 12px;text-align:left;font-family:inherit;cursor:pointer;color:#fff',
-            valueStyle:'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:'+(small?'700':'900')+';font-size:'+(small?'13.5px':'20px')+';line-height:'+(small?'1.35':'1.05')+(small&&!value.replace('Not set yet','')?';font-style:italic;color:#C6D4E2':'')});
-          if(!b) return {ring:{show:false},hero:[]};
-          if(!meRow){ const p=b.totals.ft4;
-            return {ring:p==null?{show:false}:ringOf(p,p+'%','Commitments kept','Across the whole group, over the last four months.',()=>this.setState({sbView:'commit'})),
-              hero:[box(String(b.totals.committed),' of '+b.totals.leaders,'set for '+monthName,()=>this.setState({sbView:'commit'})),
-                box(String(b.totals.wins),'','wins this quarter',()=>this.setState({sbView:'wins',sbFilter:'all'}))]}; }
-          const open=()=>this.setState({sbWho:me.idkey});
-          return {ring:meRow.set4?ringOf(meRow.ft,meRow.green4+'/'+meRow.set4,'Your commitments kept','You did '+meRow.green4+' of your last '+meRow.set4+'.',open):{show:false},
-            hero:[box(meRow.commit||'Not set yet','',monthName+' commitment',()=>{ if(!meRow.commit&&ci.state!=='before') this.sbCheckin(false); else open(); },true,true),
-              box(String(meRow.wins||0),'','Your wins',()=>this.setState({sbView:'wins',sbFilter:'mine'}))]}; })(),
+        /* The banner carries one thing: the leader's own commitment for the
+           month. */
+        mineNow:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
+          if(!b||!meRow) return {show:false};
+          const has=!!meRow.commit;
+          return {show:true, label:'Your '+monthName+' commitment', text:has?meRow.commit:'Not set yet',
+            textStyle:'display:block;margin-top:6px;line-height:1.35;overflow-wrap:anywhere;'+(has?'font-weight:800;font-size:17px;color:#fff':'font-weight:600;font-size:15px;font-style:italic;color:#C6D4E2'),
+            onOpen:()=>this.setState({sbWho:me.idkey}),
+            /* The check-in card right below is where it gets set. */
+            canSet:false, onSet:()=>this.sbCheckin(false)}; })(),
         hasHeroNote:!!b&&!!b.fundamental, heroNote:b&&b.fundamental?('This month: '+b.fundamental):'',
         showStrip:false, showDots, monthLetters, wide:!!W, narrow:!W, valHead:showDots?'Last 4 months':'Wins',
         /* You against your team and everyone: the share of commitments rated
