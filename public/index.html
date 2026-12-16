@@ -20748,7 +20748,7 @@ class Component extends DCLogic {
         hasStep:!!s.sbStep&&(isRate||isCommit), stepLabel:'Step '+(s.sbStep||'1')+' of 2',
         hasGoal:isCommit&&!!(mine&&mine.goal), goalLabel:'Your team\u2019s goal'+(mine?' \u00b7 '+this.sbShort(mine.name):''), goal:(mine&&mine.goal)||'',
         commitNote:ci.state==='open'?'You can change this until the end of today.':'You can only set this once. Check it before you save.',
-        rateBtns:[rateBtn('green','Done','#3E9E6A','#FFFFFF'),rateBtn('yellow','Partly done','#FADA01','#0C1B2E'),rateBtn('red','Missed','#D5502B','#FFFFFF')],
+        rateBtns:[rateBtn('green','Done','#3E9E6A','#FFFFFF'),rateBtn('yellow','Partly done','#E0A100','#FFFFFF'),rateBtn('red','Missed','#D5502B','#FFFFFF')],
         title:isRate?('How did '+lastName+' go?'):isCommit?('What is the one thing you will do in '+(monthName||'this month')+'?'):(s.sbEditId?'Edit your win':'What was your win?'),
         placeholder:isRate?'One line on why (optional)':isCommit?'One thing you will do this month':'Your win, in one line',
         maxLen:isCommit?160:140,
