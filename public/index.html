@@ -4644,9 +4644,19 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
 <div style="padding-bottom:90px">
-<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:16px 18px;margin-bottom:12px;color:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:16px 18px;margin-bottom:12px;color:#FFFFFF">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
 <div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div></div>
 <sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:12px;padding:5px 7px"><img src="{{ orgLogo }}" alt="" style="display:block;height:62px;max-width:120px;object-fit:contain"></span></sc-if>
+</div>
+<sc-if value="{{ sb.hasHero }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;margin-top:14px;padding-top:13px;border-top:1px solid rgba(255,255,255,.16)">
+<sc-for list="{{ sb.hero }}" as="hs" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ hs.onTap }}" style="{{ hs.style }}"><span style="display:block;font-weight:900;font-size:22px;line-height:1.05;color:#FFFFFF">{{ hs.value }}<span style="font-size:12px;font-weight:700;color:#A9C2DB">{{ hs.of }}</span></span><span style="display:block;font-weight:800;font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:#8FADCB;margin-top:5px">{{ hs.label }}</span></button>
+</sc-for>
+</div>
+<sc-if value="{{ sb.hasHeroNote }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#C6D4E2;margin-top:11px;line-height:1.4">{{ sb.heroNote }}</div></sc-if>
+</sc-if>
 </section>
 <sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:18px 2px">Loading the scoreboard…</p></sc-if>
 <sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}">
@@ -20621,7 +20631,14 @@ class Component extends DCLogic {
           onTap:()=>{ if(x.go) this.setState({sbView:x.go,sbFilter:'all'}); },
           style:'min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')
             +(four?';flex:0 0 50%'+(i%2?';border-left:1px solid #EAF1F8':'')+(i>1?';border-top:1px solid #EAF1F8':''):';flex:1'+(i?';border-left:1px solid #EAF1F8':''))}; }):[],
-        showStrip:!!b&&!b.topFt, showDots, monthLetters, wide:!!W, narrow:!W, valHead:showDots?'Green':'Wins',
+        /* The banner carries the three numbers for the whole program. */
+        hasHero:!!b, hero:b?[[b.totals.ft4!=null?b.totals.ft4+'%':'\u2014','','Follow-through','commit'],
+            [String(b.totals.committed),' of '+b.totals.leaders,monthName+' commitments','commit'],
+            [String(b.totals.wins),'','Wins this quarter','wins']].map((x,i)=>({value:x[0],of:x[1],label:x[2],
+              onTap:()=>this.setState({sbView:x[3],sbFilter:'all'}),
+              style:'flex:1;min-width:0;background:none;border:none;padding:0 6px 0 '+(i?'12px':'0')+';text-align:left;font-family:inherit;cursor:pointer'+(i?';border-left:1px solid rgba(255,255,255,.16)':'')})):[],
+        hasHeroNote:!!b&&!!b.fundamental, heroNote:b&&b.fundamental?('This month\u2019s fundamental: '+b.fundamental):'',
+        showStrip:false, showDots, monthLetters, wide:!!W, narrow:!W, valHead:showDots?'Green':'Wins',
         /* You against your team and everyone: the share of commitments rated
            green over the four months before this one. */
         cmp:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
