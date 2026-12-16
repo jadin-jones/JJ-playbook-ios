@@ -11,6 +11,8 @@
  *   'win-edit'    { id, text, num?, unit?, fund? }      own win, first 24 hours
  *   'win-delete'  { id }                                own win, first 24 hours
  *   'commit'      { text, team? }   this month's commitment: once, then locked
+ *   'pulse'       { value }         halfway through the month: 'on' (on track)
+ *                 or 'behind', for this month's commitment
  *   'rate'        { rating, note? } last month's commitment: green (done),
  *                 yellow (partly done) or red (missed), once
  *   admins only:
@@ -229,6 +231,17 @@ function checkin(org, now) {
   return { at, state: dayOf(at) === dayOf(now) ? 'open' : 'after' };
 }
 
+/* ---- the halfway check ----
+   About two weeks after the month's check-in (the 15th when there was none,
+   never later than the 25th), each leader with a commitment is asked one
+   thing: on track, or behind. */
+function halfDay(org, now) {
+  const ci = checkin(org, now);
+  return ci.state === 'none' ? 15 : Math.min(centralParts(ci.at).d + 14, 25);
+}
+const pastHalf = (org, now) => centralParts(now).d >= halfDay(org, now);
+const PULSE = ['on', 'behind'];
+
 /* ---- the board ---- */
 function board(c, sb, people, now) {
   const names = teamNames(c.org);
@@ -248,7 +261,7 @@ function board(c, sb, people, now) {
   people.forEach(p => {
     const t = teamOf(sb, names, p.idkey, p.email);
     const lm = lastMonth[p.idkey];
-    const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '',
+    const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '', pulse: (thisMonth[p.idkey] || {}).pulse || '',
       last: (lm && lm.rating) || '',
       wins: byLeader[p.idkey] || 0,
       months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '', text: (e && e.text) || '' }; }) };
@@ -294,6 +307,9 @@ function board(c, sb, people, now) {
     fundamental: oneLine(sb.fundamental, 60), buffalo: oneLine(sb.buffalo, 80), feed,
     me: { idkey: c.idkey, name: c.name, team: myTeam, needsTeam: !myTeam, isAdmin: c.isAdmin,
       commit: (thisMonth[c.idkey] || {}).text || '',
+      /* The halfway check: due once the month is half gone, until answered. */
+      pulse: { value: (thisMonth[c.idkey] || {}).pulse || '',
+        due: !!((thisMonth[c.idkey] || {}).text) && !(thisMonth[c.idkey] || {}).pulse && pastHalf(c.org, now) },
       /* Last month's commitment and its rating, for the check-in. */
       last: (lastMonth[c.idkey] && lastMonth[c.idkey].text) ? { month: prev, text: lastMonth[c.idkey].text, rating: lastMonth[c.idkey].rating || '' } : null,
       /* Their commitment from last month, when it still needs its rating. */
@@ -364,6 +380,17 @@ async function post(c, body, now) {
         return reply(409, { error: 'Your commitment for this month is already set', code: 'set' });
       m[c.idkey] = had ? Object.assign(m[c.idkey], { text, editedAt: now, name: c.name, team })
         : { text, at: now, name: c.name, team, rating: '' };
+    })) || reply(200, { ok: true });
+  }
+
+  if (action === 'pulse') {
+    const value = String(body.value || ''), month = monthOf(now);
+    if (PULSE.indexOf(value) < 0) return reply(400, { error: 'Choose on track or behind' });
+    if (!pastHalf(c.org, now)) return reply(403, { error: 'The halfway check has not opened yet', code: 'not-yet' });
+    return (await change(code, sb => {
+      const e = obj(sb.commits[month])[c.idkey];
+      if (!e || !e.text) return reply(404, { error: 'You have no commitment this month' });
+      e.pulse = value; e.pulseAt = now;
     })) || reply(200, { ok: true });
   }
 
@@ -460,4 +487,39 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
   }
 });
 
-exports._test = { checkin, sessionCache, teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };
+/* The halfway nudge, run on a schedule: one notification to each leader who
+   has a commitment this month and has not said how it is going. Sent once a
+   month per program, from 9am Central on the halfway day and for three days
+   after (so a program switched on late in the month is not nudged at the
+   end of it). Returns what it did. */
+exports.nudge = async function (now, pushEach, siteUrl) {
+  const out = { programs: 0, people: 0, pushed: 0 };
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hour12: false }).format(new Date(now))) % 24;
+  if (hour < 9 || hour > 18) return out;
+  const orgs = (await prefix('org:')).map(d => { const o = parseVal(d); return o && Object.assign({}, o, { code: o.code || d.id.slice(4) }); })
+    .filter(o => o && o.code && o.scoreboardEnabled);
+  for (const o of orgs) {
+    const code = String(o.code), month = monthOf(now);
+    const org = Object.assign({}, o, { _sessionAt: await sessionAt(code, now) });
+    const day = centralParts(now).d, target = halfDay(org, now);
+    if (day < target || day > target + 3) continue;
+    let todo = [];
+    const refused = await change(code, sb => {
+      sb.nudged = obj(sb.nudged);
+      if (sb.nudged[month]) return reply(409, {});
+      const m = obj(sb.commits[month]);
+      todo = Object.keys(m).filter(k => m[k] && m[k].text && !m[k].pulse).map(k => ({ idkey: k, text: m[k].text }));
+      sb.nudged[month] = now;
+    });
+    if (refused) continue;
+    out.programs++; out.people += todo.length;
+    const link = siteUrl() + '/?go=' + encodeURIComponent('sb:' + code);
+    try {
+      out.pushed += await pushEach(todo.map(t => ({ idkey: t.idkey, title: 'How is your commitment going?',
+        body: '\u201c' + t.text + '\u201d Tap to say on track or behind.', link, go: 'sb:' + code, tag: 'jj-pulse' })));
+    } catch (e) { console.error('scoreboard nudge push failed', code, e && e.message); }
+  }
+  return out;
+};
+
+exports._test = { checkin, halfDay, sessionCache, teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };

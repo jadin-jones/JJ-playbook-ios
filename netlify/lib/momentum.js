@@ -152,6 +152,29 @@ async function pushTo(code, idkeys, m) {
   return sent;
 }
 
+/* One notification each to the people listed: [{ idkey, title, body, link, go, tag }].
+   Returns how many phones took it. */
+async function pushEach(list) {
+  const byKey = {};
+  (await prefix('push:')).forEach(d => {
+    const p = parseVal(d);
+    if (!p || !p.token || !p.idkey || /^push:TT(36|10):/.test(d.id)) return;
+    (byKey[p.idkey] = byKey[p.idkey] || new Set()).add(p.token);
+  });
+  let sent = 0;
+  for (const n of list) {
+    const tokens = Array.from(byKey[n.idkey] || []);
+    if (!tokens.length) continue;
+    const res = await admin.messaging(app()).sendEachForMulticast({
+      tokens, notification: { title: n.title, body: n.body }, data: { url: n.link, go: n.go },
+      webpush: { notification: { title: n.title, body: n.body, icon: '/assets/icon-192.png', badge: '/assets/icon-192.png', tag: n.tag || 'jj' },
+        fcmOptions: { link: n.link }, data: { url: n.link, go: n.go } }
+    });
+    res.responses.forEach(r => { if (r.success) sent++; });
+  }
+  return sent;
+}
+
 /* Email one message to the people given. done/failed are kept on the message
    as it goes, so a run cut short carries on where it stopped and nobody is
    mailed twice. Returns { sent, failed, outOfTime }. */
@@ -179,4 +202,4 @@ async function mailTo(code, org, m, people, opts) {
 }
 
 module.exports = { COLL, PUSH_TITLE, parseVal, prefix, list, one, save, remove, validId, audience, render, teaser,
-  isVideo, linkFor, thumbUrl, siteUrl, pushTo, mailTo, env };
+  isVideo, linkFor, thumbUrl, siteUrl, pushTo, pushEach, mailTo, env };

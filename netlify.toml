@@ -146,3 +146,9 @@
 # phone notification (netlify/functions/momentum-send.js). Live site only.
 [functions."momentum-send"]
   schedule = "*/10 * * * *"
+
+# The Scoreboard's halfway nudge: a phone notification asking each leader
+# whether their commitment is on track (netlify/functions/scoreboard-nudge.js).
+# Live site only.
+[functions."scoreboard-nudge"]
+  schedule = "5 * * * *"
