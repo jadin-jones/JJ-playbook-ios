@@ -9004,6 +9004,18 @@ Or upload an image
 <button sc-camel-on-click="{{ sbSheet.onCancel }}" style="width:100%;margin-top:6px;background:none;color:#7E8D9C;border:none;padding:14px;font-family:inherit;font-weight:700;font-size:14px;min-height:48px;cursor:pointer">Cancel</button>
 </div>
 </sc-if>
+<sc-if value="{{ sbSheet.isPulse }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#00A3E0;margin-bottom:6px">Halfway check</div>
+<div style="font-weight:900;font-size:22px;line-height:1.2;color:#0C1B2E;text-wrap:pretty">How is your commitment going?</div>
+<p style="font-size:15px;line-height:1.45;color:#37475C;margin:8px 0 0;overflow-wrap:anywhere">This month you committed to: <b style="color:#0C1B2E">{{ sbSheet.pulseText }}</b></p>
+<div style="display:flex;gap:8px;margin-top:16px">
+<button sc-camel-on-click="{{ sbSheet.onPulseOn }}" style="flex:1;background:#3E9E6A;color:#fff;border:none;border-radius:12px;padding:14px 6px;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:64px">On track</button>
+<button sc-camel-on-click="{{ sbSheet.onPulseBehind }}" style="flex:1;background:#E0A100;color:#fff;border:none;border-radius:12px;padding:14px 6px;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:64px">Behind</button>
+</div>
+<button sc-camel-on-click="{{ sbSheet.onCancel }}" style="width:100%;margin-top:6px;background:none;color:#7E8D9C;border:none;padding:14px;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;min-height:44px">Not now</button>
+</div>
+</sc-if>
 <sc-if value="{{ sbSheet.isDone }}" hint-placeholder-val="{{ false }}">
 <div style="text-align:center;padding-top:8px">
 <div style="width:64px;height:64px;border-radius:50%;background:#3E9E6A;color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">✓</div>
@@ -11482,7 +11494,7 @@ class Component extends DCLogic {
       /* ?pushask=1 forces the notification prompt open — a way to look at it
          without resetting a device's permission or retaking the baseline. */
       /* Arrived from the QR code on a phone that has not got the icon yet. */
-      if(!this._ciT) this._ciT=setInterval(()=>this.sbCiTick(),20000);
+      if(!this._ciT){ this._ciT=setInterval(()=>this.sbCiTick(),20000); setTimeout(()=>this.sbCiTick(),4000); }
       try{ if(/[?&]install=1/.test(location.search)&&this.phoneKind()&&!this.phoneInstalled()) setTimeout(()=>this.phoneOpen(),600); }catch(e){}
       try{ if(/[?&]pushask=1/.test(location.search)) setTimeout(()=>this.setState({pushAsk:true}),1200); }catch(e){}
       // first measure can run on the fallback face; redo it once Montserrat lands
@@ -14459,19 +14471,24 @@ class Component extends DCLogic {
     this.setState({sbSheet:rate?'rate':'commit', sbText:rate?'':(canEdit?(me.commit||''):''), sbRating:rate&&canEdit&&me.last?(me.last.rating||''):'',
       sbEditId:'', sbSheetErr:'', sbTeamPick:'', sbChain:rate&&commit, sbStep:rate&&commit?'1':'', sbCiEdit:canEdit}); }
   /* When the check-in opens, bring it up once for anyone who has the app open. */
-  async sbCiTick(){ const s=this.state, o=s.org||{};
-    const at=Number((s.sb&&s.sb.code===s.code&&s.sb.checkin&&s.sb.checkin.at)||o.checkinAt)||0, now=Date.now();
-    if(!this.sbOn()||document.hidden) return;
-    /* The opening time comes with the board (it may be this month's session),
-       so fetch the board now and then until it is known. */
-    if(!at){ if(!this._ciL||now-this._ciL>300000){ this._ciL=now; await this.loadSb(true); } return; }
-    if(now<at||now-at>18*3600000||s.sbSheet||this.sbFlag('ci'+at)) return;
-    await this.loadSb(true);
-    const b=this.state.sb, me=(b&&b.me)||{};
-    if(!b||b.code!==this.state.code||!b.checkin||b.checkin.state!=='open'||this.state.sbSheet) return;
-    const at2=Number(b.checkin.at)||at; if(this.sbFlag('ci'+at2)) return;
-    this.sbSetFlag('ci'+at2); if(at2!==at) this.sbSetFlag('ci'+at);
-    if((me.toRate||!me.commit)&&(me.team||me.needsTeam)&&!(me.isAdmin&&me.needsTeam)) this.sbCheckin(false); }
+  async sbCiTick(){ const s=this.state, now=Date.now();
+    if(!this.sbOn()||document.hidden||s.sbSheet) return;
+    /* What is due comes with the board: fetch it soon after the app opens,
+       then every half hour, so both pop-ups work from any screen. */
+    const have=s.sb&&s.sb.code===s.code;
+    if(!this._ciL||now-this._ciL>(have?1800000:300000)){ this._ciL=now; await this.loadSb(true); }
+    let b=this.state.sb; if(!b||b.code!==this.state.code||this.state.sbSheet) return;
+    /* The monthly check-in, once, when it opens. */
+    const at=Number(b.checkin&&b.checkin.at)||0;
+    if(at&&now>=at&&now-at<=18*3600000&&!this.sbFlag('ci'+at)){
+      if(b.checkin.state!=='open'){ await this.loadSb(true); b=this.state.sb; }
+      if(!b||!b.checkin||b.checkin.state!=='open'||this.state.sbSheet) return;
+      this.sbSetFlag('ci'+at); const me=b.me||{};
+      if((me.toRate||!me.commit)&&(me.team||me.needsTeam)&&!(me.isAdmin&&me.needsTeam)) this.sbCheckin(false);
+      return; }
+    /* The halfway check, once, the first time the app is open after it is due. */
+    const me=b.me||{};
+    if(me.pulse&&me.pulse.due&&!this.sbFlag('pulse'+b.month)){ this.sbSetFlag('pulse'+b.month); this.setState({sbSheet:'pulse',sbSheetErr:''}); } }
   async sbSubmit(){
     const s=this.state; if(s.sbBusy) return;
     const text=String(s.sbText||'').replace(/\s+/g,' ').trim();
@@ -20796,7 +20813,10 @@ class Component extends DCLogic {
       const kind=s.sbSheet, isCommit=kind==='commit', isRate=kind==='rate', needTeam=!!me.needsTeam&&!isRate;
       const rateBtn=(k,label,bg,fg)=>({label,onTap:()=>this.setState({sbRating:k,sbSheetErr:''}),
         style:'flex:1;min-width:0;border-radius:12px;padding:14px 4px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;min-height:64px;border:2px solid '+bg+';background:'+bg+';color:'+fg+';transition:opacity .12s'+(s.sbRating===k?';box-shadow:0 0 0 3px #fff,0 0 0 6px #0C2647':(s.sbRating?';opacity:.4':''))});
-      v.sbSheet={show:sbOn&&!!kind, isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
+      v.sbSheet={show:sbOn&&!!kind, isPulse:kind==='pulse', pulseText:me.commit||'',
+        onPulseOn:async()=>{ await this.sbAct({action:'pulse',value:'on'},'Thanks. Keep going'); this.sbCloseSheet(); },
+        onPulseBehind:async()=>{ await this.sbAct({action:'pulse',value:'behind'},'Thanks for the honesty. There is still time'); this.sbCloseSheet(); },
+        isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
         rateText:(me.toRate||me.last||{}).text||'',
         hasStep:!!s.sbStep&&(isRate||isCommit), stepLabel:'Step '+(s.sbStep||'1')+' of 2',
         hasGoal:isCommit&&!!(mine&&mine.goal), goalLabel:'Your team\u2019s goal'+(mine?' \u00b7 '+this.sbShort(mine.name):''), goal:(mine&&mine.goal)||'',
