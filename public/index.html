@@ -4624,7 +4624,7 @@ sc-if,sc-for{display:none!important}
 <iframe sc-camel-src="{{ mom.open.frameSrc }}" title="This week's video" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;fullscreen" allowfullscreen="true" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:block"></iframe>
 </sc-if>
 <sc-if value="{{ mom.open.showFile }}" hint-placeholder-val="{{ false }}">
-<video sc-camel-src="{{ mom.open.fileSrc }}" sc-camel-plays-inline="{{ true }}" controls="controls" sc-camel-auto-play="{{ true }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;background:#000"></video>
+<video sc-camel-src="{{ mom.open.fileSrc }}" sc-camel-plays-inline="{{ true }}" controls="controls" sc-camel-auto-play="{{ true }}" draggable="false" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture="disablepictureinpicture" disableremoteplayback="disableremoteplayback" data-nodl="1" style="position:absolute;inset:0;width:100%;height:100%;display:block;background:#000"></video>
 </sc-if>
 </div>
 </sc-if>
@@ -8685,10 +8685,15 @@ Or upload an image
 </div>
 </sc-if>
 <sc-if value="{{ phoneGuide.steps }}" hint-placeholder-val="{{ false }}">
-<div style="flex:1 1 auto;min-height:0;overflow:auto;background:#F3F7FB;text-align:center">
-<img sc-camel-src="{{ phoneGuide.src }}" alt="{{ phoneGuide.alt }}" style="display:block;width:100%;max-width:400px;height:auto;margin:0 auto">
+<div style="flex:none;background:#033266;color:#fff;padding:12px 16px 14px">
+<span style="display:inline-block;background:#D9E244;color:#033266;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase">{{ phoneGuide.badge }}</span>
+<div style="font-size:17px;font-weight:800;line-height:1.3;margin-top:8px">{{ phoneGuide.alt }}</div>
+</div>
+<div style="flex:1 1 300px;min-height:0;background:#F3F7FB;display:flex;align-items:center;justify-content:center;overflow:hidden">
+<img sc-camel-src="{{ phoneGuide.src }}" alt="" style="display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain">
 </div>
 <div style="flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #EAF1F8;background:#fff">
+<sc-if value="{{ phoneGuide.tip }}" hint-placeholder-val="{{ false }}"><div style="background:#FFF9D6;border:1px solid #EBD95C;border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:#3B3A1E;margin-bottom:8px;text-align:left">{{ phoneGuide.tip }}</div></sc-if>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><div style="font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">{{ phoneGuide.count }}</div><button sc-camel-on-click="{{ phoneGuide.onChange }}" style="background:none;border:none;padding:6px 0;font-family:inherit;font-weight:800;font-size:12px;color:#00709C;text-decoration:underline;cursor:pointer">Different phone?</button></div>
 <div style="display:flex;gap:10px;align-items:center">
 <sc-if value="{{ phoneGuide.canBack }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ phoneGuide.onBack }}" style="flex:none;background:#fff;border:1px solid #C6D4E2;border-radius:12px;padding:0 18px;font-family:inherit;font-weight:800;font-size:13px;color:#37475C;cursor:pointer;min-height:54px">Back</button></sc-if>
@@ -9236,6 +9241,8 @@ function ttpAct(box,act){
     if(v&&v.matches&&v.matches('video[data-ttp]')&&ttpHooks.onError) ttpHooks.onError(v); },true);
   // No "Save video as": the player has no context menu.
   document.addEventListener('contextmenu',e=>{ if(boxOf(e.target)) e.preventDefault(); },true);
+  /* No video on the platform offers a right-click Save: this covers players outside the custom one. */
+  document.addEventListener('contextmenu',e=>{ const t=e.target; if(t&&t.tagName==='VIDEO') e.preventDefault(); },true);
   document.addEventListener('click',e=>{ const box=boxOf(e.target); if(!box) return;
     const b=e.target.closest('[data-ttp-act]');
     // Already done on the touch's release (below): not twice.
@@ -14156,11 +14163,18 @@ class Component extends DCLogic {
     if(/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)) return 'ios';
     if(/Android/i.test(ua)) return 'android'; return ''; }
   phoneInstalled(){ try{ return !!(navigator.standalone||window.matchMedia('(display-mode: standalone)').matches); }catch(e){ return false; } }
-  phoneSteps(os){ const n=os==='android'?4:12, pre=os==='android'?'android':'ios';
+  phoneSteps(os){ const n=os==='android'?10:12, pre=os==='android'?'android':'ios';
     const alt=os==='android'
-      ? ['In Chrome, tap the three dots in the top right corner','Tap Add to Home screen','Tap Install','Open JJ Playbook from your home screen and sign in']
-      : ['In Safari, tap the menu button by the address','Tap Share','Tap View More','Tap Add to Home Screen','Tap Add','Open JJ Playbook from your home screen','Type your work email and password','Tap Sign in with email','Tap your group','Tap Turn on notifications','Tap Allow','You are in'];
+      ? ['In Chrome, go to playbook.jadin-jones.com. Tap the three dots in the top right corner.','Tap Install and create shortcut. On some phones it says Install app or Add to Home screen.','Tap Install. If your phone skips this screen, go on to the next step.','Tap Install.','Go to your home screen and open JJ Playbook. It can take a few seconds to show up.','Type your work email and the temporary password from the email.','Tap Sign in with email. Don\u2019t use Google or Microsoft.','Tap your group if asked. Then tap Turn on notifications.','Tap Allow.','You\u2019re in. Open the Playbook from your home screen any time.']
+      : ['In Safari, go to playbook.jadin-jones.com. Tap the menu button by the address.','Tap Share.','Tap View More.','Tap Add to Home Screen.','Tap Add.','Open JJ Playbook from your home screen.','Type your work email and the temporary password from the email.','Tap Sign in with email. Don\u2019t use Google or Microsoft.','Tap your group.','Tap Turn on notifications.','Tap Allow.','You\u2019re in. Open the Playbook from your home screen any time.'];
     return Array.from({length:n},(_,i)=>({src:'/assets/install/'+pre+'-'+String(i+1).padStart(2,'0')+'.jpg',alt:alt[i]})); }
+  /* Help for the phones that do not match the picture. */
+  phoneTip(os,i){ const sam=/SamsungBrowser/i.test(navigator.userAgent||'');
+    if(os==='ios'&&i===0) return 'No menu button by the address? On an older iPhone, tap the Share button (a square with an arrow pointing up) at the bottom of the screen, then skip to step 4.';
+    if(os==='ios'&&i===3) return 'Can\u2019t see Add to Home Screen? Slide the list up with your finger. It is further down.';
+    if(os==='android'&&i===0) return sam?'You are in the Samsung Internet app. Tap the three lines at the bottom right instead, then Add to, then Home screen, then Add. After that, skip to step 5.':'On a Samsung phone and no three dots at the top? You are in the Samsung Internet app. Tap the three lines at the bottom right, then Add to, then Home screen, then Add. After that, skip to step 5.';
+    if(os==='android'&&i===1) return 'Can\u2019t find it? Slide the list up with your finger. It is near the bottom.';
+    return ''; }
   phoneOpen(){ this.setState({phoneOpen:true,phoneOS:'',phoneStep:0}); }
 
   /* ---- Weekly Momentum messages ----
@@ -20385,8 +20399,9 @@ class Component extends DCLogic {
         qr:'/assets/install/'+(dev?'qr-dev':'qr-live')+'.png', onSteps:()=>this.phoneOpen()};
       const picked=s.phoneOS==='android'||s.phoneOS==='ios', guess=this.phoneKind(), os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
       const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;min-height:42px;border:1.5px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
-      v.phoneGuide={show:!!s.phoneOpen, src:steps[i].src, alt:steps[i].alt,
-        count:(os==='android'?'Android':'iPhone')+' · '+(os==='ios'&&last?'Done':'Step '+(i+1)+' of '+(os==='ios'?steps.length-1:steps.length)),
+      v.phoneGuide={show:!!s.phoneOpen, src:steps[i].src, alt:steps[i].alt, badge:last?'Done':'Step '+(i+1)+' of '+(steps.length-1),
+        count:os==='android'?'Android':'iPhone',
+        tip:this.phoneTip(os,i),
         pick:!picked, steps:picked, onChange:()=>this.setState({phoneOS:'',phoneStep:0}),
         os:[['ios','iPhone','Made by Apple. It has an apple on the back.'],['android','Android','Samsung, Google Pixel, Motorola and most other phones.']].map(x=>({label:x[1],sub:x[2],hint:guess===x[0]?'This looks like your phone':'',onTap:()=>this.setState({phoneOS:x[0],phoneStep:0})})),
         isAndroid:os==='android',
@@ -20394,7 +20409,7 @@ class Component extends DCLogic {
         nextLabel:last?'All done':'I did it. Next →',
         onNext:()=>{ if(last) this.setState({phoneOpen:false}); else this.setState({phoneStep:i+1}); },
         onClose:()=>this.setState({phoneOpen:false}),
-        cardStyle:'position:relative;background:#fff;width:100%;max-width:'+(W?'440px':'100%')+';max-height:100%;display:flex;flex-direction:column;'+(W?'border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden':'height:100%')};
+        cardStyle:'position:relative;background:#fff;width:100%;max-width:'+(W?'440px':'100%')+';max-height:100%;display:flex;flex-direction:column;'+(W?'height:min(880px,96vh);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden':'height:100%')};
     }
     /* ---- Weekly Momentum messages ---- */
     { const b=s.mom&&s.mom.code===s.code?s.mom:null;
