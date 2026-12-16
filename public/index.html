@@ -4809,7 +4809,7 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ onMapFull }}" style="background:#EAF1F8;border:1px solid #C6D4E2;color:#0C1B2E;border-radius:7px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">{{ mapFullLabel }}</button>
 </span>
 </div>
-<div style="{{ mapViewStyle }}">
+<div ref="{{ mapBoxRef }}" sc-camel-on-pointer-down="{{ onMapDown }}" sc-camel-on-pointer-move="{{ onMapMove }}" sc-camel-on-pointer-up="{{ onMapUp }}" sc-camel-on-pointer-cancel="{{ onMapUp }}" sc-camel-on-pointer-leave="{{ onMapUp }}" style="{{ mapViewStyle }}">
 <div style="{{ mapZoomStyle }}">
 <svg sc-camel-view-box="0 0 975 610" style="width:100%;height:auto;display:block">
 <path d="{{ mapPath }}" fill="#EAF1F8" stroke="#C6D4E2" stroke-width="1.4" stroke-linejoin="round"></path>
@@ -4825,9 +4825,14 @@ sc-if,sc-for{display:none!important}
 </button>
 </sc-for>
 </div>
+<div style="position:absolute;z-index:3;top:10px;right:10px;display:flex;flex-direction:column;gap:8px">
+<button sc-camel-on-click="{{ onMapPlus }}" title="Zoom in" aria-label="Zoom in" style="{{ mapBtnStyle }}">+</button>
+<button sc-camel-on-click="{{ onMapMinus }}" title="Zoom out" aria-label="Zoom out" style="{{ mapBtnStyle }}">&minus;</button>
 </div>
+</div>
+<p style="font-size:11.5px;color:#9DAAB8;margin:7px 0 0;text-align:center">{{ mapHint }}</p>
 <sc-if value="{{ mapListOpen }}" hint-placeholder-val="{{ false }}">
-<div style="background:#EAF1F8;border:1px solid #C6D4E2;border-radius:11px;padding:11px 12px;margin-top:10px">
+<div style="{{ mapListStyle }}">
 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
 <span style="font-weight:900;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#0C2647">{{ mapListTitle }}</span>
 <button sc-camel-on-click="{{ onMapListClose }}" style="background:none;border:none;color:#7E8D9C;font-family:inherit;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:0">Close</button>
@@ -4851,6 +4856,8 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 </div>
 </sc-if>
+<sc-if value="{{ mapShowLoc }}" hint-placeholder-val="{{ true }}">
+<div>
 <div style="display:flex;gap:8px;margin-top:12px">
 <button sc-camel-on-click="{{ onShareLoc }}" style="{{ locBtnStyle }}">{{ locBtnLabel }}</button>
 <sc-if value="{{ hasMyLoc }}" hint-placeholder-val="{{ false }}">
@@ -4862,6 +4869,8 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ onLocLookup }}" style="flex:none;background:#EAF1F8;border:1px solid #C6D4E2;color:#0C1B2E;border-radius:9px;padding:10px 13px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">Set</button>
 </div>
 <p style="font-size:12px;line-height:1.55;color:#9DAAB8;margin:9px 0 0">Your browser will ask before sharing. The pin is rounded to about a mile and only people on your access code can see it.</p>
+</div>
+</sc-if>
 </div>
 </sc-if>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:17px 16px;margin-bottom:12px">
@@ -16219,6 +16228,69 @@ class Component extends DCLogic {
     return {name:i.name+(i.me?' (you)':''), org:org, place:i.place||'Location shared',
       hasPhoto:!!i.avatar, noPhoto:!i.avatar, photo:i.avatar||BLANK_IMG, initials:initials(i.name||''),
       avatarStyle:'flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:'+(i.me?'#FADA01':'#EAF1F8')+';color:#0C1B2E;font-weight:900;font-size:16px'}; }
+
+  /* ---- The members map: drag to move, pinch (or + and -) to zoom ----
+     The view is {k,tx,ty}: the map scaled k times and shifted tx,ty pixels
+     inside its box. With no view chosen it shows the whole country in the
+     page, and in full screen it opens fitted to where the pins are. */
+  mapBoxRef(){
+    if(!this._mapBoxRefFn) this._mapBoxRefFn=el=>{ this._mapEl=el||null; if(el) requestAnimationFrame(()=>this.mapMeasure()); };
+    return this._mapBoxRefFn;
+  }
+  mapMeasure(){ const el=this._mapEl; if(!el) return null;
+    const r=el.getBoundingClientRect(), b={w:r.width,h:r.height,l:r.left,t:r.top}, o=this._mapBox;
+    this._mapBox=b;
+    if(!o||Math.abs(o.w-b.w)>1||Math.abs(o.h-b.h)>1) this.setState({mapBoxV:(this.state.mapBoxV||0)+1});
+    return b; }
+  mapClamp(k,tx,ty){ const b=this._mapBox; k=Math.max(1,Math.min(16,k));
+    if(!b||!b.w) return {k,tx,ty};
+    const mw=b.w, mh=b.w*610/975, h=b.h||mh, sw=mw*k, sh=mh*k;
+    tx=sw<=mw?(mw-sw)/2:Math.min(0,Math.max(mw-sw,tx));
+    ty=sh<=h?(h-sh)/2:Math.min(0,Math.max(h-sh,ty));
+    return {k,tx,ty}; }
+  /* The view that shows every pin with some room around them. */
+  mapFit(pts){ const b=this._mapBox;
+    if(!b||!b.w||!pts||!pts.length) return this.mapClamp(1,0,0);
+    const u=b.w/975, h=b.h||b.w*610/975;
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; pts.forEach(p=>{ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); });
+    const pad=46, k=Math.max(1,Math.min(6,(b.w-pad*2)/Math.max(1,(x1-x0)*u),(h-pad*2)/Math.max(1,(y1-y0)*u)));
+    return this.mapClamp(k, b.w/2-(x0+x1)/2*u*k, h/2-(y0+y1)/2*u*k); }
+  mapView(){ const s=this.state;
+    if(s.mapK!=null&&s.mapTX!=null) return this.mapClamp(s.mapK,s.mapTX,s.mapTY||0);
+    return s.mapFull?this.mapFit(this._mapPts):this.mapClamp(1,0,0); }
+  /* Zoom to k keeping the point (cx,cy) of the box where it is. */
+  mapZoomAt(k,cx,cy,extra){ const v=this.mapView(), b=this._mapBox||{w:0,h:0};
+    if(cx==null){ cx=b.w/2; cy=(b.h||b.w*610/975)/2; }
+    k=Math.max(1,Math.min(16,k));
+    const ux=(cx-v.tx)/v.k, uy=(cy-v.ty)/v.k, c=this.mapClamp(k,cx-ux*k,cy-uy*k);
+    this.setState(Object.assign({mapK:c.k,mapTX:c.tx,mapTY:c.ty,mapAnim:true},extra||{})); }
+  mapDown(e){ if(e.pointerType==='mouse'&&e.button!==0) return;
+    this.mapMeasure();
+    const P=this._mapP||(this._mapP={}); P[e.pointerId]={x:e.clientX,y:e.clientY};
+    this._mapG={v:this.mapView(), pts:JSON.parse(JSON.stringify(P)), moved:false}; }
+  mapMove(e){ const P=this._mapP, g=this._mapG; if(!P||!g||!P[e.pointerId]) return;
+    P[e.pointerId]={x:e.clientX,y:e.clientY};
+    const ids=Object.keys(P).filter(i=>g.pts[i]), b=this._mapBox||{l:0,t:0};
+    let next=null;
+    if(ids.length>=2){ const a0=g.pts[ids[0]], b0=g.pts[ids[1]], a1=P[ids[0]], b1=P[ids[1]];
+      const d0=Math.hypot(a0.x-b0.x,a0.y-b0.y)||1, d1=Math.hypot(a1.x-b1.x,a1.y-b1.y);
+      const m0x=(a0.x+b0.x)/2-b.l, m0y=(a0.y+b0.y)/2-b.t, m1x=(a1.x+b1.x)/2-b.l, m1y=(a1.y+b1.y)/2-b.t;
+      const k=Math.max(1,Math.min(16,g.v.k*d1/d0)), ux=(m0x-g.v.tx)/g.v.k, uy=(m0y-g.v.ty)/g.v.k;
+      next=this.mapClamp(k,m1x-ux*k,m1y-uy*k); g.moved=true;
+    } else if(ids.length===1){ const a0=g.pts[ids[0]], a1=P[ids[0]], dx=a1.x-a0.x, dy=a1.y-a0.y;
+      if(!g.moved&&Math.hypot(dx,dy)<7) return;
+      g.moved=true; next=this.mapClamp(g.v.k,g.v.tx+dx,g.v.ty+dy); }
+    if(!next) return;
+    this._mapNext=next;
+    if(!this._mapRaf) this._mapRaf=requestAnimationFrame(()=>{ this._mapRaf=0; const n=this._mapNext; if(!n) return;
+      this.setState({mapK:n.k,mapTX:n.tx,mapTY:n.ty,mapAnim:false}); }); }
+  mapUp(e){ const P=this._mapP, g=this._mapG; if(!P) return;
+    delete P[e.pointerId];
+    if(g&&g.moved) this._mapDragAt=Date.now();
+    /* One finger left after a pinch carries on as a drag from here. */
+    if(Object.keys(P).length){ this._mapG={v:this.mapView(), pts:JSON.parse(JSON.stringify(P)), moved:!!(g&&g.moved)}; }
+    else this._mapG=null; }
+  mapDragged(){ return Date.now()-(this._mapDragAt||0)<350; }
   clearLocation(){ const s=this.state; if(!s.resp||!s.resp.loc) return;
     delete s.resp.loc; this.setState({resp:s.resp}); this.saveResp(); this.toast('Your pin is off the map'); }
   /* POST /api/members: { ok } or { ok:false, error }. Never throws. */
@@ -23589,7 +23661,11 @@ class Component extends DCLogic {
       // tapping it zooms in, which shrinks the merge radius and splits them.
       // ~3.1 miles to a projected unit, so ten miles is a 3.2-unit radius:
       // anyone closer than that shares a bubble until you zoom into it.
-      const mk=Math.max(1,s.mapK||1), rad=3.2, groups=[];
+      this._mapPts=rawPins;
+      const mv=this.mapView(), mk=mv.k, mapU=((this._mapBox&&this._mapBox.w)||360)/975;
+      /* Two pins share a bubble while they would overlap on screen, so
+         zooming in pulls a crowded area apart by itself. */
+      const rad=Math.max(.6,21/(mk*mapU)), groups=[];
       rawPins.forEach(p=>{ const g=groups.find(g=>Math.abs(g.x-p.x)<=rad&&Math.abs(g.y-p.y)<=rad);
         if(g){ g.items.push(p); const n=g.items.length; g.x=(g.x*(n-1)+p.x)/n; g.y=(g.y*(n-1)+p.y)/n; }
         else groups.push({x:p.x,y:p.y,items:[p]}); });
@@ -23598,8 +23674,8 @@ class Component extends DCLogic {
       const openKey=s.mapOpenKey||'';
       const spread=[];
       groups.forEach(g=>{ const key=g.x.toFixed(1)+','+g.y.toFixed(1);
-        if(g.items.length>1&&mk>1&&openKey===key){
-          const r=26/mk;
+        if(g.items.length>1&&mk>=15&&openKey===key){
+          const r=30/(mk*mapU);
           g.items.forEach((it,i)=>{ const a=(Math.PI*2*i)/g.items.length-Math.PI/2;
             spread.push({x:g.x+r*Math.cos(a), y:g.y+r*Math.sin(a), items:[it], key:key+':'+i}); });
         } else spread.push({x:g.x,y:g.y,items:g.items,key:key}); });
@@ -23609,18 +23685,32 @@ class Component extends DCLogic {
           label:many?String(g.items.length):initials(first.name||''),
           hasPhoto:!many&&!!first.avatar, noPhoto:many||!first.avatar, photo:first.avatar||BLANK_IMG,
           style:'position:absolute;left:'+(g.x/975*100).toFixed(2)+'%;top:'+(g.y/610*100).toFixed(2)+'%;transform:translate(-50%,-50%) scale('+(1/mk).toFixed(3)+');width:'+size+'px;height:'+size+'px;padding:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid '+(mine?'#FADA01':'#FFFFFF')+';box-shadow:0 2px 7px rgba(12,38,71,.35);background:'+(many?'#0C2647':(mine?'#FADA01':'#184E86'))+';color:'+(many?'#FFFFFF':(mine?'#0C2647':'#FFFFFF'))+';font-family:inherit;font-weight:900;font-size:'+(many?11:9)+'px',
-          onTap:()=>this.setState({mapK:many?Math.max(4,Math.min(12,mk*3)):mk, mapCX:g.x/975*100, mapCY:g.y/610*100,
-            mapOpenKey:many?g.key:'', mapOpen:g.items.map(i=>this.pinCard(i))})};
+          /* A bubble of several: zoom into it (it splits as it grows) and list
+             who is there. One person: show their card. Not after a drag. */
+          onTap:()=>{ if(this.mapDragged()) return;
+            const extra={mapOpenKey:many?g.key:'', mapOpen:g.items.map(i=>this.pinCard(i))};
+            if(many) this.mapZoomAt(Math.min(16,mk*2.6), mv.tx+g.x*mapU*mk, mv.ty+g.y*mapU*mk, extra);
+            else this.setState(extra); }};
       });
       const openList=s.mapOpen||null;
       v.mapListOpen=!!(openList&&openList.length);
       v.mapList=openList||[];
       v.mapListTitle=(openList&&openList.length>1)?(openList.length+' members here'):'On this pin';
       v.onMapListClose=()=>this.setState({mapOpen:null});
-      v.mapZoomed=mk>1;
-      v.onMapReset=()=>this.setState({mapK:1,mapOpen:null,mapOpenKey:''});
+      v.mapZoomed=s.mapK!=null;
+      v.onMapReset=()=>this.setState({mapK:null,mapTX:null,mapTY:null,mapAnim:true,mapOpen:null,mapOpenKey:''});
+      v.mapBoxRef=this.mapBoxRef();
+      v.onMapDown=e=>this.mapDown(e); v.onMapMove=e=>this.mapMove(e); v.onMapUp=e=>this.mapUp(e);
+      v.onMapPlus=()=>this.mapZoomAt(mk*1.7); v.onMapMinus=()=>this.mapZoomAt(mk/1.7);
+      v.mapShowLoc=!s.mapFull;
+      v.mapBtnStyle='width:44px;height:44px;border:1px solid #C6D4E2;background:rgba(255,255,255,.95);border-radius:11px;cursor:pointer;font-family:inherit;font-weight:800;font-size:22px;line-height:1;color:#0C1B2E;box-shadow:0 2px 8px rgba(12,27,46,.14)';
+      v.mapHint=s.mapFull?'Drag to move \u00b7 pinch to zoom \u00b7 tap a pin':'Pinch or use + to zoom \u00b7 tap a pin';
+      v.mapListStyle=s.mapFull
+        ? 'position:absolute;z-index:4;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);max-height:46%;overflow:auto;background:#EAF1F8;border:1px solid #C6D4E2;border-radius:14px;padding:11px 12px;box-shadow:0 10px 30px rgba(12,27,46,.22)'
+        : 'background:#EAF1F8;border:1px solid #C6D4E2;border-radius:11px;padding:11px 12px;margin-top:10px';
       v.mapFullLabel=s.mapFull?'Close':'Full screen';
-      v.onMapFull=()=>this.setState({mapFull:!s.mapFull,mapK:1,mapOpen:null,mapOpenKey:''});
+      v.onMapFull=()=>{ this._mapBox=null; this.setState({mapFull:!s.mapFull,mapK:null,mapTX:null,mapTY:null,mapAnim:false,mapOpen:null,mapOpenKey:''},
+        ()=>setTimeout(()=>this.mapMeasure(),60)); };
       v.mapIsFull=!!s.mapFull;
       /* Pinned in full screen so Back and Close are always reachable, however
          far down the member list you have scrolled. */
@@ -23630,11 +23720,14 @@ class Component extends DCLogic {
           +'margin:0 -14px;padding:12px 14px;border-bottom:1px solid #DCE6F0'
         : 'display:flex;align-items:center;justify-content:space-between;gap:10px';
       v.mapCardStyle=s.mapFull
-        ? 'position:fixed;inset:0;z-index:12000;background:#fff;overflow:auto;margin:0;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 16px)'
+        ? 'position:fixed;inset:0;z-index:12000;background:#fff;overflow:hidden;margin:0;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 16px)'
         : 'background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:15px 15px 13px;margin-bottom:12px';
-      v.mapViewStyle='position:relative;width:100%;margin-top:11px;overflow:hidden;border-radius:10px;background:#F7FAFD'
-        +(s.mapFull?';flex:none':'');
-      v.mapZoomStyle='position:relative;width:100%;transform:scale('+mk+');transform-origin:'+(s.mapCX==null?50:s.mapCX)+'% '+(s.mapCY==null?50:s.mapCY)+'%;transition:transform .35s cubic-bezier(.22,.9,.3,1)';
+      /* Full screen: the map fills everything under the heading and takes
+         every touch. In the page a one-finger swipe still scrolls the page
+         until the map is zoomed in; two fingers always zoom the map. */
+      v.mapViewStyle='position:relative;width:100%;margin-top:11px;overflow:hidden;border-radius:10px;background:#F7FAFD;-webkit-user-select:none;user-select:none;cursor:grab;touch-action:'
+        +(s.mapFull?'none;flex:1 1 auto;min-height:0':(mk>1.01?'none':'pan-y'));
+      v.mapZoomStyle='position:relative;width:100%;transform-origin:0 0;transform:translate('+mv.tx.toFixed(1)+'px,'+mv.ty.toFixed(1)+'px) scale('+mk.toFixed(4)+');transition:'+(s.mapAnim?'transform .32s cubic-bezier(.22,.9,.3,1)':'none');
       v.mapPath=US_STATES_PATH;
       v.hasMyLoc=!!(s.resp&&s.resp.loc);
       v.mapCount=rawPins.length?(rawPins.length+(rawPins.length===1?' pin':' pins')):'No pins yet';
