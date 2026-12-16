@@ -4646,16 +4646,23 @@ sc-if,sc-for{display:none!important}
 <div style="padding-bottom:90px">
 <section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:16px 18px;margin-bottom:12px;color:#FFFFFF">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-<div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div></div>
+<div><div style="font-weight:900;font-size:22px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</div><div style="font-size:12.5px;color:#C6D4E2;margin-top:5px">{{ sb.monthLabel }}</div><sc-if value="{{ sb.hasHeroNote }}" hint-placeholder-val="{{ false }}"><div style="display:inline-block;margin-top:9px;border:1px solid rgba(250,218,1,.7);color:#FADA01;border-radius:999px;padding:4px 10px;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase">{{ sb.heroNote }}</div></sc-if></div>
 <sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:12px;padding:5px 7px"><img src="{{ orgLogo }}" alt="" style="display:block;height:62px;max-width:120px;object-fit:contain"></span></sc-if>
 </div>
 <sc-if value="{{ sb.hasHero }}" hint-placeholder-val="{{ false }}">
-<div style="display:flex;margin-top:14px;padding-top:13px;border-top:1px solid rgba(255,255,255,.16)">
-<sc-for list="{{ sb.hero }}" as="hs" hint-placeholder-count="3">
-<button sc-camel-on-click="{{ hs.onTap }}" style="{{ hs.style }}"><span style="display:block;font-weight:900;font-size:22px;line-height:1.05;color:#FFFFFF">{{ hs.value }}<span style="font-size:12px;font-weight:700;color:#A9C2DB">{{ hs.of }}</span></span><span style="display:block;font-weight:800;font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:#8FADCB;margin-top:5px">{{ hs.label }}</span></button>
+<div style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.14)">
+<sc-if value="{{ sb.ring.show }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ sb.ring.onTap }}" style="display:flex;align-items:center;gap:14px;width:100%;background:none;border:none;padding:0 0 14px;font-family:inherit;text-align:left;cursor:pointer;color:#fff">
+<span style="{{ sb.ring.style }}"><span style="width:54px;height:54px;border-radius:50%;background:#0F2D55;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#fff">{{ sb.ring.pct }}</span></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:900;font-size:16.5px;line-height:1.2">Commitments kept</span><span style="display:block;font-size:12.5px;color:#A9C2DB;margin-top:3px;line-height:1.35">{{ sb.ring.sub }}</span></span>
+</button>
+</sc-if>
+<div style="display:flex;gap:8px">
+<sc-for list="{{ sb.hero }}" as="hs" hint-placeholder-count="2">
+<button sc-camel-on-click="{{ hs.onTap }}" style="flex:1;min-width:0;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:11px 12px;text-align:left;font-family:inherit;cursor:pointer;color:#fff"><span style="display:block;font-weight:900;font-size:20px;line-height:1.05">{{ hs.value }}<span style="font-size:12.5px;font-weight:700;color:#A9C2DB">{{ hs.of }}</span></span><span style="display:block;font-size:12px;color:#C6D4E2;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hs.label }}</span></button>
 </sc-for>
 </div>
-<sc-if value="{{ sb.hasHeroNote }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#C6D4E2;margin-top:11px;line-height:1.4">{{ sb.heroNote }}</div></sc-if>
+</div>
 </sc-if>
 </section>
 <sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:18px 2px">Loading the scoreboard…</p></sc-if>
@@ -20632,12 +20639,14 @@ class Component extends DCLogic {
           style:'min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')
             +(four?';flex:0 0 50%'+(i%2?';border-left:1px solid #EAF1F8':'')+(i>1?';border-top:1px solid #EAF1F8':''):';flex:1'+(i?';border-left:1px solid #EAF1F8':''))}; }):[],
         /* The banner carries the three numbers for the whole program. */
-        hasHero:!!b, hero:b?[[b.totals.ft4!=null?b.totals.ft4+'%':'\u2014','','Commitments kept','commit'],
-            [String(b.totals.committed),' of '+b.totals.leaders,'Set for '+monthName,'commit'],
-            [String(b.totals.wins),'','Wins this quarter','wins']].map((x,i)=>({value:x[0],of:x[1],label:x[2],
-              onTap:()=>this.setState({sbView:x[3],sbFilter:'all'}),
-              style:'flex:1;min-width:0;background:none;border:none;padding:0 6px 0 '+(i?'12px':'0')+';text-align:left;font-family:inherit;cursor:pointer'+(i?';border-left:1px solid rgba(255,255,255,.16)':'')})):[],
-        hasHeroNote:!!b&&!!b.fundamental, heroNote:b&&b.fundamental?('This month\u2019s fundamental: '+b.fundamental):'',
+        hasHero:!!b,
+        ring:(()=>{ const p=b?b.totals.ft4:null; return {show:p!=null, pct:p+'%', onTap:()=>this.setState({sbView:'commit'}),
+          sub:'Across the whole group, over the last four months.',
+          style:'flex:none;width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#FADA01 '+(p||0)+'%, rgba(255,255,255,.16) 0)'}; })(),
+        hero:b?[[String(b.totals.committed),' of '+b.totals.leaders,'set for '+monthName,'commit'],
+            [String(b.totals.wins),'','wins this quarter','wins']].map(x=>({value:x[0],of:x[1],label:x[2],
+              onTap:()=>this.setState({sbView:x[3],sbFilter:'all'})})):[],
+        hasHeroNote:!!b&&!!b.fundamental, heroNote:b&&b.fundamental?('This month: '+b.fundamental):'',
         showStrip:false, showDots, monthLetters, wide:!!W, narrow:!W, valHead:showDots?'Last 4 months':'Wins',
         /* You against your team and everyone: the share of commitments rated
            green over the four months before this one. */
