@@ -6314,7 +6314,9 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ o.mom.onToggle }}" style="{{ o.mom.onStyle }}">{{ o.mom.onLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleSb }}" style="{{ o.mom.sbStyle }}">{{ o.mom.sbLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleLook }}" style="{{ o.mom.lookStyle }}">{{ o.mom.lookLabel }}</button>
-<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:7px 0 0">Scoreboard: its teams are this organization&rsquo;s &ldquo;Organizations represented&rdquo; list (under Tagline &amp; company values). New bottom bar and map: the floating bar on phones, and a map you can drag and pinch.</p>
+<button sc-camel-on-click="{{ o.mom.onToggleNotes }}" style="{{ o.mom.notesStyle }}">{{ o.mom.notesLabel }}</button>
+<sc-if value="{{ o.mom.showCC }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onToggleCC }}" style="{{ o.mom.ccStyle }}">{{ o.mom.ccLabel }}</button></sc-if>
+<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:7px 0 0">Scoreboard: its teams are this organization&rsquo;s &ldquo;Organizations represented&rdquo; list (under Tagline &amp; company values). New bottom bar and map: the floating bar on phones, and a map you can drag and pinch. 1:1 Notes: the coaching tab members with a coach file see. Champion&rsquo;s Circle layout: Inbox and monthly session groups; turn it off to lay this group out like every other organization (Resources).</p>
 <sc-if value="{{ o.mom.offNote }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px;color:#8F2D13;font-weight:700;line-height:1.5;margin:7px 0 0">Off: members do not see Momentum and nothing is sent. Tap the button, then press Save below.</p></sc-if>
 <div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E;margin:22px 0 4px">Momentum messages</div>
 <p style="font-size:12.5px;color:#7E8D9C;line-height:1.55;margin:0 0 4px">A written message or a video each week. At the time you choose, everyone in this organization gets an email and a phone notification, and it appears under Resources &rarr; Momentum.</p>
@@ -24776,6 +24778,15 @@ class Component extends DCLogic {
           onToggle:()=>this.stageOrg(code,{momentumEnabled:!on}),
           sbLabel:this.orgVal(o,'scoreboardEnabled',false)?'Scoreboard is ON':'Scoreboard is OFF',
           sbStyle:sw(!!this.orgVal(o,'scoreboardEnabled',false)), onToggleSb:()=>this.stageOrg(code,{scoreboardEnabled:!this.orgVal(o,'scoreboardEnabled',false)}),
+          /* The Champion's Circle has its own layout (Inbox, monthly session
+             groups, the coach's client list). Off makes it a standard group,
+             laid out like every other organization. Shown only for it. */
+          showCC:/champion.?s?\s*circle/i.test(String(o.name||''))||!!this.orgVal(o,'orgType',''),
+          ccLabel:this.ccGroup(Object.assign({},o,{orgType:this.orgVal(o,'orgType','')}))?"Champion's Circle layout is ON":"Champion's Circle layout is OFF (standard)",
+          ccStyle:sw(this.ccGroup(Object.assign({},o,{orgType:this.orgVal(o,'orgType','')}))),
+          onToggleCC:()=>this.stageOrg(code,{orgType:this.ccGroup(Object.assign({},o,{orgType:this.orgVal(o,'orgType','')}))?'org':'cc'}),
+          notesLabel:this.orgVal(o,'notesOff',false)?'1:1 Notes tab is OFF':'1:1 Notes tab is ON',
+          notesStyle:sw(!this.orgVal(o,'notesOff',false)), onToggleNotes:()=>this.stageOrg(code,{notesOff:!this.orgVal(o,'notesOff',false)}),
           lookLabel:this.orgVal(o,'newLook',false)?'New bottom bar and map are ON':'New bottom bar and map are OFF',
           lookStyle:sw(!!this.orgVal(o,'newLook',false)), onToggleLook:()=>this.stageOrg(code,{newLook:!this.orgVal(o,'newLook',false)}),
           offNote:!on, formId:'jj-mom-form-'+code,
@@ -26098,7 +26109,8 @@ class Component extends DCLogic {
       const cd=(cdRaw&&cdRaw.on!==false)?cdRaw:null;
       // Coaching happens in the Champion's Circle; elsewhere he is a member.
       const isCoachUser=this.isClientCoach()&&this.ccGroup();
-      v.hasCoachTab=!!cd||isCoachUser;
+      /* An organization can go without the 1:1 tab altogether (Studio). */
+      v.hasCoachTab=(!!cd||isCoachUser)&&!(s.org&&s.org.notesOff);
       const coachName=(cd&&cd.coach)||'your coach';
       v.coachTabLabel=isCoachUser?'My Clients':((cd&&cd.tab)||'1:1 Notes');
       const STAT={'On Track':'#3E9E6A','Progressing':'#D4B400','Off Track':'#D5502B',
