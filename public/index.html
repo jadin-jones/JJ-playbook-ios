@@ -4708,6 +4708,16 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ sb.isCommit }}" hint-placeholder-val="{{ true }}">
 <div>
+<sc-if value="{{ sb.spot.show }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:10px;margin-bottom:12px">
+<sc-for list="{{ sb.spot.items }}" as="sp" hint-placeholder-count="2">
+<div style="{{ sp.style }}"><div style="font-weight:800;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">{{ sp.label }}</div>
+<sc-if value="{{ sp.hasLogo }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ sp.logo }}" alt="{{ sp.alt }}" style="display:block;height:40px;max-width:100%;object-fit:contain;margin:7px auto 0"></sc-if>
+<sc-if value="{{ sp.noLogo }}" hint-placeholder-val="{{ true }}"><div style="font-weight:900;font-size:17px;color:#0C1B2E;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ sp.name }}</div></sc-if>
+<div style="font-size:11.5px;font-weight:700;color:#5A6B7E;margin-top:4px">{{ sp.sub }}</div></div>
+</sc-for>
+</div>
+</sc-if>
 <sc-if value="{{ sb.cmp.show }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
 <div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">You, your team and the community</div>
@@ -4736,16 +4746,6 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ sb.isTeams }}" hint-placeholder-val="{{ false }}">
 <div>
-<sc-if value="{{ sb.spot.show }}" hint-placeholder-val="{{ false }}">
-<div style="display:flex;gap:10px;margin:12px 0 0">
-<sc-for list="{{ sb.spot.items }}" as="sp" hint-placeholder-count="2">
-<div style="{{ sp.style }}"><div style="font-weight:800;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">{{ sp.label }}</div>
-<sc-if value="{{ sp.hasLogo }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ sp.logo }}" alt="{{ sp.alt }}" style="display:block;height:40px;max-width:100%;object-fit:contain;margin:7px auto 0"></sc-if>
-<sc-if value="{{ sp.noLogo }}" hint-placeholder-val="{{ true }}"><div style="font-weight:900;font-size:17px;color:#0C1B2E;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ sp.name }}</div></sc-if>
-<div style="font-size:11.5px;font-weight:700;color:#5A6B7E;margin-top:4px">{{ sp.sub }}</div></div>
-</sc-for>
-</div>
-</sc-if>
 <sc-if value="{{ sb.hasOthers }}" hint-placeholder-val="{{ true }}">
 <div>
 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 2px 8px"><span style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">{{ sb.othersHead }}</span><span style="font-size:11.5px;font-weight:700;color:#7E8D9C">{{ sb.teamsHint }}</span></div>
