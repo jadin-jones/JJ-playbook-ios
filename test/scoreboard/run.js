@@ -142,12 +142,14 @@ const call = async (who, method, body, code) => {
   r = await call('bill@foth.com', 'POST', { action: 'rate', rating: 'yellow', note: ' two of three  sent ' });
   assert.deepStrictEqual([r.s, r.b.me.toRate, r.b.totals.onTrack, r.b.totals.rated], [200, null, 0, 1]);
   const dots = r.b.teams[0].leaders[0].months;
-  assert.deepStrictEqual(dots.map(d => d.m + ':' + d.rating + ':' + d.set), ['2026-11::false', '2026-12::false', '2027-01:yellow:true', '2027-02::true']);
+  assert.deepStrictEqual(dots.map(d => d.m + ':' + d.rating + ':' + d.set), ['2026-10::false', '2026-11::false', '2026-12::false', '2027-01:yellow:true', '2027-02::true']);
+  assert.deepStrictEqual([dots[3].text, r.b.teams[0].leaders[0].ft, r.b.teams[0].leaders[0].streak], ['Send closeout docs to agencies', 0, 0]);
   assert.strictEqual(val('sb:' + C).commits['2027-01'][bill].ratingNote, 'two of three sent');
   assert.deepStrictEqual([(await call('bill@foth.com', 'POST', { action: 'rate', rating: 'green' })).s], [409]);   // once
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'rate-fix', idkey: bill, rating: 'green' })).s, 403);
   r = await call('charlie@jadin-jones.com', 'POST', { action: 'rate-fix', idkey: bill, rating: 'green' });
-  assert.deepStrictEqual([r.b.totals.onTrack, r.b.teams[0].leaders[0].months[2].rating], [100, 'green']);
+  assert.deepStrictEqual([r.b.totals.onTrack, r.b.teams[0].leaders[0].months[3].rating], [100, 'green']);
+  assert.deepStrictEqual([r.b.teams[0].leaders[0].ft, r.b.teams[0].leaders[0].streak, r.b.teams[0].ft4, r.b.totals.ft4], [100, 1, 100, 100]);
   r = await call('charlie@jadin-jones.com', 'POST', { action: 'rate-fix', idkey: bill, rating: '' });
   assert.strictEqual((await call('bill@foth.com', 'GET')).b.me.toRate.month, '2027-01');                          // cleared: can rate again
   await call('bill@foth.com', 'POST', { action: 'rate', rating: 'green' });
