@@ -6473,9 +6473,10 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ o.mom.onToggle }}" style="{{ o.mom.onStyle }}">{{ o.mom.onLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleSb }}" style="{{ o.mom.sbStyle }}">{{ o.mom.sbLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleLook }}" style="{{ o.mom.lookStyle }}">{{ o.mom.lookLabel }}</button>
+<button sc-camel-on-click="{{ o.mom.onTogglePhone }}" style="{{ o.mom.phoneStyle }}">{{ o.mom.phoneLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleNotes }}" style="{{ o.mom.notesStyle }}">{{ o.mom.notesLabel }}</button>
 <sc-if value="{{ o.mom.showCC }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onToggleCC }}" style="{{ o.mom.ccStyle }}">{{ o.mom.ccLabel }}</button></sc-if>
-<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:7px 0 0">Scoreboard: its teams are this organization&rsquo;s &ldquo;Organizations represented&rdquo; list (under Tagline &amp; company values). New bottom bar and map: the floating bar on phones, and a map you can drag and pinch. 1:1 Notes: the coaching tab members with a coach file see. Champion&rsquo;s Circle layout: Inbox and monthly session groups; turn it off to lay this group out like every other organization (Resources).</p>
+<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:7px 0 0">Scoreboard: its teams are this organization&rsquo;s &ldquo;Organizations represented&rdquo; list (under Tagline &amp; company values). New bottom bar and map: the floating bar on phones, and a map you can drag and pinch. Get it on your phone: on a computer, a card under the menu with a QR code and step-by-step pictures for adding the Playbook to a phone&rsquo;s home screen. 1:1 Notes: the coaching tab members with a coach file see. Champion&rsquo;s Circle layout: Inbox and monthly session groups; turn it off to lay this group out like every other organization (Resources).</p>
 <sc-if value="{{ o.mom.offNote }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px;color:#8F2D13;font-weight:700;line-height:1.5;margin:7px 0 0">Off: members do not see Momentum and nothing is sent. Tap the button, then press Save below.</p></sc-if>
 <div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E;margin:22px 0 4px">Momentum messages</div>
 <p style="font-size:12.5px;color:#7E8D9C;line-height:1.55;margin:0 0 4px">A written message or a video each week. At the time you choose, everyone in this organization gets an email and a phone notification, and it appears under Resources &rarr; Momentum.</p>
@@ -8664,6 +8665,30 @@ Or upload an image
 </sc-if>
 </main>
 
+<sc-if value="{{ phoneGuide.show }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;z-index:13000;background:rgba(7,20,38,.72);display:flex;align-items:center;justify-content:center;padding:0">
+<div style="{{ phoneGuide.cardStyle }}">
+<div style="flex:none;padding:14px 16px 10px;border-bottom:1px solid #EAF1F8">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="font-weight:900;font-size:16px;color:#0C1B2E">Add the Playbook to your phone</div><button sc-camel-on-click="{{ phoneGuide.onClose }}" aria-label="Close" style="flex:none;width:40px;height:40px;border:1px solid #C6D4E2;background:#fff;border-radius:10px;font-family:inherit;font-weight:900;font-size:16px;color:#0C1B2E;cursor:pointer">&#10005;</button></div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<sc-for list="{{ phoneGuide.os }}" as="po" hint-placeholder-count="2">
+<button sc-camel-on-click="{{ po.onTap }}" style="{{ po.style }}">{{ po.label }}</button>
+</sc-for>
+</div>
+</div>
+<div style="flex:1 1 auto;min-height:0;overflow:auto;background:#F3F7FB;text-align:center">
+<img sc-camel-src="{{ phoneGuide.src }}" alt="{{ phoneGuide.alt }}" style="display:block;width:100%;max-width:400px;height:auto;margin:0 auto">
+</div>
+<div style="flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #EAF1F8;background:#fff">
+<div style="text-align:center;font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-bottom:8px">{{ phoneGuide.count }}</div>
+<div style="display:flex;gap:10px;align-items:center">
+<sc-if value="{{ phoneGuide.canBack }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ phoneGuide.onBack }}" style="flex:none;background:#fff;border:1px solid #C6D4E2;border-radius:12px;padding:0 18px;font-family:inherit;font-weight:800;font-size:13px;color:#37475C;cursor:pointer;min-height:54px">Back</button></sc-if>
+<button sc-camel-on-click="{{ phoneGuide.onNext }}" style="flex:1;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:0 12px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:54px">{{ phoneGuide.nextLabel }}</button>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{ showTabs }}" hint-placeholder-val="{{ false }}">
 <nav style="{{ navOuterStyle }}">
 <sc-if value="{{ isWide }}" hint-placeholder-val="{{ false }}">
@@ -8701,6 +8726,15 @@ Or upload an image
 </div>
 </sc-if>
 </sc-for>
+<sc-if value="{{ phoneCard.show }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:22px;background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:16px 14px;text-align:center">
+<div style="font-weight:800;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#00A3E0">Best on your phone</div>
+<div style="font-weight:900;font-size:15.5px;line-height:1.25;color:#0C1B2E;margin-top:6px">Get the Playbook on your phone</div>
+<img sc-camel-src="{{ phoneCard.qr }}" alt="QR code that opens the Playbook on your phone" style="display:block;width:148px;height:148px;margin:12px auto 0;image-rendering:pixelated">
+<div style="font-size:12.5px;line-height:1.5;color:#37475C;margin-top:10px">Open your phone&rsquo;s camera and point it at this square. Your phone shows you each step.</div>
+<button sc-camel-on-click="{{ phoneCard.onSteps }}" style="width:100%;margin-top:12px;background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px">Show me the steps</button>
+</div>
+</sc-if>
 </div>
 </nav>
 </sc-if>
@@ -11281,6 +11315,7 @@ class Component extends DCLogic {
       previewMode:false, drafts:{}, playing:{}, cel:null, toast:'', toastErr:false, known:null,
       theme:'light',
       hubTab:'updates', updates:[], events:[], chatMsgs:[], chatDraft:'', chatSending:false,
+      phoneOpen:false, phoneOS:'ios', phoneStep:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0,
       chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
@@ -11303,6 +11338,8 @@ class Component extends DCLogic {
       this.startSplash();
       /* ?pushask=1 forces the notification prompt open — a way to look at it
          without resetting a device's permission or retaking the baseline. */
+      /* Arrived from the QR code on a phone that has not got the icon yet. */
+      try{ if(/[?&]install=1/.test(location.search)&&this.phoneKind()&&!this.phoneInstalled()) setTimeout(()=>this.phoneOpen(),600); }catch(e){}
       try{ if(/[?&]pushask=1/.test(location.search)) setTimeout(()=>this.setState({pushAsk:true}),1200); }catch(e){}
       // first measure can run on the fallback face; redo it once Montserrat lands
       try{ document.fonts&&document.fonts.ready.then(()=>{ pyrResetMeasure(); this.forceUpdate(); }); }catch(e){}
@@ -14098,6 +14135,23 @@ class Component extends DCLogic {
   /* An explicit org type wins; older orgs with no type fall back to the name so
      nothing that worked yesterday stops working today. */
 
+
+  /* ---- Getting the Playbook onto a phone ----
+     On a computer, a card under the menu shows a QR code; scanning it opens
+     the site on the phone at ?install=1, where a walkthrough shows every
+     step with a picture of what is on screen and the thing to tap marked.
+     The same walkthrough opens on the computer from "Show me the steps".
+     A website cannot add itself to a home screen: these are the steps. */
+  phoneKind(){ const ua=navigator.userAgent||'';
+    if(/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)) return 'ios';
+    if(/Android/i.test(ua)) return 'android'; return ''; }
+  phoneInstalled(){ try{ return !!(navigator.standalone||window.matchMedia('(display-mode: standalone)').matches); }catch(e){ return false; } }
+  phoneSteps(os){ const n=os==='android'?4:12, pre=os==='android'?'android':'ios';
+    const alt=os==='android'
+      ? ['In Chrome, tap the three dots in the top right corner','Tap Add to Home screen','Tap Install','Open JJ Playbook from your home screen and sign in']
+      : ['In Safari, tap the menu button by the address','Tap Share','Tap View More','Tap Add to Home Screen','Tap Add','Open JJ Playbook from your home screen','Type your work email and password','Tap Sign in with email','Tap your group','Tap Turn on notifications','Tap Allow','You are in'];
+    return Array.from({length:n},(_,i)=>({src:'/assets/install/'+pre+'-'+String(i+1).padStart(2,'0')+'.jpg',alt:alt[i]})); }
+  phoneOpen(os){ this.setState({phoneOpen:true,phoneOS:os||this.phoneKind()||'ios',phoneStep:0}); }
 
   /* ---- Weekly Momentum messages ----
      A written message or a video each week for a program an admin has turned
@@ -20314,6 +20368,23 @@ class Component extends DCLogic {
             if(t.k==='members') this.loadMembers(s.code); }) }));
 
 
+
+    /* ---- Getting the Playbook onto a phone ---- */
+    { const dev=/dev/i.test(location.hostname);
+      v.phoneCard={show:!!W&&s.role==='leader'&&!s.previewMode&&!!(s.org&&s.org.phoneHelp),
+        qr:'/assets/install/'+(dev?'qr-dev':'qr-live')+'.png', onSteps:()=>this.phoneOpen('ios')};
+      const os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
+      const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;min-height:42px;border:1.5px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
+      v.phoneGuide={show:!!s.phoneOpen, src:steps[i].src, alt:steps[i].alt,
+        count:(os==='android'?'Android':'iPhone')+' · '+(i+1)+' of '+steps.length,
+        os:[['ios','iPhone'],['android','Android']].map(x=>({label:x[1],style:chip(os===x[0]),onTap:()=>this.setState({phoneOS:x[0],phoneStep:0})})),
+        isAndroid:os==='android',
+        canBack:i>0, onBack:()=>this.setState({phoneStep:i-1}),
+        nextLabel:last?'All done':'I did it. Next →',
+        onNext:()=>{ if(last) this.setState({phoneOpen:false}); else this.setState({phoneStep:i+1}); },
+        onClose:()=>this.setState({phoneOpen:false}),
+        cardStyle:'position:relative;background:#fff;width:100%;max-width:'+(W?'440px':'100%')+';max-height:100%;display:flex;flex-direction:column;'+(W?'border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden':'height:100%')};
+    }
     /* ---- Weekly Momentum messages ---- */
     { const b=s.mom&&s.mom.code===s.code?s.mom:null;
       const msgs=b?b.messages.filter(m=>m.at<=b.now):[];
@@ -25008,6 +25079,8 @@ class Component extends DCLogic {
           onToggleCC:()=>this.stageOrg(code,{orgType:this.ccGroup(Object.assign({},o,{orgType:this.orgVal(o,'orgType','')}))?'org':'cc'}),
           notesLabel:this.orgVal(o,'notesOff',false)?'1:1 Notes tab is OFF':'1:1 Notes tab is ON',
           notesStyle:sw(!this.orgVal(o,'notesOff',false)), onToggleNotes:()=>this.stageOrg(code,{notesOff:!this.orgVal(o,'notesOff',false)}),
+          phoneLabel:this.orgVal(o,'phoneHelp',false)?'Get it on your phone card is ON':'Get it on your phone card is OFF',
+          phoneStyle:sw(!!this.orgVal(o,'phoneHelp',false)), onTogglePhone:()=>this.stageOrg(code,{phoneHelp:!this.orgVal(o,'phoneHelp',false)}),
           lookLabel:this.orgVal(o,'newLook',false)?'New bottom bar and map are ON':'New bottom bar and map are OFF',
           lookStyle:sw(!!this.orgVal(o,'newLook',false)), onToggleLook:()=>this.stageOrg(code,{newLook:!this.orgVal(o,'newLook',false)}),
           offNote:!on, formId:'jj-mom-form-'+code,
