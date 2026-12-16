@@ -4848,27 +4848,20 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ sb.isWins }}" hint-placeholder-val="{{ false }}">
 <div>
-<sc-if value="{{ sb.cmp.hasWins }}" hint-placeholder-val="{{ false }}">
-<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px;margin-bottom:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:8px">Your wins this quarter</div>
-<sc-for list="{{ sb.cmp.wins }}" as="cw" hint-placeholder-count="3">
-<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="{{ cw.labelStyle }}">{{ cw.label }}</span><span style="flex:1;display:block;height:10px;background:#EAF1F8;border-radius:5px;overflow:hidden"><span style="{{ cw.barStyle }}"></span></span><span style="flex:none;width:32px;text-align:right;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ cw.val }}</span></div>
-</sc-for>
-</section>
-</sc-if>
-<div style="display:flex;gap:6px;margin-bottom:10px">
-<sc-for list="{{ sb.filters }}" as="sf" hint-placeholder-count="3">
-<button sc-camel-on-click="{{ sf.onTap }}" style="{{ sf.style }}">{{ sf.label }}</button>
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin:2px 2px 8px">Wins this quarter</div>
+<div style="display:flex;gap:8px;margin-bottom:12px">
+<sc-for list="{{ sb.winTiles }}" as="wt" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ wt.onTap }}" style="{{ wt.style }}"><span style="display:block;font-weight:900;font-size:26px;line-height:1">{{ wt.val }}</span><span style="{{ wt.labelStyle }}">{{ wt.label }}</span></button>
 </sc-for>
 </div>
-<sc-if value="{{ sb.hasCount }}" hint-placeholder-val="{{ false }}"><p style="font-size:11.5px;font-weight:700;color:#7E8D9C;margin:0 2px 10px">{{ sb.countLabel }}</p></sc-if>
+<div style="font-size:12px;font-weight:700;color:#5A6B7E;margin:0 2px 8px">{{ sb.winsHead }}</div>
 <sc-if value="{{ sb.winsEmpty }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:22px 16px;text-align:center"><p style="font-size:14px;color:#37475C;margin:0 0 14px;line-height:1.5">{{ sb.emptyText }}</p><button sc-camel-on-click="{{ sb.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:14px 22px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:48px">+ Log a win</button></div>
 </sc-if>
 <sc-if value="{{ sb.hasWins }}" hint-placeholder-val="{{ true }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
 <sc-for list="{{ sb.wins }}" as="w" hint-placeholder-count="3">
-<div style="{{ w.style }}"><div style="font-weight:800;font-size:14.5px;line-height:1.35;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</div><div style="font-size:11.5px;color:#7E8D9C;margin-top:3px">{{ w.meta }}</div>
+<div style="{{ w.style }}"><div style="display:flex;align-items:center;gap:10px"><span style="{{ w.avStyle }}">{{ w.initials }}</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:900;font-size:13.5px;color:#0C1B2E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ w.who }}</span><span style="display:block;font-size:11.5px;color:#7E8D9C;margin-top:1px">{{ w.sub }}</span></span></div><div style="font-size:14.5px;line-height:1.4;color:#1B2B40;margin-top:8px;overflow-wrap:anywhere">{{ w.text }}</div>
 <sc-if value="{{ w.hasActions }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;gap:4px;margin:6px 0 -6px -8px">
 <sc-if value="{{ w.canEdit }}" hint-placeholder-val="{{ false }}"><span><button sc-camel-on-click="{{ w.onEdit }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#00A3E0;cursor:pointer;min-height:36px">Edit</button><button sc-camel-on-click="{{ w.onDelete }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#00A3E0;cursor:pointer;min-height:36px">Delete</button></span></sc-if>
@@ -20873,12 +20866,21 @@ class Component extends DCLogic {
             rows:t.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}; }),
         filters:[['mine','Mine'],['team','My team'],['all','Community']].map(x=>({label:x[1],style:chip(filt===x[0]),
           onTap:()=>this.setState({sbFilter:x[0]})})),
+        winTiles:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
+          return [['mine','You',meRow?meRow.wins:0],['team','Your team',mine?mine.wins:0],['all','Community',b?b.totals.wins:0]].map(x=>{ const on=filt===x[0];
+            return {label:x[1], val:String(x[2]||0), onTap:()=>this.setState({sbFilter:x[0]}),
+              labelStyle:'display:block;margin-top:6px;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:'+(on?'#C6D4E2':'#5A6B7E'),
+              style:'flex:1;min-width:0;border-radius:14px;padding:13px 6px 11px;font-family:inherit;text-align:center;cursor:pointer;min-height:68px;'+(on?'background:#0C2647;color:#fff;border:1.5px solid #0C2647':'background:#fff;color:#0C1B2E;border:1.5px solid #DCE6F0')}; }); })(),
+        winsHead:filt==='mine'?'Showing your wins':(filt==='team'?('Showing '+(me.team?this.sbShort(me.team):'your team')+' wins'):'Showing every win in the community'),
         hasCount:!!b&&filt!=='all',
         countLabel:filt==='mine'?('Your wins this quarter: '+list.length):((me.team||'Your team')+' wins this quarter: '+list.length),
         winsEmpty:!!b&&!list.length,
         emptyText:filt==='mine'?'You have not logged a win this quarter yet.':(filt==='team'?'No wins from your team yet this quarter.':'No wins yet this quarter. Be the first to log one.'),
         hasWins:list.length>0,
         wins:list.map((w,i)=>({text:w.text,
+          who:w.mine?'You':w.name, sub:(w.team?this.sbShort(w.team)+' \u00b7 ':'')+this.sbAgo(w.at,b.now),
+          initials:String(w.name||'?').split(/\s+/).map(x=>x.charAt(0)).slice(0,2).join('').toUpperCase(),
+          avStyle:'flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff;background:'+(w.mine?'#00A3E0':'#0C2647'),
           meta:(w.mine?'You':w.name)+(filt==='all'&&w.team?' · '+this.sbShort(w.team):'')+' · '+this.sbAgo(w.at,b.now),
           canEdit:!!w.canEdit, canHide:!!me.isAdmin&&!w.canEdit, hasActions:!!w.canEdit||!!me.isAdmin,
           onEdit:()=>this.sbOpenSheet('win',w), onDelete:()=>this.sbDeleteWin(w), onHide:()=>this.sbHideWin(w),
