@@ -20,6 +20,8 @@
  *   'commit-fix'  { idkey, text }   correct someone's commitment for this month
  *   'rate-fix'    { idkey, rating } correct (or, with '', clear) someone's rating
  *                 of last month's commitment
+ *   'import'      { entries: [{ idkey, rating?, commit? }] }   from the Zoom
+ *                 chat: fills in what a leader has not entered themselves
  *   'settings'    { fundamental?, buffalo?, goals?, teams? }
  *
  * Everything is kept in one record, sb:CODE, that only these functions touch
@@ -438,6 +440,37 @@ async function post(c, body, now) {
       m[idkey] = Object.assign({ at: now, name: who.name, rating: '' }, obj(m[idkey]), { text, fixedBy: c.email, fixedAt: now });
     })) || reply(200, { ok: true });
   }
+  /* What leaders typed in the Zoom chat, read in the app and sent here by an
+     admin: a rating for last month and/or a commitment for this month, per
+     leader. It only fills gaps: anything a leader already entered themselves
+     is left alone. */
+  if (action === 'import') {
+    const month = monthOf(now), prev = monthsBack(now, 2)[0], names = teamNames(c.org);
+    const list = arr(body.entries).slice(0, 300);
+    const done = { ratings: 0, commits: 0, kept: 0, noLast: 0, unknown: 0 };
+    const refused = await change(code, sb => {
+      done.ratings = done.commits = done.kept = done.noLast = done.unknown = 0;
+      list.forEach(en => {
+        const who = people.find(p => p.idkey === String((en && en.idkey) || ''));
+        if (!who) { done.unknown++; return; }
+        const rating = String(en.rating || ''), text = oneLine(en.commit, COMMIT_MAX);
+        if (RATINGS.indexOf(rating) >= 0) {
+          const e = obj(sb.commits[prev])[who.idkey];
+          if (!e || !e.text) done.noLast++;
+          else if (e.rating) done.kept++;
+          else { e.rating = rating; e.ratedAt = now; e.source = 'zoom'; e.enteredBy = c.email; done.ratings++; }
+        }
+        if (text) {
+          const m = sb.commits[month] = obj(sb.commits[month]);
+          if (m[who.idkey] && m[who.idkey].text) done.kept++;
+          else { m[who.idkey] = { text, at: now, name: who.name, team: teamOf(sb, names, who.idkey, who.email), rating: '', source: 'zoom', enteredBy: c.email }; done.commits++; }
+        }
+      });
+    });
+    if (refused) return refused;
+    c.imported = done;
+    return reply(200, { ok: true });
+  }
   if (action === 'settings') {
     const names = teamNames(c.org);
     return (await change(code, sb => {
@@ -480,7 +513,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       if (r.statusCode !== 200) return r;
       // Answer with the fresh board so the screen updates in one round trip.
       const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
-      return reply(200, board(c, sb, people, now));
+      return reply(200, Object.assign(board(c, sb, people, now), c.imported ? { imported: c.imported } : {}));
     }
     return reply(405, { error: 'GET or POST only' });
   } catch (e) {
