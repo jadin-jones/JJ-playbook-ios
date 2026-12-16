@@ -4683,6 +4683,16 @@ sc-if,sc-for{display:none!important}
 <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.rateTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px;line-height:1.4">{{ sb.rateText }}</div></div>
 </div>
 </sc-if>
+<sc-if value="{{ sb.pulse.show }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1.5px solid #0C2647;border-radius:16px;padding:14px 16px;margin-bottom:12px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">Halfway check</div>
+<div style="font-weight:900;font-size:16.5px;color:#0C1B2E;margin-top:4px">How is your commitment going?</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button sc-camel-on-click="{{ sb.pulse.onOn }}" style="flex:1;background:#3E9E6A;color:#fff;border:none;border-radius:12px;padding:14px 6px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:52px">On track</button>
+<button sc-camel-on-click="{{ sb.pulse.onBehind }}" style="flex:1;background:#E0A100;color:#fff;border:none;border-radius:12px;padding:14px 6px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:52px">Behind</button>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{ sb.showPrompt }}" hint-placeholder-val="{{ false }}">
 <div style="background:#FFF8D6;border:1.5px solid #FADA01;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px">
 <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.promptTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px;line-height:1.4">{{ sb.promptSub }}</div></div>
@@ -4773,6 +4783,10 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb.isAdmin }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:16px;padding:16px">
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;color:#D5502B">Admin only</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">For the call</div>
+<sc-for list="{{ sb.admin.call }}" as="cl" hint-placeholder-count="3">
+<div style="margin-top:8px;font-size:13px;line-height:1.5;color:#37475C"><b style="color:#0C1B2E">{{ cl.label }}</b> {{ cl.names }}</div>
+</sc-for>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">Fundamental this month</div>
 <div style="display:flex;gap:8px;margin-top:6px"><input type="text" value="{{ sb.admin.fundamental }}" sc-camel-on-change="{{ sb.admin.onFundamental }}" placeholder="Energy" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:11px 12px;font-size:14px;font-family:inherit"><button sc-camel-on-click="{{ sb.admin.onSaveFundamental }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 16px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:16px">Each team's goal</div>
@@ -4860,6 +4874,16 @@ sc-if,sc-for{display:none!important}
 <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.rateTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px;line-height:1.4">{{ sb.rateText }}</div></div>
 </div>
 </sc-if>
+<sc-if value="{{ sb.pulse.show }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1.5px solid #0C2647;border-radius:16px;padding:14px 16px;margin-bottom:12px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">Halfway check</div>
+<div style="font-weight:900;font-size:16.5px;color:#0C1B2E;margin-top:4px">How is your commitment going?</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button sc-camel-on-click="{{ sb.pulse.onOn }}" style="flex:1;background:#3E9E6A;color:#fff;border:none;border-radius:12px;padding:14px 6px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:52px">On track</button>
+<button sc-camel-on-click="{{ sb.pulse.onBehind }}" style="flex:1;background:#E0A100;color:#fff;border:none;border-radius:12px;padding:14px 6px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:52px">Behind</button>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{ sb.showPrompt }}" hint-placeholder-val="{{ false }}">
 <div style="background:#FFF8D6;border:1.5px solid #FADA01;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px">
 <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.promptTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px;line-height:1.4">{{ sb.promptSub }}</div></div>
@@ -4936,6 +4960,10 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb.isAdmin }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:16px;padding:16px">
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;color:#D5502B">Admin only</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">For the call</div>
+<sc-for list="{{ sb.admin.call }}" as="cl" hint-placeholder-count="3">
+<div style="margin-top:8px;font-size:13px;line-height:1.5;color:#37475C"><b style="color:#0C1B2E">{{ cl.label }}</b> {{ cl.names }}</div>
+</sc-for>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">Fundamental this month</div>
 <div style="display:flex;gap:8px;margin-top:6px"><input type="text" value="{{ sb.admin.fundamental }}" sc-camel-on-change="{{ sb.admin.onFundamental }}" placeholder="Energy" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:11px 12px;font-size:14px;font-family:inherit"><button sc-camel-on-click="{{ sb.admin.onSaveFundamental }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 16px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div>
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:16px">Each team's goal</div>
@@ -20630,6 +20658,10 @@ class Component extends DCLogic {
           style:'min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')
             +(four?';flex:0 0 50%'+(i%2?';border-left:1px solid #EAF1F8':'')+(i>1?';border-top:1px solid #EAF1F8':''):';flex:1'+(i?';border-left:1px solid #EAF1F8':''))}; }):[],
         /* The banner carries the three numbers for the whole program. */
+        /* Halfway through the month: one tap to say how it is going. */
+        pulse:{show:!!b&&!!(me.pulse&&me.pulse.due), text:'\u201c'+(me.commit||'')+'\u201d',
+          onOn:()=>this.sbAct({action:'pulse',value:'on'},'Thanks. Keep going'),
+          onBehind:()=>this.sbAct({action:'pulse',value:'behind'},'Thanks for the honesty. There is still time')},
         /* The banner carries one thing: the leader's own commitment for the
            month. */
         mineNow:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
@@ -20730,7 +20762,14 @@ class Component extends DCLogic {
          leaders the app could not place from their email address. */
       if(me.isAdmin&&b){ const A=s.sbAdmin||{};
         const setA=(k,val)=>this.setState({sbAdmin:Object.assign({},this.state.sbAdmin,{[k]:val})});
-        sbv.admin={ fundamental:A.fundamental!==undefined?A.fundamental:(b.fundamental||''),
+        /* Who to talk to on the call, by name. */
+        const everyone=[]; b.teams.forEach(t=>t.leaders.forEach(l=>everyone.push({l,t:this.sbShort(t.name)})));
+        const lastM=b.months.length-2;
+        const pick=(label,fn)=>{ const xs=everyone.filter(x=>fn(x.l)); return {label:label+' ('+xs.length+'):', names:xs.length?xs.map(x=>x.l.name+' \u00b7 '+x.t).join(', '):'nobody'}; };
+        const call=[pick('Missed '+lastName,l=>l.last==='red'),pick('Partly done',l=>l.last==='yellow'),
+          pick('Not rated yet',l=>((l.months||[])[lastM]||{}).set&&!l.last),pick('No '+monthName+' commitment',l=>!l.commit),
+          pick('Behind at halfway',l=>l.pulse==='behind')];
+        sbv.admin={ call, fundamental:A.fundamental!==undefined?A.fundamental:(b.fundamental||''),
           onFundamental:e=>setA('fundamental',e.target.value),
           onSaveFundamental:async()=>{ const val=(this.state.sbAdmin||{}).fundamental;
             if(val===undefined) return; if(await this.sbAct({action:'settings',fundamental:val},'Saved')) setA('fundamental',undefined); },
@@ -20745,7 +20784,7 @@ class Component extends DCLogic {
           hasHidden:(b.hidden||[]).length>0,
           hidden:(b.hidden||[]).map(w=>({text:w.text, meta:w.name+' · '+this.sbShort(w.team),
             onShow:()=>this.sbAct({action:'hide',id:w.id,hidden:false},'Win is back on the board')})) };
-      } else sbv.admin={goals:[],unassigned:[],hidden:[]};
+      } else sbv.admin={call:[],goals:[],unassigned:[],hidden:[]};
       v.sb=sbv;
       /* The "Log a win" button: on the main screens of a program with a
          scoreboard, never over the chat box, a form or an open sheet. */

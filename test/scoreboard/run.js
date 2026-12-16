@@ -244,6 +244,31 @@ const call = async (who, method, body, code) => {
   clock = Date.parse('2027-09-07T16:00:00Z'); delete T.sessionCache[C];            // a month with no session and no time: once-only
   r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'none');
 
+  /* ---- the halfway check ---- */
+  put('events:' + C, [{ id: 'e9', startsAt: Date.parse('2027-10-05T16:00:00Z') }]); delete T.sessionCache[C]; setOrg({ checkinAt: 0 });
+  clock = Date.parse('2027-10-05T16:10:00Z');                                      // the call: Oct 5
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'October thing' })).s, 200);
+  assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'commit', text: 'Gina October' })).s, 200);
+  r = await call('bill@foth.com', 'GET'); assert.deepStrictEqual([r.b.me.pulse.due, r.b.me.pulse.value], [false, '']);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'pulse', value: 'on' })).b.code, 'not-yet');
+  const pushes = []; const pushEach = async list => { pushes.push(list); return list.length; };
+  let n = await fn.nudge(Date.parse('2027-10-18T15:00:00Z'), pushEach, () => 'https://x');   // day 18: a day early
+  assert.deepStrictEqual([n.programs, pushes.length], [0, 0]);
+  clock = Date.parse('2027-10-19T13:00:00Z');                                      // day 19, 8am Central: due in the app, too early to notify
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.me.pulse.due, true);
+  n = await fn.nudge(clock, pushEach, () => 'https://x'); assert.strictEqual(n.programs, 0);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'pulse', value: 'maybe' })).s, 400);
+  r = await call('bill@foth.com', 'POST', { action: 'pulse', value: 'behind' });
+  assert.deepStrictEqual([r.s, r.b.me.pulse.due, r.b.me.pulse.value, r.b.teams.find(t => t.name === 'Foth').leaders.find(l => l.idkey === bill).pulse], [200, false, 'behind', 'behind']);
+  assert.strictEqual((await call('jen@grande.com', 'POST', { action: 'pulse', value: 'on' })).s, 404);   // no commitment this month
+  clock = Date.parse('2027-10-19T15:00:00Z');                                      // 10am Central: the nudge goes to Gina only
+  n = await fn.nudge(clock, pushEach, () => 'https://x');
+  assert.deepStrictEqual([n.programs, n.people, pushes.length, pushes[0].map(x => x.idkey)], [1, 1, 1, [gina]]);
+  assert.ok(/Gina October/.test(pushes[0][0].body) && pushes[0][0].link === 'https://x/?go=sb%3A' + C);
+  n = await fn.nudge(clock + 3600000, pushEach, () => 'https://x'); assert.deepStrictEqual([n.programs, pushes.length], [0, 1]);   // once a month
+  assert.strictEqual(T.halfDay({ checkinAt: 0 }, Date.parse('2027-11-02T16:00:00Z')), 15);                                    // no session: the 15th
+  assert.strictEqual(T.halfDay({ _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
+
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');
