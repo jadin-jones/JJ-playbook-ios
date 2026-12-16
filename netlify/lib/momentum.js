@@ -68,7 +68,14 @@ function teaser(body, max) {
   return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.]+$/, '') + '...';
 }
 
-function render({ orgName, m, link, thumb, contact }) {
+/* The Champion's Circle calls its Resources tab Inbox, as the app does. */
+function tabName(org) {
+  const t = org && org.orgType;
+  const cc = t === 'cc' ? true : (t === 'org' ? false : /champion.?s?\s*circle/i.test(String((org && org.name) || '')));
+  return cc ? 'Inbox' : 'Resources';
+}
+
+function render({ orgName, m, link, thumb, contact, tab }) {
   const mail = String(contact || 'charlie@jadin-jones.com');
   const NAVY = '#033266', LIME = '#D9E244', INK = '#1D2B3A', MUTE = '#6B7A8C', PAGE = '#F4F6F9';
   const FONT = 'Montserrat,Arial,Helvetica,sans-serif';
@@ -77,7 +84,7 @@ function render({ orgName, m, link, thumb, contact }) {
   const cta = video ? "Watch this week's message" : "Read this week's message";
   const lead = video ? '' : teaser(m.body, 230);
   const subject = m.title;
-  const phone = 'This button may open in your browser. If you added the Playbook to your home screen, open that icon and tap Resources.';
+  const phone = 'This button may open in your browser. If you added the Playbook to your home screen, open that icon and tap ' + (tab || 'Resources') + '.';
   const text = ["This week's Momentum message: " + m.title].concat(m.sub ? [m.sub] : []).concat(lead ? ['', lead] : [])
     .concat(['', cta + ':', link, '', 'Viewing on your phone? ' + phone.replace('This button', 'The link'), '',
       'Questions? Contact ' + mail, 'Jadin | Jones Team']).join('\n');
@@ -106,7 +113,7 @@ function render({ orgName, m, link, thumb, contact }) {
     + '<td bgcolor="' + LIME + '" style="background:' + LIME + '">'
     + '<a href="' + esc(link) + '" style="display:inline-block;padding:15px 34px;border:1px solid ' + LIME + ';font-family:' + FONT + ';font-size:14px;font-weight:800;color:' + NAVY + ';text-decoration:none">' + esc(cta) + '</a>'
     + '</td></tr></table>'
-    + '<p style="margin:26px 0 0;font-family:' + FONT + ';font-size:12px;line-height:1.5;color:' + MUTE + '">Sent each week to the ' + esc(orgName) + '.</p>'
+    + '<p style="margin:26px 0 0;font-family:' + FONT + ';font-size:12px;line-height:1.5;color:' + MUTE + '">Sent each week to ' + esc(orgName) + '.</p>'
     + '</td></tr>'
     + '<tr><td align="center" style="padding:18px 24px 0">'
     + '<p style="margin:0 0 10px;font-family:' + FONT + ';font-size:12px;line-height:1.6;color:' + MUTE + '"><b style="color:' + INK + '">Viewing on your phone?</b> ' + phone + '</p>'
@@ -151,7 +158,7 @@ async function pushTo(code, idkeys, m) {
 async function mailTo(code, org, m, people, opts) {
   const o = opts || {}, started = Date.now(), budget = o.budgetMs || 20000;
   const replyTo = env('RELEASE_EMAIL_REPLY_TO') || 'charlie@jadin-jones.com';
-  const mail = render({ orgName: org.name || code, m, link: linkFor(code, m.id), thumb: m.thumb ? thumbUrl(code, m) : '' });
+  const mail = render({ orgName: org.name || code, m, link: linkFor(code, m.id), thumb: m.thumb ? thumbUrl(code, m) : '', tab: tabName(org) });
   const stats = { sent: 0, failed: 0, outOfTime: false };
   m.done = m.done || {}; m.failed = m.failed || {};
   for (const p of people) {
