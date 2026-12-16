@@ -4900,12 +4900,14 @@ sc-if,sc-for{display:none!important}
 </button>
 </sc-for>
 </div>
+<sc-if value="{{ mapNew }}" hint-placeholder-val="{{ false }}">
 <div style="position:absolute;z-index:3;top:10px;right:10px;display:flex;flex-direction:column;gap:8px">
 <button sc-camel-on-click="{{ onMapPlus }}" title="Zoom in" aria-label="Zoom in" style="{{ mapBtnStyle }}">+</button>
 <button sc-camel-on-click="{{ onMapMinus }}" title="Zoom out" aria-label="Zoom out" style="{{ mapBtnStyle }}">&minus;</button>
 </div>
+</sc-if>
 </div>
-<p style="font-size:11.5px;color:#9DAAB8;margin:7px 0 0;text-align:center">{{ mapHint }}</p>
+<sc-if value="{{ mapNew }}" hint-placeholder-val="{{ false }}"><p style="font-size:11.5px;color:#9DAAB8;margin:7px 0 0;text-align:center">{{ mapHint }}</p></sc-if>
 <sc-if value="{{ mapListOpen }}" hint-placeholder-val="{{ false }}">
 <div style="{{ mapListStyle }}">
 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
@@ -6304,13 +6306,19 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 </sc-if>
-<button sc-camel-on-click="{{ o.sec.momentum.onToggle }}" style="{{ o.sec.momentum.rowStyle }}"><span style="flex:1;min-width:0;text-align:left">Momentum messages</span><span style="flex:none;color:#9DAAB8">{{ o.sec.momentum.caret }}</span></button>
+<button sc-camel-on-click="{{ o.sec.momentum.onToggle }}" style="{{ o.sec.momentum.rowStyle }}"><span style="flex:1;min-width:0;text-align:left">New features: Momentum, Scoreboard, new look</span><span style="flex:none;color:#9DAAB8">{{ o.sec.momentum.caret }}</span></button>
 <sc-if value="{{ o.sec.momentum.open }}" hint-placeholder-val="{{ false }}">
 <div style="padding:4px 0 14px">
-<p style="font-size:12.5px;color:#7E8D9C;line-height:1.55;margin:10px 0 10px">A written message or a video each week. At the time you choose, everyone in this organization gets an email and a phone notification, and it appears under Resources &rarr; Momentum.</p>
+<div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E;margin:14px 0 4px">Switches for this organization</div>
+<p style="font-size:12px;color:#7E8D9C;line-height:1.5;margin:0 0 8px">Each is off until you turn it on here. Tap a switch, then press Save below.</p>
 <button sc-camel-on-click="{{ o.mom.onToggle }}" style="{{ o.mom.onStyle }}">{{ o.mom.onLabel }}</button>
+<button sc-camel-on-click="{{ o.mom.onToggleSb }}" style="{{ o.mom.sbStyle }}">{{ o.mom.sbLabel }}</button>
+<button sc-camel-on-click="{{ o.mom.onToggleLook }}" style="{{ o.mom.lookStyle }}">{{ o.mom.lookLabel }}</button>
+<p style="font-size:11.5px;color:#9DAAB8;line-height:1.5;margin:7px 0 0">Scoreboard: its teams are this organization&rsquo;s &ldquo;Organizations represented&rdquo; list (under Tagline &amp; company values). New bottom bar and map: the floating bar on phones, and a map you can drag and pinch.</p>
 <sc-if value="{{ o.mom.offNote }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px;color:#8F2D13;font-weight:700;line-height:1.5;margin:7px 0 0">Off: members do not see Momentum and nothing is sent. Tap the button, then press Save below.</p></sc-if>
-<div id="{{ o.mom.formId }}" style="background:#F6F9FC;border:1px solid #DCE6F0;border-radius:12px;padding:14px;margin-top:14px">
+<div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E;margin:22px 0 4px">Momentum messages</div>
+<p style="font-size:12.5px;color:#7E8D9C;line-height:1.55;margin:0 0 4px">A written message or a video each week. At the time you choose, everyone in this organization gets an email and a phone notification, and it appears under Resources &rarr; Momentum.</p>
+<div id="{{ o.mom.formId }}" style="background:#F6F9FC;border:1px solid #DCE6F0;border-radius:12px;padding:14px;margin-top:10px">
 <div style="font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">{{ o.mom.formTitle }}</div>
 <div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:14px 0 5px">1. Title</div>
 <input type="text" value="{{ o.mom.title }}" sc-camel-on-change="{{ o.mom.onTitle }}" placeholder="Eat the Grey" maxlength="120" style="{{ o.mom.inp }}">
@@ -14085,6 +14093,9 @@ class Component extends DCLogic {
     return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
   sbShort(n){ n=String(n||''); if(n.length<=14) return n;
     const w=n.split(/\s+/); let out=w[0]; if(w[1]&&(out+' '+w[1]).length<=14) out+=' '+w[1]; return out; }
+  /* The new look (the floating bottom bar and the map you can drag and
+     pinch): only for an organization an admin has turned it on for. */
+  newLook(o){ o=o||this.state.org; return !!(o&&o.newLook); }
   ccGroup(o){ o=o||this.state.org; const t=o&&o.orgType;
     if(t==='cc') return true; if(t==='org') return false;
     return /champion.?s?\s*circle/i.test(String((o&&o.name)||'')); }
@@ -23946,10 +23957,11 @@ class Component extends DCLogic {
       // ~3.1 miles to a projected unit, so ten miles is a 3.2-unit radius:
       // anyone closer than that shares a bubble until you zoom into it.
       this._mapPts=rawPins;
-      const mv=this.mapView(), mk=mv.k, mapU=((this._mapBox&&this._mapBox.w)||360)/975;
+      const mapNew=this.newLook();
+      const mv=mapNew?this.mapView():{k:Math.max(1,s.mapK||1),tx:0,ty:0}, mk=mv.k, mapU=((this._mapBox&&this._mapBox.w)||360)/975;
       /* Two pins share a bubble while they would overlap on screen, so
          zooming in pulls a crowded area apart by itself. */
-      const rad=Math.max(.6,21/(mk*mapU)), groups=[];
+      const rad=mapNew?Math.max(.6,21/(mk*mapU)):3.2, groups=[];
       rawPins.forEach(p=>{ const g=groups.find(g=>Math.abs(g.x-p.x)<=rad&&Math.abs(g.y-p.y)<=rad);
         if(g){ g.items.push(p); const n=g.items.length; g.x=(g.x*(n-1)+p.x)/n; g.y=(g.y*(n-1)+p.y)/n; }
         else groups.push({x:p.x,y:p.y,items:[p]}); });
@@ -23958,8 +23970,8 @@ class Component extends DCLogic {
       const openKey=s.mapOpenKey||'';
       const spread=[];
       groups.forEach(g=>{ const key=g.x.toFixed(1)+','+g.y.toFixed(1);
-        if(g.items.length>1&&mk>=15&&openKey===key){
-          const r=30/(mk*mapU);
+        if(g.items.length>1&&(mapNew?mk>=15:mk>1)&&openKey===key){
+          const r=mapNew?30/(mk*mapU):26/mk;
           g.items.forEach((it,i)=>{ const a=(Math.PI*2*i)/g.items.length-Math.PI/2;
             spread.push({x:g.x+r*Math.cos(a), y:g.y+r*Math.sin(a), items:[it], key:key+':'+i}); });
         } else spread.push({x:g.x,y:g.y,items:g.items,key:key}); });
@@ -23971,7 +23983,9 @@ class Component extends DCLogic {
           style:'position:absolute;left:'+(g.x/975*100).toFixed(2)+'%;top:'+(g.y/610*100).toFixed(2)+'%;transform:translate(-50%,-50%) scale('+(1/mk).toFixed(3)+');width:'+size+'px;height:'+size+'px;padding:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid '+(mine?'#FADA01':'#FFFFFF')+';box-shadow:0 2px 7px rgba(12,38,71,.35);background:'+(many?'#0C2647':(mine?'#FADA01':'#184E86'))+';color:'+(many?'#FFFFFF':(mine?'#0C2647':'#FFFFFF'))+';font-family:inherit;font-weight:900;font-size:'+(many?11:9)+'px',
           /* A bubble of several: zoom into it (it splits as it grows) and list
              who is there. One person: show their card. Not after a drag. */
-          onTap:()=>{ if(this.mapDragged()) return;
+          onTap:()=>{ if(!mapNew){ this.setState({mapK:many?Math.max(4,Math.min(12,mk*3)):mk, mapCX:g.x/975*100, mapCY:g.y/610*100,
+              mapOpenKey:many?g.key:'', mapOpen:g.items.map(i=>this.pinCard(i))}); return; }
+            if(this.mapDragged()) return;
             const extra={mapOpenKey:many?g.key:'', mapOpen:g.items.map(i=>this.pinCard(i))};
             if(many) this.mapZoomAt(Math.min(16,mk*2.6), mv.tx+g.x*mapU*mk, mv.ty+g.y*mapU*mk, extra);
             else this.setState(extra); }};
@@ -23981,19 +23995,21 @@ class Component extends DCLogic {
       v.mapList=openList||[];
       v.mapListTitle=(openList&&openList.length>1)?(openList.length+' members here'):'On this pin';
       v.onMapListClose=()=>this.setState({mapOpen:null});
-      v.mapZoomed=s.mapK!=null;
-      v.onMapReset=()=>this.setState({mapK:null,mapTX:null,mapTY:null,mapAnim:true,mapOpen:null,mapOpenKey:''});
+      v.mapZoomed=mapNew?s.mapK!=null:mk>1;
+      v.onMapReset=()=>this.setState(mapNew?{mapK:null,mapTX:null,mapTY:null,mapAnim:true,mapOpen:null,mapOpenKey:''}:{mapK:1,mapOpen:null,mapOpenKey:''});
+      v.mapNew=mapNew;
       v.mapBoxRef=this.mapBoxRef();
-      v.onMapDown=e=>this.mapDown(e); v.onMapMove=e=>this.mapMove(e); v.onMapUp=e=>this.mapUp(e);
+      v.onMapDown=e=>{ if(mapNew) this.mapDown(e); }; v.onMapMove=e=>{ if(mapNew) this.mapMove(e); }; v.onMapUp=e=>{ if(mapNew) this.mapUp(e); };
       v.onMapPlus=()=>this.mapZoomAt(mk*1.7); v.onMapMinus=()=>this.mapZoomAt(mk/1.7);
-      v.mapShowLoc=!s.mapFull;
+      v.mapShowLoc=!mapNew||!s.mapFull;
       v.mapBtnStyle='width:44px;height:44px;border:1px solid #C6D4E2;background:rgba(255,255,255,.95);border-radius:11px;cursor:pointer;font-family:inherit;font-weight:800;font-size:22px;line-height:1;color:#0C1B2E;box-shadow:0 2px 8px rgba(12,27,46,.14)';
       v.mapHint=s.mapFull?'Drag to move \u00b7 pinch to zoom \u00b7 tap a pin':'Pinch or use + to zoom \u00b7 tap a pin';
-      v.mapListStyle=s.mapFull
+      v.mapListStyle=(mapNew&&s.mapFull)
         ? 'position:absolute;z-index:4;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);max-height:46%;overflow:auto;background:#EAF1F8;border:1px solid #C6D4E2;border-radius:14px;padding:11px 12px;box-shadow:0 10px 30px rgba(12,27,46,.22)'
         : 'background:#EAF1F8;border:1px solid #C6D4E2;border-radius:11px;padding:11px 12px;margin-top:10px';
       v.mapFullLabel=s.mapFull?'Close':'Full screen';
-      v.onMapFull=()=>{ this._mapBox=null; this.setState({mapFull:!s.mapFull,mapK:null,mapTX:null,mapTY:null,mapAnim:false,mapOpen:null,mapOpenKey:''},
+      v.onMapFull=()=>{ if(!mapNew){ this.setState({mapFull:!s.mapFull,mapK:1,mapOpen:null,mapOpenKey:''}); return; }
+        this._mapBox=null; this.setState({mapFull:!s.mapFull,mapK:null,mapTX:null,mapTY:null,mapAnim:false,mapOpen:null,mapOpenKey:''},
         ()=>setTimeout(()=>this.mapMeasure(),60)); };
       v.mapIsFull=!!s.mapFull;
       /* Pinned in full screen so Back and Close are always reachable, however
@@ -24004,14 +24020,19 @@ class Component extends DCLogic {
           +'margin:0 -14px;padding:12px 14px;border-bottom:1px solid #DCE6F0'
         : 'display:flex;align-items:center;justify-content:space-between;gap:10px';
       v.mapCardStyle=s.mapFull
-        ? 'position:fixed;inset:0;z-index:12000;background:#fff;overflow:hidden;margin:0;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 16px)'
+        ? 'position:fixed;inset:0;z-index:12000;background:#fff;overflow:'+(mapNew?'hidden':'auto')+';margin:0;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 16px)'
         : 'background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:15px 15px 13px;margin-bottom:12px';
       /* Full screen: the map fills everything under the heading and takes
          every touch. In the page a one-finger swipe still scrolls the page
          until the map is zoomed in; two fingers always zoom the map. */
+      if(!mapNew){
+        v.mapViewStyle='position:relative;width:100%;margin-top:11px;overflow:hidden;border-radius:10px;background:#F7FAFD'+(s.mapFull?';flex:none':'');
+        v.mapZoomStyle='position:relative;width:100%;transform:scale('+mk+');transform-origin:'+(s.mapCX==null?50:s.mapCX)+'% '+(s.mapCY==null?50:s.mapCY)+'%;transition:transform .35s cubic-bezier(.22,.9,.3,1)';
+      } else {
       v.mapViewStyle='position:relative;width:100%;margin-top:11px;overflow:hidden;border-radius:10px;background:#F7FAFD;-webkit-user-select:none;user-select:none;cursor:grab;touch-action:'
         +(s.mapFull?'none;flex:1 1 auto;min-height:0':(mk>1.01?'none':'pan-y'));
       v.mapZoomStyle='position:relative;width:100%;transform-origin:0 0;transform:translate('+mv.tx.toFixed(1)+'px,'+mv.ty.toFixed(1)+'px) scale('+mk.toFixed(4)+');transition:'+(s.mapAnim?'transform .32s cubic-bezier(.22,.9,.3,1)':'none');
+      }
       v.mapPath=US_STATES_PATH;
       v.hasMyLoc=!!(s.resp&&s.resp.loc);
       v.mapCount=rawPins.length?(rawPins.length+(rawPins.length===1?' pin':' pins')):'No pins yet';
@@ -24745,6 +24766,7 @@ class Component extends DCLogic {
         if(so[code+':momentum']&&A===undefined&&!this['_momL'+code]){ this['_momL'+code]=1; this.momAdminLoad(code); }
         const on=!!this.orgVal(o,'momentumEnabled',false), d=this.momDraftOf(code), busy=s.momBusy||'', note=(s.momNote||{})[code]||{};
         const set=k=>e=>this.momSetDraft(code,{[k]:e.target.value});
+        const sw=x=>'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '+(x?'#3E9E6A':'#C6D4E2')+';background:'+(x?'#3E9E6A':'transparent')+';color:'+(x?'#FFFFFF':'#7E8D9C');
         const inp='width:100%;box-sizing:border-box;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:12px;font-size:14.5px;font-family:inherit;color:#0C1B2E';
         const fmt=t=>{ const x=new Date(t); return x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' at '+x.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); };
         const small='flex:none;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#0C1B2E;cursor:pointer;min-height:38px';
@@ -24752,6 +24774,10 @@ class Component extends DCLogic {
           onLabel:on?'Momentum messages are ON':'Momentum messages are OFF',
           onStyle:'width:100%;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '+(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'),
           onToggle:()=>this.stageOrg(code,{momentumEnabled:!on}),
+          sbLabel:this.orgVal(o,'scoreboardEnabled',false)?'Scoreboard is ON':'Scoreboard is OFF',
+          sbStyle:sw(!!this.orgVal(o,'scoreboardEnabled',false)), onToggleSb:()=>this.stageOrg(code,{scoreboardEnabled:!this.orgVal(o,'scoreboardEnabled',false)}),
+          lookLabel:this.orgVal(o,'newLook',false)?'New bottom bar and map are ON':'New bottom bar and map are OFF',
+          lookStyle:sw(!!this.orgVal(o,'newLook',false)), onToggleLook:()=>this.stageOrg(code,{newLook:!this.orgVal(o,'newLook',false)}),
           offNote:!on, formId:'jj-mom-form-'+code,
           formTitle:d.id?(d.sent?'Edit a message that has gone out':'Edit this message'):'Write a new message',
           title:d.title, onTitle:set('title'), sub:d.sub, onSub:set('sub'), body:d.body, onBody:set('body'),
@@ -26783,8 +26809,11 @@ class Component extends DCLogic {
       ? 'display:flex;flex-direction:column;gap:3px;position:sticky;top:96px;pointer-events:auto'
       /* Phone: a light capsule that floats above the page, which scrolls
          under it. Each tab has its own colour; the current one is a navy pill. */
+      : !this.newLook()
+      ? 'width:100%;max-width:460px;display:grid;grid-template-columns:repeat('+navDef.length+','+(crowded?'minmax(0,1fr)':'1fr')+');gap:'+(crowded?'0':'2px')+';background:#0C1B2F;border-top:2px solid #00A3E0;padding:8px '+(crowded?'3px':'6px')+' calc(8px + env(safe-area-inset-bottom));pointer-events:auto'
       : 'box-sizing:border-box;width:calc(100% - 24px);max-width:460px;margin:0 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat('+navDef.length+','+(crowded?'minmax(0,1fr)':'1fr')+');gap:'+(crowded?'0':'2px')+';background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(12,27,46,.08);border-radius:999px;padding:5px;box-shadow:0 8px 28px rgba(12,27,46,.28);pointer-events:auto';
-    const navIcon=(k,c)=>{ const P={
+    const navNew=!W&&this.newLook();
+    const navIcon=(k,c)=>{ if(!navNew) return ''; const P={
         playbook:'<path d="M12 3 22 20H2Z" fill="'+c+'"/>',
         toolkit:'<rect x="3" y="8" width="18" height="12" rx="2.5" fill="'+c+'"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" fill="none" stroke="'+c+'" stroke-width="2.2"/><rect x="10" y="12" width="4" height="3" rx="1" fill="#fff"/>',
         chat:'<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="'+c+'"/><circle cx="8" cy="10.5" r="1.3" fill="#fff"/><circle cx="12" cy="10.5" r="1.3" fill="#fff"/><circle cx="16" cy="10.5" r="1.3" fill="#fff"/>',
@@ -26824,24 +26853,26 @@ class Component extends DCLogic {
         mailWrapStyle:'flex:none;display:flex;align-items:center;justify-content:center;'
           +'width:'+(W?'26px':'20px')+';height:'+(W?'22px':'17px')+';color:'+(W
             ? (active?'#FADA01':'#7E8D9C')
-            : (active?'#FADA01':'#D4B400')),
+            : (navNew?(active?'#FADA01':'#D4B400'):(active?'#FFFFFF':'rgba(255,255,255,.62)'))),
         mailSvgStyle:'display:block;width:'+(W?'21px':'18px')+';height:'+(W?'21px':'18px'),
-        photoStyle:'flex:none;display:block;overflow:hidden;border-radius:50%;width:'+(W?'30px':'21px')+';height:'+(W?'30px':'21px')+';background:#FADA01;border:1.5px solid '+(active?(W?'#00A3E0':'#FADA01'):(W?'rgba(255,255,255,.35)':'#C6D4E2')),
+        photoStyle:'flex:none;display:block;overflow:hidden;border-radius:50%;width:'+(W?'30px':'21px')+';height:'+(W?'30px':'21px')+';background:#FADA01;border:1.5px solid '+(navNew?(active?'#FADA01':'#C6D4E2'):(active?'#00A3E0':'rgba(255,255,255,.35)')),
         glyphStyle:'font-size:'+(W?'21px':'17px')+';line-height:1;flex:none;width:'+(W?'26px':'auto')+';text-align:center;color:'+(W
           ? (ttLight?lightGlyph:(active?'#FADA01':(t.gc||'#7E8D9C')))
-          : 'inherit'),
+          : (navNew?'inherit':(t.gc||'inherit'))),
         labelStyle:W
           ? 'font-size:15.5px;font-weight:800;letter-spacing:.01em'
           : (crowded
             ? 'font-size:7.5px;font-weight:800;letter-spacing:0;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'
-            : 'font-size:8.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap'),
+            : (navNew?'font-size:8.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap':'font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase')),
         badgeStyle:t.n>0
           ? (W?'position:absolute;top:50%;right:16px;transform:translateY(-50%);min-width:22px;height:22px;font-size:11.5px':'position:absolute;top:2px;right:calc(50% - 19px);min-width:16px;height:16px;font-size:9.5px')+';background:#D5502B;color:#FFFFFF;border-radius:999px;padding:0 6px;font-weight:900;display:flex;align-items:center;justify-content:center'
           : 'display:none',
-        hoverStyle:ttLight?lightHover:(W?(active?{}:{background:'#EAF1F8',color:'#0C1B2E'}):(active?{}:{background:'#EAF1F8'})),
+        hoverStyle:ttLight?lightHover:(W?(active?{}:{background:'#EAF1F8',color:'#0C1B2E'}):(navNew?(active?{}:{background:'#EAF1F8'}):{background:'rgba(255,255,255,.1)'})),
         style:ttLight?lightStyle:W
           ? 'position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;width:100%;padding:14px 16px;border:none;border-radius:11px;cursor:pointer;text-align:left;font-family:inherit;transition:background .15s,color .15s;font-weight:'+(active?'900':'700')+';color:'+(active?'#FFFFFF':'#37475C')+';background:'+(active?'linear-gradient(100deg,#123663,#0C2647)':'transparent')+';box-shadow:'+(active?'0 6px 18px rgba(12,38,71,.22)':'none')
-          : 'position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px '+(crowded?'0':'2px')+' 7px;min-width:0;border:none;border-radius:999px;cursor:pointer;font-family:inherit;color:'+(active?'#FFFFFF':'#37475C')+';background:'+(active?'#0C2647':'transparent'),
+          : 'position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;'+(navNew
+            ? 'padding:8px '+(crowded?'0':'2px')+' 7px;min-width:0;border:none;border-radius:999px;cursor:pointer;font-family:inherit;color:'+(active?'#FFFFFF':'#37475C')+';background:'+(active?'#0C2647':'transparent')
+            : 'padding:7px '+(crowded?'0':'2px')+';border:none;border-radius:10px;cursor:pointer;color:'+(active?'#FFFFFF':'rgba(255,255,255,.62)')+';background:'+(active?'rgba(255,255,255,.14)':'transparent')),
         onTap:()=>{ if(isAdminOnly){ this.go('admin'); return; }
           const dest=t.v;
           this.setNavDir(s.view,dest);
