@@ -269,6 +269,32 @@ const call = async (who, method, body, code) => {
   assert.strictEqual(T.halfDay({ checkinAt: 0 }, Date.parse('2027-11-02T16:00:00Z')), 15);                                    // no session: the 15th
   assert.strictEqual(T.halfDay({ _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
 
+  /* ---- small groups: each member follows their own group's session ---- */
+  const G = 'CIRC26';
+  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }] });
+  const mk = (email, name, smallGroup) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-'); put('resp:' + G + ':' + k, { name, email, smallGroup }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(G) }; return k; };
+  const one = mk('one@foth.com', 'One', 'g1'), two = mk('two@foth.com', 'Two', 'g2'); mk('both@foth.com', 'Both', 'both'); mk('none@foth.com', 'None', '');
+  const g2At = Date.parse('2027-12-09T16:00:00Z'), g1At = Date.parse('2027-12-16T17:00:00Z');
+  put('events:' + G, [{ id: 'a', startsAt: g2At, group: 'g2' }, { id: 'b', startsAt: g1At, group: 'g1' }]);
+  clock = Date.parse('2027-12-10T16:00:00Z');                                      // the day after group 2 met; group 1 has not
+  const st = async who => { const x = (await call(who, 'GET', null, G)).b.checkin; return [x.state, x.at]; };
+  assert.deepStrictEqual(await st('two@foth.com'), ['after', g2At]);
+  assert.deepStrictEqual(await st('one@foth.com'), ['before', g1At]);
+  assert.deepStrictEqual(await st('both@foth.com'), ['after', g2At]);              // in both: the earlier one
+  assert.deepStrictEqual(await st('none@foth.com'), ['none', 0]);                  // in neither: no session of theirs this month
+  assert.strictEqual((await call('one@foth.com', 'POST', { action: 'commit', text: 'Early' }, G)).b.code, 'not-open');
+  assert.strictEqual((await call('two@foth.com', 'POST', { action: 'commit', text: 'Two December' }, G)).s, 200);
+  clock = g1At + 60000;
+  assert.strictEqual((await call('one@foth.com', 'POST', { action: 'commit', text: 'One December' }, G)).s, 200);
+  /* the nudge follows each group too: group 2 on the 23rd, group 1 on the 25th (the cap) */
+  pushes.length = 0;
+  n = await fn.nudge(Date.parse('2027-12-23T16:00:00Z'), pushEach, () => 'https://x');
+  assert.deepStrictEqual(pushes.map(l => l.map(x => x.idkey)), [[two]]);
+  n = await fn.nudge(Date.parse('2027-12-25T16:00:00Z'), pushEach, () => 'https://x');
+  assert.deepStrictEqual(pushes.map(l => l.map(x => x.idkey)), [[two], [one]]);
+  n = await fn.nudge(Date.parse('2027-12-26T16:00:00Z'), pushEach, () => 'https://x');
+  assert.strictEqual(pushes.length, 2);                                            // nobody twice
+
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');

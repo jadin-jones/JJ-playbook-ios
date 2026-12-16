@@ -25381,7 +25381,7 @@ class Component extends DCLogic {
             const date=d?(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())):'', time=d?(p2(d.getHours())+':'+p2(d.getMinutes())):'11:00';
             const put=(dt,tm)=>{ const t=dt?new Date(dt+'T'+(tm||'11:00')).getTime():0; this.stageOrg(code,{checkinAt:isFinite(t)?t:0}); };
             return {ciDate:date, ciTime:time, onCiDate:e=>put(e.target.value,time), onCiTime:e=>put(date,e.target.value), onCiClear:()=>this.stageOrg(code,{checkinAt:0}),
-              ciNote:!at?'No time set: the check-in opens by itself when this month\u2019s session starts (the first one on Session Dates). In a month with no session, members can do it any time, once each. Set a date and time here only to open it at a different moment.'
+              ciNote:!at?'No time set: the check-in opens by itself when each member\u2019s session for the month starts (Session Dates; where there are small groups, their own group\u2019s). In a month with no session, members can do it any time, once each. Set a date and time here only to open it for everyone at one moment.'
                 :(at>Date.now()?'Opens ':'Opened ')+d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' at '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'. Members can rate last month and set that month\u2019s commitment from then, and change them until the end of that day. Press Save below. Set a new date each month.'}; })(),
           phoneLabel:this.orgVal(o,'phoneHelp',false)?'Get it on your phone card is ON':'Get it on your phone card is OFF',
           phoneStyle:sw(!!this.orgVal(o,'phoneHelp',false)), onTogglePhone:()=>this.stageOrg(code,{phoneHelp:!this.orgVal(o,'phoneHelp',false)}),
