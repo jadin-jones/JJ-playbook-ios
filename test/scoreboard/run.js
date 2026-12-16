@@ -51,7 +51,7 @@ assert.strictEqual(T.numOf('$1,200'), 1200); assert.strictEqual(T.numOf(''), nul
 
 /* ---- a program ---- */
 const C = 'COMM26';
-put('org:' + C, { name: 'Community', scoreboardEnabled: true, orgsList: NAMES.map(name => ({ name })) });
+put('org:' + C, { name: 'Community', scoreboardEnabled: true, checkinOn: true, orgsList: NAMES.map(name => ({ name })) });
 put('org:OFF1', { name: 'Other', orgsList: [{ name: 'Foth' }] });
 const add = (email, name, code) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   put('resp:' + (code || C) + ':' + k, { name, email }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(code || C) }; return k; };
@@ -142,12 +142,14 @@ const call = async (who, method, body, code) => {
   r = await call('bill@foth.com', 'POST', { action: 'rate', rating: 'yellow', note: ' two of three  sent ' });
   assert.deepStrictEqual([r.s, r.b.me.toRate, r.b.totals.onTrack, r.b.totals.rated], [200, null, 0, 1]);
   const dots = r.b.teams[0].leaders[0].months;
-  assert.deepStrictEqual(dots.map(d => d.m + ':' + d.rating + ':' + d.set), ['2026-11::false', '2026-12::false', '2027-01:yellow:true', '2027-02::true']);
+  assert.deepStrictEqual(dots.map(d => d.m + ':' + d.rating + ':' + d.set), ['2026-10::false', '2026-11::false', '2026-12::false', '2027-01:yellow:true', '2027-02::true']);
+  assert.deepStrictEqual([dots[3].text, r.b.teams[0].leaders[0].ft, r.b.teams[0].leaders[0].streak], ['Send closeout docs to agencies', 0, 0]);
   assert.strictEqual(val('sb:' + C).commits['2027-01'][bill].ratingNote, 'two of three sent');
   assert.deepStrictEqual([(await call('bill@foth.com', 'POST', { action: 'rate', rating: 'green' })).s], [409]);   // once
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'rate-fix', idkey: bill, rating: 'green' })).s, 403);
   r = await call('charlie@jadin-jones.com', 'POST', { action: 'rate-fix', idkey: bill, rating: 'green' });
-  assert.deepStrictEqual([r.b.totals.onTrack, r.b.teams[0].leaders[0].months[2].rating], [100, 'green']);
+  assert.deepStrictEqual([r.b.totals.onTrack, r.b.teams[0].leaders[0].months[3].rating], [100, 'green']);
+  assert.deepStrictEqual([r.b.teams[0].leaders[0].ft, r.b.teams[0].leaders[0].streak, r.b.teams[0].ft4, r.b.totals.ft4], [100, 1, 100, 100]);
   r = await call('charlie@jadin-jones.com', 'POST', { action: 'rate-fix', idkey: bill, rating: '' });
   assert.strictEqual((await call('bill@foth.com', 'GET')).b.me.toRate.month, '2027-01');                          // cleared: can rate again
   await call('bill@foth.com', 'POST', { action: 'rate', rating: 'green' });
@@ -180,6 +182,154 @@ const call = async (who, method, body, code) => {
   r = await call('jen@grande.com', 'GET');
   assert.deepStrictEqual([r.b.totals.wins, r.b.feed.length, r.b.top], [0, 0, '']);
   assert.strictEqual(val('sb:' + C).wins.length > 20, true);                       // nothing is deleted
+
+  /* ---- the monthly check-in: opens at the call, edits that day only ---- */
+  const setOrg = patch => put('org:' + C, Object.assign(val('org:' + C), patch));
+  clock = Date.parse('2027-05-04T16:00:00Z');                                      // May: the once-only rules (nothing scheduled)
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'none');
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'May thing' })).s, 200);
+  assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'commit', text: 'Gina May' })).s, 200);
+  const open = Date.parse('2027-06-08T16:00:00Z');                                 // call: Tue Jun 8, 11:00am Central
+  setOrg({ checkinAt: open });
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'none');   // set for a later month: May is untouched
+  clock = Date.parse('2027-06-02T16:00:00Z');                                      // June, before the call
+  r = await call('bill@foth.com', 'GET');
+  assert.deepStrictEqual([r.b.checkin.state, r.b.checkin.at, r.b.me.last.text, r.b.me.last.rating], ['before', open, 'May thing', '']);
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'Too early' });
+  assert.deepStrictEqual([r.s, r.b.code], [403, 'not-open']);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'rate', rating: 'green' })).b.code, 'not-open');
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'win', text: 'wins are never held back' })).s, 200);
+  clock = open + 60000;                                                            // the call has started
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'open');
+  r = await call('bill@foth.com', 'POST', { action: 'rate', rating: 'yellow' });
+  assert.deepStrictEqual([r.s, r.b.me.last.rating], [200, 'yellow']);
+  r = await call('bill@foth.com', 'POST', { action: 'rate', rating: 'green' });   // changed their mind, same day
+  assert.deepStrictEqual([r.s, r.b.me.last.rating], [200, 'green']);
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June first try' });
+  assert.strictEqual(r.b.me.commit, 'June first try');
+  clock = Date.parse('2027-06-09T04:30:00Z');                                      // 11:30pm Central, still the call day
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June final' });
+  assert.deepStrictEqual([r.s, r.b.me.commit, r.b.checkin.state], [200, 'June final', 'open']);
+  assert.ok(val('sb:' + C).commits['2027-06'][bill].at < val('sb:' + C).commits['2027-06'][bill].editedAt);
+  /* follow-through: Foth has Bill green; Gina unrated and a third with no commitment count against it */
+  const foth = r.b.teams.find(t => t.name === 'Foth');
+  assert.deepStrictEqual([foth.ft, foth.green, foth.leaders.length, r.b.topFt], [33, 1, 3, 'Foth']);
+  assert.strictEqual(r.b.teams.find(t => t.name === 'Tanduo').ft, null);           // nobody on the team
+  clock = Date.parse('2027-06-09T16:00:00Z');                                      // the day after
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'after');
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'Rewritten later' })).b.code, 'set');
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'rate', rating: 'red' })).b.code, 'rated');
+  r = await call('gina@foth.com', 'POST', { action: 'rate', rating: 'green' });   // missed the call: still once
+  assert.deepStrictEqual([r.s, r.b.teams.find(t => t.name === 'Foth').ft], [200, 67]);
+  assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'commit', text: 'Gina June' })).s, 200);
+  assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'commit', text: 'Gina again' })).b.code, 'set');
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: bill, text: 'Fixed by an admin' });
+  assert.strictEqual(r.b.teams.find(t => t.name === 'Foth').leaders.find(l => l.idkey === bill).commit, 'Fixed by an admin');
+  clock = Date.parse('2027-07-06T16:00:00Z');                                      // July: June's time is stale, once-only again
+  r = await call('bill@foth.com', 'GET'); assert.deepStrictEqual([r.b.checkin.state, r.b.checkin.at], ['none', 0]);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'July thing' })).s, 200);
+  assert.strictEqual(T.checkin({ checkinAt: 'x' }, clock).state, 'none');
+  /* with no time set, the check-in opens when the month's session starts */
+  clock = Date.parse('2027-08-03T16:00:00Z');
+  put('events:' + C, [{ id: 'e1', startsAt: Date.parse('2027-08-17T16:00:00Z') }, { id: 'e2', startsAt: Date.parse('2027-08-24T16:00:00Z') }, { id: 'e0', startsAt: Date.parse('2027-07-13T16:00:00Z') }]);
+  delete T.sessionCache[C];
+  r = await call('bill@foth.com', 'GET');
+  assert.deepStrictEqual([r.b.checkin.state, r.b.checkin.at], ['before', Date.parse('2027-08-17T16:00:00Z')]);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'Early' })).b.code, 'not-open');
+  clock = Date.parse('2027-08-17T16:05:00Z');
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'August thing' });
+  assert.deepStrictEqual([r.s, r.b.checkin.state, r.b.me.commit], [200, 'open', 'August thing']);
+  setOrg({ checkinAt: Date.parse('2027-08-20T15:00:00Z') });                       // a time set in the Studio wins
+  r = await call('bill@foth.com', 'GET'); assert.deepStrictEqual([r.b.checkin.state, r.b.checkin.at], ['before', Date.parse('2027-08-20T15:00:00Z')]);
+  clock = Date.parse('2027-09-07T16:00:00Z'); delete T.sessionCache[C];            // a month with no session and no time: once-only
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'none');
+
+  /* ---- the halfway check ---- */
+  put('events:' + C, [{ id: 'e9', startsAt: Date.parse('2027-10-05T16:00:00Z') }]); delete T.sessionCache[C]; setOrg({ checkinAt: 0 });
+  clock = Date.parse('2027-10-05T16:10:00Z');                                      // the call: Oct 5
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'October thing' })).s, 200);
+  assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'commit', text: 'Gina October' })).s, 200);
+  r = await call('bill@foth.com', 'GET'); assert.deepStrictEqual([r.b.me.pulse.due, r.b.me.pulse.value], [false, '']);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'pulse', value: 'on' })).b.code, 'not-yet');
+  const pushes = []; const pushEach = async list => { pushes.push(list); return list.length; };
+  let n = await fn.nudge(Date.parse('2027-10-18T15:00:00Z'), pushEach, () => 'https://x');   // day 18: a day early
+  assert.deepStrictEqual([n.programs, pushes.length], [0, 0]);
+  clock = Date.parse('2027-10-19T13:00:00Z');                                      // day 19, 8am Central: due in the app, too early to notify
+  r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.me.pulse.due, true);
+  n = await fn.nudge(clock, pushEach, () => 'https://x'); assert.strictEqual(n.programs, 0);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'pulse', value: 'maybe' })).s, 400);
+  r = await call('bill@foth.com', 'POST', { action: 'pulse', value: 'behind' });
+  assert.deepStrictEqual([r.s, r.b.me.pulse.due, r.b.me.pulse.value, r.b.teams.find(t => t.name === 'Foth').leaders.find(l => l.idkey === bill).pulse], [200, false, 'behind', 'behind']);
+  assert.strictEqual((await call('jen@grande.com', 'POST', { action: 'pulse', value: 'on' })).s, 404);   // no commitment this month
+  clock = Date.parse('2027-10-19T15:00:00Z');                                      // 10am Central: the nudge goes to Gina only
+  n = await fn.nudge(clock, pushEach, () => 'https://x');
+  assert.deepStrictEqual([n.programs, n.people, pushes.length, pushes[0].map(x => x.idkey)], [1, 1, 1, [gina]]);
+  assert.ok(/Gina October/.test(pushes[0][0].body) && pushes[0][0].link === 'https://x/?go=sb%3A' + C);
+  n = await fn.nudge(clock + 3600000, pushEach, () => 'https://x'); assert.deepStrictEqual([n.programs, pushes.length], [0, 1]);   // once a month
+  assert.strictEqual(T.halfDay({ checkinAt: 0 }, Date.parse('2027-11-02T16:00:00Z')), 15);                                    // no session: the 15th
+  assert.strictEqual(T.halfDay({ checkinOn: true, _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
+
+  /* ---- small groups: each member follows their own group's session ---- */
+  const G = 'CIRC26';
+  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, checkinOn: true, orgsList: [{ name: 'Foth' }] });
+  const mk = (email, name, smallGroup) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-'); put('resp:' + G + ':' + k, { name, email, smallGroup }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(G) }; return k; };
+  const one = mk('one@foth.com', 'One', 'g1'), two = mk('two@foth.com', 'Two', 'g2'); mk('both@foth.com', 'Both', 'both'); mk('none@foth.com', 'None', '');
+  const g2At = Date.parse('2027-12-09T16:00:00Z'), g1At = Date.parse('2027-12-16T17:00:00Z');
+  put('events:' + G, [{ id: 'a', startsAt: g2At, group: 'g2' }, { id: 'b', startsAt: g1At, group: 'g1' }]);
+  clock = Date.parse('2027-12-10T16:00:00Z');                                      // the day after group 2 met; group 1 has not
+  const st = async who => { const x = (await call(who, 'GET', null, G)).b.checkin; return [x.state, x.at]; };
+  assert.deepStrictEqual(await st('two@foth.com'), ['after', g2At]);
+  assert.deepStrictEqual(await st('one@foth.com'), ['before', g1At]);
+  assert.deepStrictEqual(await st('both@foth.com'), ['after', g2At]);              // in both: the earlier one
+  assert.deepStrictEqual(await st('none@foth.com'), ['none', 0]);                  // in neither: no session of theirs this month
+  assert.strictEqual((await call('one@foth.com', 'POST', { action: 'commit', text: 'Early' }, G)).b.code, 'not-open');
+  assert.strictEqual((await call('two@foth.com', 'POST', { action: 'commit', text: 'Two December' }, G)).s, 200);
+  clock = g1At + 60000;
+  assert.strictEqual((await call('one@foth.com', 'POST', { action: 'commit', text: 'One December' }, G)).s, 200);
+  /* the nudge follows each group too: group 2 on the 23rd, group 1 on the 25th (the cap) */
+  pushes.length = 0;
+  n = await fn.nudge(Date.parse('2027-12-23T16:00:00Z'), pushEach, () => 'https://x');
+  assert.deepStrictEqual(pushes.map(l => l.map(x => x.idkey)), [[two]]);
+  n = await fn.nudge(Date.parse('2027-12-25T16:00:00Z'), pushEach, () => 'https://x');
+  assert.deepStrictEqual(pushes.map(l => l.map(x => x.idkey)), [[two], [one]]);
+  n = await fn.nudge(Date.parse('2027-12-26T16:00:00Z'), pushEach, () => 'https://x');
+  assert.strictEqual(pushes.length, 2);                                            // nobody twice
+
+  /* ---- from the Zoom chat: admins only, and it only fills gaps ---- */
+  clock = Date.parse('2028-01-20T17:30:00Z');                                      // January: December is last month
+  assert.strictEqual((await call('one@foth.com', 'POST', { action: 'import', entries: [{ idkey: two, rating: 'green' }] }, G)).s, 403);
+  assert.strictEqual((await call('two@foth.com', 'POST', { action: 'rate', rating: 'red' }, G)).s, 200);   // Two rated in the app
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'import', entries: [
+    { idkey: one, rating: 'green', commit: '  One January   from chat ' },         // both land
+    { idkey: two, rating: 'green', commit: 'Two January from chat' },              // rating kept as entered, commitment lands
+    { idkey: 'both-foth-com', rating: 'yellow' },                                  // no December commitment to rate
+    { idkey: 'nobody', rating: 'green' }, { idkey: one, rating: 'purple' }] }, G);
+  assert.deepStrictEqual([r.s, r.b.imported], [200, { ratings: 1, commits: 2, kept: 1, noLast: 1, unknown: 1 }]);
+  const jan = val('sb:' + G).commits['2028-01'], dec = val('sb:' + G).commits['2027-12'];
+  assert.deepStrictEqual([jan[one].text, jan[one].source, jan[one].team, dec[one].rating, dec[two].rating], ['One January from chat', 'zoom', 'Foth', 'green', 'red']);
+  r = await call('charlie@jadin-jones.com', 'POST', { action: 'import', entries: [{ idkey: one, rating: 'red', commit: 'Changed' }] }, G);
+  assert.deepStrictEqual([r.b.imported.kept, val('sb:' + G).commits['2028-01'][one].text], [2, 'One January from chat']);   // pasted twice: nothing changes
+
+  /* ---- with the check-in switched off, a program runs as it did before ---- */
+  put('org:OLD26', { name: 'Old', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }] });
+  put('resp:OLD26:bill-foth-com', { name: 'Bill H', email: 'bill@foth.com' }); members['bill@foth.com'].orgs.push('OLD26');
+  put('events:OLD26', [{ id: 'z', startsAt: Date.parse('2028-02-22T17:00:00Z') }]);
+  clock = Date.parse('2028-02-03T17:00:00Z');                                      // before that month's session
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'Any time' }, 'OLD26');
+  assert.deepStrictEqual([r.s, r.b.checkin.state, r.b.checkin.at, r.b.me.pulse.due], [200, 'none', 0, false]);
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'commit', text: 'Again' }, 'OLD26')).b.code, 'set');
+  clock = Date.parse('2028-02-20T17:00:00Z');
+  assert.strictEqual((await call('bill@foth.com', 'GET', null, 'OLD26')).b.me.pulse.due, false);
+  pushes.length = 0; n = await fn.nudge(clock, pushEach, () => 'https://x');
+  assert.ok(!pushes.some(l => l.some(x => x.idkey === 'bill-foth-com' && /Any time/.test(x.body))));
+
+  /* ---- the test clock: Dev only ---- */
+  const at2 = Date.parse('2029-03-06T17:00:00Z');
+  const asOf = async () => JSON.parse((await fn.handler({ httpMethod: 'GET', headers: { authorization: 'Bearer bill@foth.com' }, queryStringParameters: { code: C, asOf: String(at2) } })).body).month;
+  assert.strictEqual(await asOf(), '2029-03');                                     // this test runs as the Dev project
+  process.env.FIREBASE_PROJECT_ID = 'test-6b2ab';
+  assert.strictEqual(await asOf(), T.monthOf(clock));                              // the live site ignores it
+  process.env.FIREBASE_PROJECT_ID = 'jj-playbook-dev';
 
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
