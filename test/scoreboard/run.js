@@ -331,6 +331,25 @@ const call = async (who, method, body, code) => {
   assert.strictEqual(await asOf(), T.monthOf(clock));                              // the live site ignores it
   process.env.FIREBASE_PROJECT_ID = 'jj-playbook-dev';
 
+  /* Faces: the profile picture of each person in the wins feed, asked for on
+     its own; nobody else's, and not on the ordinary board. */
+  {
+    const facesOf = async who => JSON.parse((await fn.handler({ httpMethod: 'GET', headers: { authorization: 'Bearer ' + who }, queryStringParameters: { code: C, faces: '1' } })).body);
+    await call('gina@foth.com', 'POST', { action: 'win', text: 'A win with a face' });
+    const feed = (await call('bill@foth.com', 'GET')).b.feed;
+    assert.ok(feed.length > 0);
+    const author = feed[0].who, PIC = 'data:image/jpeg;base64,AAAA';
+    const quiet = [bill, gina, jen, solo].find(k => !feed.some(w => w.who === k));
+    const setPic = (k, v) => { const d = JSON.parse(store['resp:' + C + ':' + k].value); d.avatar = v; put('resp:' + C + ':' + k, d); };
+    setPic(author, PIC); if (quiet) setPic(quiet, PIC);
+    Object.keys(T.rosterCache).forEach(k => delete T.rosterCache[k]);
+    const f = await facesOf('bill@foth.com');
+    assert.strictEqual(f.ok, true); assert.strictEqual(f.faces[author], PIC);
+    if (quiet) assert.strictEqual(f.faces[quiet], undefined);
+    assert.strictEqual(JSON.stringify((await call('bill@foth.com', 'GET')).b).indexOf(PIC), -1);
+    setPic(author, 'javascript:alert(1)'); Object.keys(T.rosterCache).forEach(k => delete T.rosterCache[k]);
+    assert.strictEqual((await facesOf('bill@foth.com')).faces[author], undefined);
+  }
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');

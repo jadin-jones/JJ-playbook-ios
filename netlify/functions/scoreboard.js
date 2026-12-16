@@ -163,7 +163,10 @@ async function roster(code, now) {
     const k = parts[2], r = parseVal(d);
     if (!r || !r.name || k === '__preview__' || /^sample-/.test(k)) return;
     if (keys.has(k) || (r.email && emails.has(lower(r.email)))) return;
-    list.push({ idkey: k, name: oneLine(r.name, 80), email: lower(r.email), group: String(r.smallGroup || '') });
+    /* The profile picture they added on My Profile (a small JPEG kept on
+       their own record), for the faces beside wins. */
+    const face = typeof r.avatar === 'string' && /^data:image\//.test(r.avatar) && r.avatar.length < 90000 ? r.avatar : '';
+    list.push({ idkey: k, name: oneLine(r.name, 80), email: lower(r.email), group: String(r.smallGroup || ''), face });
   });
   list.sort((a, b) => a.name.localeCompare(b.name));
   rosterCache[code] = { at: now, list };
@@ -512,6 +515,13 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       const c = await caller(event, code); if (c.refuse) return c.refuse;
       c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
       const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
+      /* Faces are asked for on their own, and rarely, so the board the app
+         re-reads every few seconds stays small. */
+      if ((event.queryStringParameters || {}).faces) {
+        const faces = {}, by = {}; people.forEach(p => { if (p.face) by[p.idkey] = p.face; });
+        board(c, sb, people, now).feed.forEach(w => { if (w.who && by[w.who]) faces[w.who] = by[w.who]; });
+        return reply(200, { ok: true, code, faces });
+      }
       return reply(200, board(c, sb, people, now));
     }
     if (event.httpMethod === 'POST') {

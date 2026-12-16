@@ -4861,7 +4861,7 @@ sc-if,sc-for{display:none!important}
 <div>
 <sc-for list="{{ sb.wins }}" as="w" hint-placeholder-count="3">
 <div style="{{ w.style }}">
-<sc-if value="{{ w.hasLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;width:44px;height:44px;border-radius:10px;border:1px solid #E3EBF3;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:hidden"><img sc-camel-src="{{ w.logo }}" alt="" style="display:block;max-width:36px;max-height:36px;object-fit:contain"></span></sc-if><sc-if value="{{ w.noLogo }}" hint-placeholder-val="{{ true }}"><span style="flex:none;width:44px;height:44px;border-radius:10px;background:#0C2647;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:13px">{{ w.initials }}</span></sc-if>
+<sc-if value="{{ w.hasFace }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ w.face }}" alt="" style="flex:none;display:block;width:44px;height:44px;border-radius:50%;object-fit:cover;background:#EAF1F8"></sc-if><sc-if value="{{ w.noFace }}" hint-placeholder-val="{{ true }}"><span style="flex:none;width:44px;height:44px;border-radius:50%;background:#0C2647;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:13px">{{ w.initials }}</span></sc-if>
 <div style="flex:1;min-width:0">
 <div style="font-weight:800;font-size:15.5px;line-height:1.35;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</div>
 <div style="display:flex;align-items:center;margin-top:4px;min-height:32px"><span style="flex:1;min-width:0;font-size:12px;color:#5A6B7E;line-height:1.35"><b style="color:#0C1B2E;font-weight:800">{{ w.who }}</b> &middot; {{ w.sub }}</span>
@@ -14510,12 +14510,25 @@ class Component extends DCLogic {
   /* quiet: a background refresh, which never replaces a board that is showing
      with an error. The board refreshes itself every 10 seconds while it is
      the screen in front. */
+  /* Profile pictures for the people in the wins feed: read once, then again
+     at most every ten minutes. */
+  async sbFaces(){
+    const code=this.state.code, f=this._sbFaces;
+    if(this._sbFacesBusy||(f&&f.code===code&&Date.now()-f.at<600000)) return;
+    this._sbFacesBusy=true;
+    try{ await authReady();
+      const r=await authFetch('/api/scoreboard?faces=1&code='+encodeURIComponent(code),{},15000);
+      let j={}; try{ j=await r.json(); }catch(e){}
+      if(r.ok&&j.ok&&j.code===this.state.code){ this._sbFaces={code,at:Date.now(),map:j.faces||{}}; this.setState({sbFaceV:(this.state.sbFaceV||0)+1}); }
+      else this._sbFaces={code,at:Date.now()-540000,map:(f&&f.code===code&&f.map)||{}};
+    }catch(e){} this._sbFacesBusy=false;
+  }
   async loadSb(quiet){
     if(!this.sbOn()||this._sbBusy) return;
     this._sbBusy=true;
     const j=await this.sbCall('GET');
     this._sbBusy=false;
-    if(j.ok) this.setState({sb:j,sbErr:''});
+    if(j.ok){ this.setState({sb:j,sbErr:''}); if((j.feed||[]).length&&typeof authFetch==='function') this.sbFaces(); }
     else if(!quiet||!this.state.sb) this.setState({sbErr:j.error});
     if(!this._sbT) this._sbT=setInterval(()=>{ const s=this.state;
       if(this.sbOn()&&s.view==='hub'&&s.hubTab==='sb'&&!s.sbSheet&&!document.hidden) this.loadSb(true); },10000);
@@ -20884,15 +20897,15 @@ class Component extends DCLogic {
         winsEmpty:!!b&&!list.length,
         emptyText:filt==='mine'?'You have not logged a win this quarter yet.':(filt==='team'?'No wins from your team yet this quarter.':'No wins yet this quarter. Be the first to log one.'),
         hasWins:list.length>0,
-        wins:list.map((w,i)=>({text:w.text,
-          hasLogo:!!logoOf(w.team), noLogo:!logoOf(w.team), logo:logoOf(w.team)||BLANK_IMG,
+        wins:(faceOf=>list.map((w,i)=>({text:w.text,
+          hasFace:!!faceOf(w), noFace:!faceOf(w), face:faceOf(w)||BLANK_IMG,
           who:w.mine?'You':w.name, sub:(w.team?this.sbShort(w.team)+' \u00b7 ':'')+this.sbAgo(w.at,b.now),
           initials:String(w.name||'?').split(/\s+/).map(x=>x.charAt(0)).slice(0,2).join('').toUpperCase(),
           avStyle:'flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff;background:'+(w.mine?'#00A3E0':'#0C2647'),
           meta:(w.mine?'You':w.name)+(filt==='all'&&w.team?' · '+this.sbShort(w.team):'')+' · '+this.sbAgo(w.at,b.now),
           canEdit:!!w.canEdit, canHide:!!me.isAdmin&&!w.canEdit, hasActions:!!w.canEdit||!!me.isAdmin,
           onEdit:()=>this.sbOpenSheet('win',w), onDelete:()=>this.sbDeleteWin(w), onHide:()=>this.sbHideWin(w),
-          style:W?('padding:13px 16px;'+(i?'border-top:1px solid #EAF1F8':'')):('display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid '+(w.mine?'#00A3E0':'#DCE6F0')+';border-radius:14px;padding:13px 14px 8px;margin-bottom:8px')})),
+          style:W?('padding:13px 16px;'+(i?'border-top:1px solid #EAF1F8':'')):('display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid '+(w.mine?'#00A3E0':'#DCE6F0')+';border-radius:14px;padding:13px 14px 8px;margin-bottom:8px')})))(w=>(w.mine&&s.resp&&s.resp.avatar)||(((this._sbFaces||{}).code===s.code&&(this._sbFaces.map||{})[w.who])||'')),
         onLog:()=>this.sbOpenSheet('win') };
       /* Admins: the month's fundamental, each team's goal, and where to put
          leaders the app could not place from their email address. */
