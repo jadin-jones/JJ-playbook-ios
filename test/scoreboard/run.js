@@ -310,6 +310,14 @@ const call = async (who, method, body, code) => {
   r = await call('charlie@jadin-jones.com', 'POST', { action: 'import', entries: [{ idkey: one, rating: 'red', commit: 'Changed' }] }, G);
   assert.deepStrictEqual([r.b.imported.kept, val('sb:' + G).commits['2028-01'][one].text], [2, 'One January from chat']);   // pasted twice: nothing changes
 
+  /* ---- the test clock: Dev only ---- */
+  const at2 = Date.parse('2029-03-06T17:00:00Z');
+  const asOf = async () => JSON.parse((await fn.handler({ httpMethod: 'GET', headers: { authorization: 'Bearer bill@foth.com' }, queryStringParameters: { code: C, asOf: String(at2) } })).body).month;
+  assert.strictEqual(await asOf(), '2029-03');                                     // this test runs as the Dev project
+  process.env.FIREBASE_PROJECT_ID = 'test-6b2ab';
+  assert.strictEqual(await asOf(), T.monthOf(clock));                              // the live site ignores it
+  process.env.FIREBASE_PROJECT_ID = 'jj-playbook-dev';
+
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');

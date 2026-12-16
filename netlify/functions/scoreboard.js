@@ -184,6 +184,7 @@ async function sessionAt(code, now, group) {
   return hit.list.filter(e => { const g = (e && e.group) || 'all'; return g === 'all' || mine === 'both' || g === mine; })
     .map(e => Number(e && e.startsAt) || 0).filter(t => t && monthOf(t) === m).sort((a, b) => a - b)[0] || 0;
 }
+const DEV_PROJECT = 'jj-playbook-dev';
 const sbRef = code => db().collection(COLL).doc('sb:' + code);
 const blank = () => ({ v: 1, wins: [], commits: {}, teams: {}, goals: {}, fundamental: '', buffalo: '' });
 function shape(v) {
@@ -494,8 +495,15 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: HDR, body: '' };
   const missing = missingEnv();
   if (missing.length) return reply(500, { error: 'Server is not configured (' + missing.join(', ') + ')' });
-  const now = Date.now();
+  let now = Date.now();
   try {
+    /* A test clock, on the Dev site only: asOf=<time> answers as if it were
+       then, so a call day can be rehearsed. The live site ignores it. */
+    if (process.env.FIREBASE_PROJECT_ID === DEV_PROJECT) {
+      let asOf = Number((event.queryStringParameters || {}).asOf) || 0;
+      if (!asOf && event.httpMethod === 'POST') { try { asOf = Number((JSON.parse(event.body || '{}') || {}).asOf) || 0; } catch (e) {} }
+      if (asOf > 0) now = asOf;
+    }
     if (event.httpMethod === 'GET') {
       const code = cleanCode((event.queryStringParameters || {}).code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
