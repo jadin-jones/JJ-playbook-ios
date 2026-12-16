@@ -159,6 +159,8 @@ const PNG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
   s = await sender._test.run(clock); assert.strictEqual(mails.length, 0);
   assert.strictEqual((await call('bill@foth.com', 'GET')).b.code, 'off');
 
+  assert.ok(/tap Resources\./.test(lib.render({ orgName: 'X', m: { title: 'T', body: 'b' }, link: 'https://x' }).html));
+  assert.ok(/tap Inbox\./.test(lib.render({ orgName: "Champion's Circle", m: { title: 'T', body: 'b' }, link: 'https://x', tab: 'Inbox' }).text));
   assert.strictEqual(lib.teaser('one two three four five six', 15), 'one two three...');
   Date.now = real;
   console.log('momentum: all checks passed');
