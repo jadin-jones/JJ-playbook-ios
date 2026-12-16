@@ -4654,11 +4654,13 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb.ready }}" hint-placeholder-val="{{ false }}">
 <div>
-<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;display:flex;margin-bottom:12px">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;display:flex;flex-wrap:wrap;margin-bottom:12px">
 <sc-for list="{{ sb.stats }}" as="st" hint-placeholder-count="3">
 <button sc-camel-on-click="{{ st.onTap }}" style="{{ st.style }}"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px;white-space:nowrap">{{ st.label }}</span><sc-if value="{{ st.noLogo }}" hint-placeholder-val="{{ true }}"><span style="display:block;font-weight:900;font-size:20px;line-height:1.1;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ st.value }}</span></sc-if><sc-if value="{{ st.hasLogo }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ st.logo }}" alt="{{ st.logoAlt }}" style="display:block;margin:5px auto -4px;height:40px;max-width:88%;object-fit:contain"></sc-if></button>
 </sc-for>
 </div>
+<sc-if value="{{ sb.narrow }}" hint-placeholder-val="{{ true }}">
+<div>
 <div style="display:flex;background:#EAF1F8;border-radius:12px;padding:4px;margin-bottom:12px">
 <sc-for list="{{ sb.views }}" as="sv" hint-placeholder-count="3">
 <button sc-camel-on-click="{{ sv.onTap }}" style="{{ sv.style }}">{{ sv.label }}</button>
@@ -4667,10 +4669,26 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ sb.isCommit }}" hint-placeholder-val="{{ true }}">
 <div>
+<sc-if value="{{ sb.showRate }}" hint-placeholder-val="{{ false }}">
+<div style="background:#EAF6FC;border:1.5px solid #00A3E0;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px">
+<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.rateTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px;line-height:1.4">{{ sb.rateText }}</div></div>
+<button sc-camel-on-click="{{ sb.onRate }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:11px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Rate it</button>
+</div>
+</sc-if>
 <sc-if value="{{ sb.showPrompt }}" hint-placeholder-val="{{ false }}">
 <div style="background:#FFF8D6;border:1.5px solid #FADA01;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px">
 <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.promptTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px">One thing you will do this month.</div></div>
 <button sc-camel-on-click="{{ sb.onSetCommit }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:11px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Set it</button>
+</div>
+</sc-if>
+<sc-if value="{{ sb.showDots }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:#37475C;margin:0 2px 12px">
+<span style="font-weight:800;color:#0C1B2E">Monthly commitment</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#3E9E6A;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10003;</span>Done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#FADA01;color:#0C1B2E;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">~</span>Partly done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#D5502B;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10005;</span>Missed</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:1.5px dashed #9DAAB8;display:inline-block"></span>Not rated yet</span>
+<span style="color:#7E8D9C">{{ sb.monthLetters }}</span>
 </div>
 </sc-if>
 <sc-if value="{{ sb.hasTeam }}" hint-placeholder-val="{{ true }}">
@@ -4681,7 +4699,7 @@ sc-if,sc-for{display:none!important}
 </div>
 <div style="display:flex;gap:10px;padding:7px 16px;background:#F6F9FC;border-top:1px solid #EAF1F8;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px"><span style="flex:1">{{ sb.mine.head }}</span><span>Wins</span></div>
 <sc-for list="{{ sb.mine.rows }}" as="r" hint-placeholder-count="3">
-<div style="{{ r.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></div><span style="flex:none;min-width:24px;text-align:right;font-weight:900;font-size:15px;color:#0C1B2E">{{ r.wins }}</span></div>
+<div style="{{ r.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></div><sc-if value="{{ r.showDots }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:flex;gap:3px;align-items:center"><sc-for list="{{ r.dots }}" as="dt" hint-placeholder-count="4"><span style="{{ dt.style }}">{{ dt.mark }}</span></sc-for></span></sc-if><span style="flex:none;min-width:24px;text-align:right;font-weight:900;font-size:15px;color:#0C1B2E">{{ r.wins }}</span></div>
 </sc-for>
 </section>
 </sc-if>
@@ -4691,6 +4709,16 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ sb.isTeams }}" hint-placeholder-val="{{ false }}">
 <div>
+<sc-if value="{{ sb.showDots }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:#37475C;margin:0 2px 12px">
+<span style="font-weight:800;color:#0C1B2E">Monthly commitment</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#3E9E6A;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10003;</span>Done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#FADA01;color:#0C1B2E;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">~</span>Partly done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#D5502B;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10005;</span>Missed</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:1.5px dashed #9DAAB8;display:inline-block"></span>Not rated yet</span>
+<span style="color:#7E8D9C">{{ sb.monthLetters }}</span>
+</div>
+</sc-if>
 <p style="font-size:11.5px;font-weight:700;color:#7E8D9C;margin:0 2px 10px">Ranked by wins this quarter. Tap a team to open it.</p>
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
 <sc-for list="{{ sb.teams }}" as="t" hint-placeholder-count="4">
@@ -4701,7 +4729,7 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ t.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="padding:0 16px 10px 46px;font-size:12.5px;color:#7E8D9C;line-height:1.4">{{ t.goal }}</div></sc-if>
 <sc-if value="{{ t.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 16px 14px;border-top:1px solid #EAF1F8;font-size:12.5px;color:#9DAAB8;font-style:italic">No leaders on this team yet.</div></sc-if>
 <sc-for list="{{ t.rows }}" as="r" hint-placeholder-count="2">
-<div style="{{ r.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></div><span style="flex:none;min-width:24px;text-align:right;font-weight:900;font-size:15px;color:#0C1B2E">{{ r.wins }}</span></div>
+<div style="{{ r.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></div><sc-if value="{{ r.showDots }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:flex;gap:3px;align-items:center"><sc-for list="{{ r.dots }}" as="dt" hint-placeholder-count="4"><span style="{{ dt.style }}">{{ dt.mark }}</span></sc-for></span></sc-if><span style="flex:none;min-width:24px;text-align:right;font-weight:900;font-size:15px;color:#0C1B2E">{{ r.wins }}</span></div>
 </sc-for>
 </div>
 </sc-if>
@@ -4767,6 +4795,111 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 </div>
 </sc-for>
+</section>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</sc-if>
+<sc-if value="{{ sb.wide }}" hint-placeholder-val="{{ false }}">
+<div>
+<sc-if value="{{ sb.showRate }}" hint-placeholder-val="{{ false }}">
+<div style="background:#EAF6FC;border:1.5px solid #00A3E0;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px">
+<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.rateTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px;line-height:1.4">{{ sb.rateText }}</div></div>
+<button sc-camel-on-click="{{ sb.onRate }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:11px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Rate it</button>
+</div>
+</sc-if>
+<sc-if value="{{ sb.showPrompt }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFF8D6;border:1.5px solid #FADA01;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px">
+<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.promptTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px">One thing you will do this month.</div></div>
+<button sc-camel-on-click="{{ sb.onSetCommit }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:11px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Set it</button>
+</div>
+</sc-if>
+<sc-if value="{{ sb.showDots }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:#37475C;margin:0 2px 12px">
+<span style="font-weight:800;color:#0C1B2E">Monthly commitment</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#3E9E6A;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10003;</span>Done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#FADA01;color:#0C1B2E;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">~</span>Partly done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:15px;height:15px;border-radius:50%;background:#D5502B;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10005;</span>Missed</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span style="box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:1.5px dashed #9DAAB8;display:inline-block"></span>Not rated yet</span>
+<span style="color:#7E8D9C">{{ sb.monthLetters }}</span>
+</div>
+</sc-if>
+<div style="display:flex;gap:20px;align-items:flex-start">
+<div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
+<sc-for list="{{ sb.cards }}" as="tc" hint-placeholder-count="4">
+<section style="{{ tc.style }}">
+<div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+<div style="min-width:0"><div style="font-weight:800;font-size:16.5px;color:#0C1B2E">{{ tc.name }}<sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">Your team</span></sc-if></div><sc-if value="{{ tc.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#7E8D9C;margin-top:3px;line-height:1.4">{{ tc.goal }}</div></sc-if></div>
+<span style="flex:none;background:#0C2647;color:#FADA01;border-radius:999px;padding:6px 11px;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap">{{ tc.winsLabel }}</span>
+</div>
+<div style="display:flex;gap:10px;padding:7px 16px;background:#F6F9FC;border-top:1px solid #EAF1F8;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px"><span style="flex:1">{{ tc.head }}</span><span>Wins</span></div>
+<sc-if value="{{ tc.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 16px;border-top:1px solid #EAF1F8;font-size:12.5px;color:#9DAAB8;font-style:italic">No leaders on this team yet.</div></sc-if>
+<sc-for list="{{ tc.rows }}" as="r" hint-placeholder-count="3">
+<div style="{{ r.style }}"><div style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></div><sc-if value="{{ r.showDots }}" hint-placeholder-val="{{ false }}"><span style="flex:none;display:flex;gap:3px;align-items:center"><sc-for list="{{ r.dots }}" as="dt" hint-placeholder-count="4"><span style="{{ dt.style }}">{{ dt.mark }}</span></sc-for></span></sc-if><span style="flex:none;min-width:24px;text-align:right;font-weight:900;font-size:15px;color:#0C1B2E">{{ r.wins }}</span></div>
+</sc-for>
+</section>
+</sc-for>
+</div>
+<aside style="flex:none;width:320px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px"><span style="font-weight:900;font-size:15px;color:#0C1B2E">Live wins</span><span style="display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#D5502B"><span style="width:8px;height:8px;border-radius:50%;background:#D5502B"></span>Live</span></div>
+<div style="display:flex;gap:6px;margin-bottom:10px">
+<sc-for list="{{ sb.filters }}" as="sf" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ sf.onTap }}" style="{{ sf.style }}">{{ sf.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ sb.hasCount }}" hint-placeholder-val="{{ false }}"><p style="font-size:11.5px;font-weight:700;color:#7E8D9C;margin:0 2px 10px">{{ sb.countLabel }}</p></sc-if>
+<sc-if value="{{ sb.winsEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:22px 16px;text-align:center"><p style="font-size:14px;color:#37475C;margin:0 0 14px;line-height:1.5">{{ sb.emptyText }}</p><button sc-camel-on-click="{{ sb.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:14px 22px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:48px">+ Log a win</button></div>
+</sc-if>
+<sc-if value="{{ sb.hasWins }}" hint-placeholder-val="{{ true }}">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<sc-for list="{{ sb.wins }}" as="w" hint-placeholder-count="3">
+<div style="{{ w.style }}"><div style="font-weight:800;font-size:14.5px;line-height:1.35;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</div><div style="font-size:11.5px;color:#7E8D9C;margin-top:3px">{{ w.meta }}</div>
+<sc-if value="{{ w.hasActions }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:4px;margin:6px 0 -6px -8px">
+<sc-if value="{{ w.canEdit }}" hint-placeholder-val="{{ false }}"><span><button sc-camel-on-click="{{ w.onEdit }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#00A3E0;cursor:pointer;min-height:36px">Edit</button><button sc-camel-on-click="{{ w.onDelete }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#00A3E0;cursor:pointer;min-height:36px">Delete</button></span></sc-if>
+<sc-if value="{{ w.canHide }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ w.onHide }}" style="background:none;border:none;padding:8px;font-family:inherit;font-weight:800;font-size:12px;color:#D5502B;cursor:pointer;min-height:36px">Hide (admin)</button></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+</aside>
+</div>
+<sc-if value="{{ sb.isAdmin }}" hint-placeholder-val="{{ false }}">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:16px;padding:16px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;color:#D5502B">Admin only</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">Fundamental this month</div>
+<div style="display:flex;gap:8px;margin-top:6px"><input type="text" value="{{ sb.admin.fundamental }}" sc-camel-on-change="{{ sb.admin.onFundamental }}" placeholder="Energy" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:11px 12px;font-size:14px;font-family:inherit"><button sc-camel-on-click="{{ sb.admin.onSaveFundamental }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 16px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:16px">Each team's goal</div>
+<sc-for list="{{ sb.admin.goals }}" as="g" hint-placeholder-count="2">
+<div style="margin-top:9px"><div style="font-weight:700;font-size:12.5px;color:#0C1B2E">{{ g.name }}</div><div style="display:flex;gap:8px;margin-top:4px"><input type="text" value="{{ g.value }}" sc-camel-on-change="{{ g.onChange }}" placeholder="Team success statement" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 12px;font-size:13.5px;font-family:inherit"><button sc-camel-on-click="{{ g.onSave }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:9px;padding:0 14px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Save</button></div></div>
+</sc-for>
+<sc-if value="{{ sb.admin.hasUnassigned }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:18px">Not on a team yet</div>
+<p style="font-size:12px;color:#7E8D9C;margin:4px 0 0;line-height:1.5">The app could not tell their organization from their email address. Jadin | Jones staff can be left here.</p>
+<sc-for list="{{ sb.admin.unassigned }}" as="u" hint-placeholder-count="1">
+<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="flex:1;min-width:0;font-weight:700;font-size:13px;color:#0C1B2E">{{ u.name }}</span>
+<sc-raw-select value="{{ u.value }}" sc-camel-on-change="{{ u.onPick }}" style="flex:1.2;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 8px;font-size:13px;font-family:inherit;color:#0C1B2E;min-height:42px">
+<sc-for list="{{ u.options }}" as="uo" hint-placeholder-count="2">
+<option value="{{ uo.value }}">{{ uo.label }}</option>
+</sc-for>
+</sc-raw-select></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ sb.admin.hasHidden }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:18px">Hidden wins</div>
+<sc-for list="{{ sb.admin.hidden }}" as="hw" hint-placeholder-count="1">
+<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="flex:1;min-width:0;font-size:13px;color:#37475C"><b style="color:#0C1B2E">{{ hw.text }}</b><br>{{ hw.meta }}</span><button sc-camel-on-click="{{ hw.onShow }}" style="flex:none;background:none;border:1px solid #C6D4E2;border-radius:9px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#37475C;cursor:pointer">Show again</button></div>
+</sc-for>
+</div>
+</sc-if>
 </section>
 </sc-if>
 </div>
@@ -8653,6 +8786,16 @@ Or upload an image
 </sc-for>
 </sc-raw-select>
 </sc-if>
+<sc-if value="{{ sbSheet.isRate }}" hint-placeholder-val="{{ false }}">
+<div>
+<p style="font-size:15px;line-height:1.45;color:#37475C;margin:8px 0 0">Last month you committed to: <b style="color:#0C1B2E">{{ sbSheet.rateText }}</b></p>
+<div style="display:flex;gap:8px;margin-top:14px">
+<sc-for list="{{ sbSheet.rateBtns }}" as="rb" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ rb.onTap }}" style="{{ rb.style }}">{{ rb.label }}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
 <textarea value="{{ sbSheet.text }}" sc-camel-on-change="{{ sbSheet.onText }}" maxlength="{{ sbSheet.maxLen }}" placeholder="{{ sbSheet.placeholder }}" rows="3" style="display:block;box-sizing:border-box;width:100%;margin-top:14px;border:2px solid #0C2647;border-radius:14px;padding:14px;font-family:inherit;font-size:17px;line-height:1.4;color:#0C1B2E;background:#fff;resize:none;min-height:104px"></textarea>
 <sc-if value="{{ sbSheet.isCommit }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#37475C;margin:12px 0 0;line-height:1.5">You can only set this once. Check it before you save.</p></sc-if>
 <sc-if value="{{ sbSheet.hasErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;font-weight:700;color:#D5502B;margin:12px 0 0;line-height:1.45">{{ sbSheet.err }}</p></sc-if>
@@ -11113,7 +11256,7 @@ class Component extends DCLogic {
       theme:'light',
       hubTab:'updates', updates:[], events:[], chatMsgs:[], chatDraft:'', chatSending:false,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
-      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbAdmin:{},
+      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbAdmin:{}, sbRating:'',
       chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
@@ -14063,13 +14206,20 @@ class Component extends DCLogic {
   }
   openSb(view){ this.setState({view:'hub',tab:'hub',hubTab:'sb',sbView:view||this.state.sbView||'commit'}); this.loadSb(true);
     try{ window.scrollTo(0,0); }catch(e){} }
-  sbOpenSheet(kind,win){ this.setState({sbSheet:kind,sbText:win?win.text:'',sbEditId:win?win.id:'',sbSheetErr:'',sbTeamPick:''});
+  sbOpenSheet(kind,win){ this.setState({sbSheet:kind,sbText:win?win.text:'',sbEditId:win?win.id:'',sbSheetErr:'',sbTeamPick:'',sbRating:''});
     if(!this.state.sb) this.loadSb(true); }
   sbCloseSheet(){ this.setState({sbSheet:'',sbText:'',sbEditId:'',sbSheetErr:'',sbBusy:false}); }
   async sbSubmit(){
     const s=this.state; if(s.sbBusy) return;
     const text=String(s.sbText||'').replace(/\s+/g,' ').trim();
     const commit=s.sbSheet==='commit';
+    if(s.sbSheet==='rate'){
+      if(!s.sbRating){ this.setState({sbSheetErr:'Choose one: done, partly done or missed'}); return; }
+      this.setState({sbBusy:true,sbSheetErr:''});
+      const j=await this.sbCall('POST',{action:'rate',rating:s.sbRating,note:text});
+      if(!j.ok){ this.setState({sbBusy:false,sbSheetErr:j.error}); if(j.code==='rated') this.loadSb(true); return; }
+      this.setState({sb:j,sbBusy:false,sbSheet:'',sbText:'',sbRating:''}); this.toast('Thanks. Your rating is on the board'); return;
+    }
     if(!text){ this.setState({sbSheetErr:commit?'Write your commitment first':'Write your win first'}); return; }
     const needTeam=!!(s.sb&&s.sb.me&&s.sb.me.needsTeam);
     if(needTeam&&!s.sbTeamPick){ this.setState({sbSheetErr:'Choose your organization'}); return; }
@@ -20169,7 +20319,19 @@ class Component extends DCLogic {
       const view=s.sbView||'commit', filt=s.sbFilter||'all';
       const pill=on=>'flex:1;border:none;border-radius:9px;padding:11px 2px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;min-height:40px;background:'+(on?'#FFFFFF':'transparent')+';color:'+(on?'#0C1B2E':'#7E8D9C')+(on?';box-shadow:0 1px 3px rgba(12,27,46,.15)':'');
       const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;min-height:40px;border:1px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
+      /* One dot a month: green done, yellow partly done, red missed, a dashed
+         ring for a commitment not rated yet, a faint dot for a month with none.
+         Shown once any earlier month has a commitment, so a first month is
+         not a row of empty rings. */
+      const DOT={green:['#3E9E6A','#fff','\u2713'],yellow:['#FADA01','#0C1B2E','~'],red:['#D5502B','#fff','\u2715']};
+      const dotOf=(x,sz)=>{ const d=DOT[x.rating], base='flex:none;box-sizing:border-box;width:'+sz+'px;height:'+sz+'px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:'+Math.round(sz*.58)+'px;font-weight:900;line-height:1;';
+        return d?{mark:d[2],style:base+'background:'+d[0]+';color:'+d[1]}
+          :x.set?{mark:'',style:base+'border:1.5px dashed #9DAAB8'}
+          :{mark:'',style:base+'background:#EAF1F8'}; };
+      const showDots=!!b&&b.teams.some(t=>t.leaders.some(l=>(l.months||[]).slice(0,-1).some(x=>x.set)));
+      const monthLetters=b?b.months.map(m=>new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'short'})).join(' '):'';
       const rowOf=(l,mine)=>({name:l.name, isMe:mine, commit:l.commit||'Not set yet', wins:String(l.wins),
+        showDots, dots:(l.months||[]).map(x=>dotOf(x,W?20:15)),
         style:'display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid #EAF1F8;background:'+(mine?'#EAF6FC':'transparent'),
         commitStyle:'display:block;font-size:12.5px;line-height:1.4;color:#7E8D9C'+(l.commit?'':';font-style:italic')});
       const teams=b?b.teams.slice().sort((x,y)=>y.wins-x.wins||x.name.localeCompare(y.name)):[];
@@ -20183,12 +20345,19 @@ class Component extends DCLogic {
         isCommit:view==='commit', isTeams:view==='teams', isWins:view==='wins', isAdmin:!!me.isAdmin,
         views:[['commit','Commitments'],['teams','Teams'],['wins','Wins']].map(x=>({label:x[1],style:pill(view===x[0]),
           onTap:()=>this.setState({sbView:x[0]})})),
-        stats:b?[{l:'Quarter wins',v:String(b.totals.wins),go:'wins'},{l:'Most wins',v:b.top?this.sbShort(b.top):'—',go:'teams'},
-                 {l:'This month',v:b.fundamental||'—',go:''}].map((x,i)=>({label:x.l,value:x.v,
+        stats:b?[{l:'Quarter wins',v:String(b.totals.wins),go:'wins'},{l:'Most wins',v:b.top?this.sbShort(b.top):'\u2014',go:'teams'}]
+            .concat(b.totals.onTrack!=null?[{l:'On track',v:b.totals.onTrack+'%',go:'commit'}]:[])
+            .concat([{l:'This month',v:b.fundamental||'\u2014',go:''}]).map((x,i,all)=>{ const four=all.length===4&&!W;
+          return {label:x.l,value:x.v,
           /* Most wins shows the team's logo when the organization list has one. */
           hasLogo:x.go==='teams'&&!!topLogo, noLogo:!(x.go==='teams'&&!!topLogo), logo:topLogo||BLANK_IMG, logoAlt:b.top||'',
           onTap:()=>{ if(x.go) this.setState({sbView:x.go,sbFilter:'all'}); },
-          style:'flex:1;min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')+(i?';border-left:1px solid #EAF1F8':'')})):[],
+          style:'min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')
+            +(four?';flex:0 0 50%'+(i%2?';border-left:1px solid #EAF1F8':'')+(i>1?';border-top:1px solid #EAF1F8':''):';flex:1'+(i?';border-left:1px solid #EAF1F8':''))}; }):[],
+        showDots, monthLetters, wide:!!W, narrow:!W,
+        /* Last month's commitment, waiting for its rating. */
+        showRate:!!(b&&me.toRate), rateTitle:me.toRate?('How did your '+new Date(Number(me.toRate.month.slice(0,4)),Number(me.toRate.month.slice(5))-1,1).toLocaleDateString(undefined,{month:'long'})+' commitment go?'):'',
+        rateText:me.toRate?me.toRate.text:'', onRate:()=>this.sbOpenSheet('rate'),
         showPrompt:!!b&&!me.commit&&(!!me.team||!!me.needsTeam)&&!(me.isAdmin&&me.needsTeam),
         promptTitle:'Set your '+monthName+' commitment',
         onSetCommit:()=>this.sbOpenSheet('commit'),
@@ -20198,6 +20367,12 @@ class Component extends DCLogic {
         mine:mine?{name:mine.name, hasGoal:!!mine.goal, goal:'Goal: '+mine.goal, winsLabel:mine.wins+(mine.wins===1?' win':' wins'),
           head:'Leader · '+monthName+' commitment',
           rows:mine.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}:{rows:[]},
+        /* Computer: every team as its own card, your own first. */
+        cards:(mine?[mine]:[]).concat(teams.filter(t=>!mine||t.name!==mine.name)).map(t=>({name:t.name, isMine:!!mine&&t.name===mine.name,
+          hasGoal:!!t.goal, goal:'Goal: '+t.goal, winsLabel:t.wins+(t.wins===1?' win':' wins'), empty:!t.leaders.length,
+          head:'Leader \u00b7 '+monthName+' commitment',
+          style:'background:#fff;border-radius:16px;overflow:hidden;border:'+((!!mine&&t.name===mine.name)?'2px solid #00A3E0':'1px solid #DCE6F0'),
+          rows:t.leaders.map(l=>rowOf(l,l.idkey===me.idkey))})),
         teams:teams.map((t,i)=>{ const open=s.sbOpenTeam===t.name, isMine=t.name===me.team;
           return {rank:String(i+1), name:t.name, isMine, wins:String(t.wins), caret:open?'⌃':'⌄', open,
             onTap:()=>this.setState({sbOpenTeam:open?'':t.name}),
@@ -20245,17 +20420,21 @@ class Component extends DCLogic {
         &&(fabViews.indexOf(s.view)>=0||(s.view==='hub'&&ht!=='chat'));
       v.sbFab={show:fabShow, onTap:()=>this.sbOpenSheet('win'),
         style:'position:fixed;z-index:39;right:'+(W?'28px':'14px')+';bottom:'+(W?'28px':'calc(86px + env(safe-area-inset-bottom))')+';background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:16px 22px;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:52px;box-shadow:0 6px 16px rgba(12,27,46,.35)'};
-      const kind=s.sbSheet, isCommit=kind==='commit', needTeam=!!me.needsTeam;
-      v.sbSheet={show:sbOn&&!!kind, isDone:kind==='done', isForm:kind==='win'||kind==='commit', isCommit,
-        title:isCommit?('What is the one thing you will do in '+(monthName||'this month')+'?'):(s.sbEditId?'Edit your win':'What was your win?'),
-        placeholder:isCommit?'One thing you will do this month':'Your win, in one line',
+      const kind=s.sbSheet, isCommit=kind==='commit', isRate=kind==='rate', needTeam=!!me.needsTeam&&!isRate;
+      const rateBtn=(k,label,bg,fg)=>({label,onTap:()=>this.setState({sbRating:k,sbSheetErr:''}),
+        style:'flex:1;min-width:0;border-radius:12px;padding:14px 4px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;min-height:56px;border:2px solid '+bg+';background:'+(s.sbRating===k?bg:'#FFFFFF')+';color:'+(s.sbRating===k?fg:'#0C1B2E')});
+      v.sbSheet={show:sbOn&&!!kind, isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
+        rateText:me.toRate?me.toRate.text:'',
+        rateBtns:[rateBtn('green','Done','#3E9E6A','#FFFFFF'),rateBtn('yellow','Partly done','#FADA01','#0C1B2E'),rateBtn('red','Missed','#D5502B','#FFFFFF')],
+        title:isRate?'How did it go?':isCommit?('What is the one thing you will do in '+(monthName||'this month')+'?'):(s.sbEditId?'Edit your win':'What was your win?'),
+        placeholder:isRate?'One line on why (optional)':isCommit?'One thing you will do this month':'Your win, in one line',
         maxLen:isCommit?160:140,
         text:s.sbText||'', onText:e=>this.setState({sbText:e.target.value,sbSheetErr:''}),
         needTeam:needTeam&&!!b, teamValue:s.sbTeamPick||'',
         teamOptions:[{value:'',label:'Choose your organization'}].concat(((b&&b.teamNames)||[]).map(n=>({value:n,label:n}))),
         onTeam:e=>this.setState({sbTeamPick:e.target.value,sbSheetErr:''}),
         hasErr:!!s.sbSheetErr, err:s.sbSheetErr||'',
-        submitLabel:s.sbBusy?'Saving…':(isCommit?'Save my commitment':(s.sbEditId?'Save':'Post my win')),
+        submitLabel:s.sbBusy?'Saving…':(isRate?'Save my rating':isCommit?'Save my commitment':(s.sbEditId?'Save':'Post my win')),
         submitStyle:'width:100%;margin-top:16px;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:18px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.07em;text-transform:uppercase;min-height:56px;cursor:pointer;opacity:'+(s.sbBusy?'.6':'1'),
         onSubmit:()=>this.sbSubmit(), onCancel:()=>this.sbCloseSheet(),
         onAnother:()=>this.sbOpenSheet('win'),
