@@ -197,6 +197,23 @@ function winFields(body) {
   return { text, num, unit, fund: oneLine(body.fund, 60) };
 }
 
+/* ---- the monthly check-in ----
+   A program can set when its check-in opens (org.checkinAt, the start of the
+   monthly call). For that month:
+     before  nobody rates or commits yet
+     open    from that moment to the end of that Central-time day: rate last
+             month and set this month, and change either as often as you like
+     after   the rest of the month: anyone who missed it can still do each
+             once, but nothing can be changed (an admin can fix one)
+   With no time set, or one left over from an earlier month or set for a
+   later one, the once-only rules apply all month ('none'). */
+function checkin(org, now) {
+  const at = Number(org && org.checkinAt) || 0;
+  if (!at || monthOf(at) !== monthOf(now)) return { at: at > now ? at : 0, state: 'none' };
+  if (now < at) return { at, state: 'before' };
+  return { at, state: dayOf(at) === dayOf(now) ? 'open' : 'after' };
+}
+
 /* ---- the board ---- */
 function board(c, sb, people, now) {
   const names = teamNames(c.org);
@@ -215,12 +232,25 @@ function board(c, sb, people, now) {
   const unassigned = [];
   people.forEach(p => {
     const t = teamOf(sb, names, p.idkey, p.email);
+    const lm = lastMonth[p.idkey];
     const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '',
+      last: (lm && lm.rating) || '',
       wins: byLeader[p.idkey] || 0,
       months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '' }; }) };
     if (t && at[t]) { at[t].leaders.push(row); at[t].wins += row.wins; if (row.commit) at[t].set++; }
     else unassigned.push({ idkey: p.idkey, name: p.name });
   });
+  /* Follow-through: the share of a team's leaders whose commitment from last
+     month came out green. Someone who set none, or has not rated it, counts
+     against the team, so a team of one cannot outrank a team of eleven on a
+     single green. Empty until anyone has a commitment from last month. */
+  const anyLast = Object.keys(lastMonth).some(k => lastMonth[k] && lastMonth[k].text);
+  teams.forEach(t => {
+    t.green = t.leaders.filter(l => l.last === 'green').length;
+    t.ft = anyLast && t.leaders.length ? Math.round(t.green * 100 / t.leaders.length) : null;
+  });
+  const byFt = teams.filter(t => t.ft != null && t.ft > 0).sort((x, y) => y.ft - x.ft || y.green - x.green || x.name.localeCompare(y.name));
+  const ci = checkin(c.org, now);
   const teamByKey = {}; teams.forEach(t => t.leaders.forEach(l => { teamByKey[l.idkey] = t.name; }));
   const myTeam = teamByKey[c.idkey] || '';
   /* The quarter's wins, newest first: the app shows them as Mine, My team or
@@ -235,9 +265,12 @@ function board(c, sb, people, now) {
       committed: teams.reduce((n, t) => n + t.set, 0), onTrack, rated: rated.length, ratedMonth: prev },
     top: teams.slice().sort((x, y) => y.wins - x.wins)[0] && teams.slice().sort((x, y) => y.wins - x.wins)[0].wins > 0
       ? teams.slice().sort((x, y) => y.wins - x.wins)[0].name : '',
+    topFt: byFt.length ? byFt[0].name : '', checkin: ci,
     fundamental: oneLine(sb.fundamental, 60), buffalo: oneLine(sb.buffalo, 80), feed,
     me: { idkey: c.idkey, name: c.name, team: myTeam, needsTeam: !myTeam, isAdmin: c.isAdmin,
       commit: (thisMonth[c.idkey] || {}).text || '',
+      /* Last month's commitment and its rating, for the check-in. */
+      last: (lastMonth[c.idkey] && lastMonth[c.idkey].text) ? { month: prev, text: lastMonth[c.idkey].text, rating: lastMonth[c.idkey].rating || '' } : null,
       /* Their commitment from last month, when it still needs its rating. */
       toRate: (lastMonth[c.idkey] && lastMonth[c.idkey].text && !lastMonth[c.idkey].rating) ? { month: prev, text: lastMonth[c.idkey].text } : null } };
   if (c.isAdmin) {
@@ -264,6 +297,7 @@ async function post(c, body, now) {
   const code = c.code, action = String(body.action || '');
   const people = await roster(code, now);
   const NEED_TEAM = reply(400, { error: 'Choose your organization first', code: 'need-team' });
+  const NOT_OPEN = reply(403, { error: 'The monthly check-in has not opened yet', code: 'not-open' });
 
   if (action === 'win') {
     const f = winFields(body);
@@ -294,25 +328,29 @@ async function post(c, body, now) {
   if (action === 'commit') {
     const text = oneLine(body.text, COMMIT_MAX);
     if (!text) return reply(400, { error: 'Write your commitment' });
-    const month = monthOf(now);
+    const month = monthOf(now), ci = checkin(c.org, now);
+    if (ci.state === 'before') return NOT_OPEN;
     return (await change(code, sb => {
       const team = settleTeam(c, sb, people, body);
       if (!team) return NEED_TEAM;
       const m = sb.commits[month] = obj(sb.commits[month]);
-      if (m[c.idkey] && m[c.idkey].text)
+      const had = m[c.idkey] && m[c.idkey].text;
+      if (had && ci.state !== 'open')
         return reply(409, { error: 'Your commitment for this month is already set', code: 'set' });
-      m[c.idkey] = { text, at: now, name: c.name, team, rating: '' };
+      m[c.idkey] = had ? Object.assign(m[c.idkey], { text, editedAt: now, name: c.name, team })
+        : { text, at: now, name: c.name, team, rating: '' };
     })) || reply(200, { ok: true });
   }
 
   if (action === 'rate') {
     const rating = String(body.rating || ''), note = oneLine(body.note, 160);
     if (RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
-    const prev = monthsBack(now, 2)[0];
+    const prev = monthsBack(now, 2)[0], ci = checkin(c.org, now);
+    if (ci.state === 'before') return NOT_OPEN;
     return (await change(code, sb => {
       const e = obj(sb.commits[prev])[c.idkey];
       if (!e || !e.text) return reply(404, { error: 'You have no commitment from last month to rate' });
-      if (e.rating) return reply(409, { error: 'You have already rated last month', code: 'rated' });
+      if (e.rating && ci.state !== 'open') return reply(409, { error: 'You have already rated last month', code: 'rated' });
       e.rating = rating; e.ratingNote = note; e.ratedAt = now;
     })) || reply(200, { ok: true });
   }
@@ -397,4 +435,4 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
   }
 });
 
-exports._test = { teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };
+exports._test = { checkin, teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };
