@@ -8967,7 +8967,7 @@ Or upload an image
 </div>
 </sc-if>
 <sc-if value="{{ sbSheet.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="background:#EAF4FB;border:1px solid #B9D9EE;border-radius:14px;padding:12px 14px;margin-top:14px"><div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5A7A93">{{ sbSheet.goalLabel }}</div><div style="font-weight:700;font-size:15px;line-height:1.4;color:#0C1B2E;margin-top:4px">{{ sbSheet.goal }}</div></div></sc-if>
-<textarea value="{{ sbSheet.text }}" sc-camel-on-change="{{ sbSheet.onText }}" maxlength="{{ sbSheet.maxLen }}" placeholder="{{ sbSheet.placeholder }}" rows="3" style="display:block;box-sizing:border-box;width:100%;margin-top:14px;border:2px solid #0C2647;border-radius:14px;padding:14px;font-family:inherit;font-size:17px;line-height:1.4;color:#0C1B2E;background:#fff;resize:none;min-height:104px"></textarea>
+<sc-if value="{{ sbSheet.notRate }}" hint-placeholder-val="{{ true }}"><textarea value="{{ sbSheet.text }}" sc-camel-on-change="{{ sbSheet.onText }}" maxlength="{{ sbSheet.maxLen }}" placeholder="{{ sbSheet.placeholder }}" rows="3" style="display:block;box-sizing:border-box;width:100%;margin-top:14px;border:2px solid #0C2647;border-radius:14px;padding:14px;font-family:inherit;font-size:17px;line-height:1.4;color:#0C1B2E;background:#fff;resize:none;min-height:104px"></textarea></sc-if>
 <sc-if value="{{ sbSheet.isCommit }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#37475C;margin:12px 0 0;line-height:1.5">{{ sbSheet.commitNote }}</p></sc-if>
 <sc-if value="{{ sbSheet.hasErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;font-weight:700;color:#D5502B;margin:12px 0 0;line-height:1.45">{{ sbSheet.err }}</p></sc-if>
 <button sc-camel-on-click="{{ sbSheet.onSubmit }}" style="{{ sbSheet.submitStyle }}">{{ sbSheet.submitLabel }}</button>
@@ -14449,7 +14449,7 @@ class Component extends DCLogic {
     if(s.sbSheet==='rate'){
       if(!s.sbRating){ this.setState({sbSheetErr:'Choose one: done, partly done or missed'}); return; }
       this.setState({sbBusy:true,sbSheetErr:''});
-      const j=await this.sbCall('POST',{action:'rate',rating:s.sbRating,note:text});
+      const j=await this.sbCall('POST',{action:'rate',rating:s.sbRating});
       if(!j.ok){ this.setState({sbBusy:false,sbSheetErr:j.error}); if(j.code==='rated'||j.code==='not-open') this.loadSb(true); return; }
       const open=j.checkin&&j.checkin.state==='open';
       if(s.sbChain&&(!j.me.commit||(s.sbCiEdit&&open))){   // on to step 2: this month's commitment
@@ -20742,7 +20742,7 @@ class Component extends DCLogic {
         style:'position:fixed;z-index:39;right:'+(W?'28px':'14px')+';bottom:'+(W?'28px':'calc(86px + env(safe-area-inset-bottom))')+';background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:16px 22px;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:52px;box-shadow:0 6px 16px rgba(12,27,46,.35)'};
       const kind=s.sbSheet, isCommit=kind==='commit', isRate=kind==='rate', needTeam=!!me.needsTeam&&!isRate;
       const rateBtn=(k,label,bg,fg)=>({label,onTap:()=>this.setState({sbRating:k,sbSheetErr:''}),
-        style:'flex:1;min-width:0;border-radius:12px;padding:14px 4px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;min-height:56px;border:2px solid '+bg+';background:'+(s.sbRating===k?bg:'#FFFFFF')+';color:'+(s.sbRating===k?fg:'#0C1B2E')});
+        style:'flex:1;min-width:0;border-radius:12px;padding:14px 4px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;min-height:64px;border:2px solid '+bg+';background:'+bg+';color:'+fg+';transition:opacity .12s'+(s.sbRating===k?';box-shadow:0 0 0 3px #fff,0 0 0 6px #0C2647':(s.sbRating?';opacity:.4':''))});
       v.sbSheet={show:sbOn&&!!kind, isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
         rateText:(me.toRate||me.last||{}).text||'',
         hasStep:!!s.sbStep&&(isRate||isCommit), stepLabel:'Step '+(s.sbStep||'1')+' of 2',
