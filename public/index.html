@@ -8684,6 +8684,23 @@ Or upload an image
 </sc-for>
 </div>
 </sc-if>
+<sc-if value="{{ phoneGuide.list }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1 1 auto;min-height:0;overflow:auto;background:#F3F7FB;padding:18px 16px 12px">
+<div style="font-weight:900;font-size:19px;line-height:1.25;color:#0C1B2E">{{ phoneGuide.listTitle }}</div>
+<div style="font-size:13px;line-height:1.5;color:#37475C;margin-top:4px">Read these, then press Got it and do them in order.</div>
+<sc-for list="{{ phoneGuide.listRows }}" as="lr" hint-placeholder-count="5">
+<div style="display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:13px 14px;margin-top:10px">
+<div style="flex:none;width:30px;height:30px;border-radius:50%;background:#0C2647;color:#FADA01;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center">{{ lr.n }}</div>
+<div style="font-weight:700;font-size:15px;line-height:1.4;color:#0C1B2E;padding-top:4px">{{ lr.t }}</div>
+</div>
+</sc-for>
+<div style="background:#FFF9D6;border:1px solid #EBD95C;border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:#3B3A1E;margin-top:12px">{{ phoneGuide.listTip }}</div>
+</div>
+<div style="flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #EAF1F8;background:#fff">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><button sc-camel-on-click="{{ phoneGuide.onPics }}" style="background:none;border:none;padding:6px 0;font-family:inherit;font-weight:800;font-size:12px;color:#00709C;text-decoration:underline;cursor:pointer">Show me pictures</button><button sc-camel-on-click="{{ phoneGuide.onChange }}" style="background:none;border:none;padding:6px 0;font-family:inherit;font-weight:800;font-size:12px;color:#00709C;text-decoration:underline;cursor:pointer">Different phone?</button></div>
+<button sc-camel-on-click="{{ phoneGuide.onClose }}" style="width:100%;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:0 12px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:54px">Got it</button>
+</div>
+</sc-if>
 <sc-if value="{{ phoneGuide.steps }}" hint-placeholder-val="{{ false }}">
 <div style="flex:none;background:#033266;color:#fff;padding:12px 16px 14px">
 <span style="display:inline-block;background:#D9E244;color:#033266;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase">{{ phoneGuide.badge }}</span>
@@ -8746,8 +8763,9 @@ Or upload an image
 <div style="font-weight:800;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#00A3E0">Best on your phone</div>
 <div style="font-weight:900;font-size:15.5px;line-height:1.25;color:#0C1B2E;margin-top:6px">Get the Playbook on your phone</div>
 <img sc-camel-src="{{ phoneCard.qr }}" alt="QR code that opens the Playbook on your phone" style="display:block;width:148px;height:148px;margin:12px auto 0;image-rendering:pixelated">
-<div style="font-size:12.5px;line-height:1.5;color:#37475C;margin-top:10px">Open your phone&rsquo;s camera and point it at this square. Your phone shows you each step.</div>
+<div style="font-size:12.5px;line-height:1.5;color:#37475C;margin-top:10px;text-align:left"><b>1.</b> Open your phone&rsquo;s camera and point it at this square.<br><b>2.</b> Press the button below and follow the pictures here while you tap on your phone.</div>
 <button sc-camel-on-click="{{ phoneCard.onSteps }}" style="width:100%;margin-top:12px;background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 8px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px">Show me the steps</button>
+<button sc-camel-on-click="{{ phoneCard.onDone }}" style="width:100%;margin-top:6px;background:none;border:none;padding:8px 4px;font-family:inherit;font-weight:700;font-size:11.5px;color:#5A6B7E;text-decoration:underline;cursor:pointer">Already completed</button>
 </div>
 </sc-if>
 </div>
@@ -11332,7 +11350,7 @@ class Component extends DCLogic {
       previewMode:false, drafts:{}, playing:{}, cel:null, toast:'', toastErr:false, known:null,
       theme:'light',
       hubTab:'updates', updates:[], events:[], chatMsgs:[], chatDraft:'', chatSending:false,
-      phoneOpen:false, phoneOS:'ios', phoneStep:0,
+      phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0,
       chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
@@ -14175,7 +14193,15 @@ class Component extends DCLogic {
     if(os==='android'&&i===0) return sam?'You are in the Samsung Internet app. Tap the three lines at the bottom right instead, then Add to, then Home screen, then Add. After that, skip to step 5.':'On a Samsung phone and no three dots at the top? You are in the Samsung Internet app. Tap the three lines at the bottom right, then Add to, then Home screen, then Add. After that, skip to step 5.';
     if(os==='android'&&i===1) return 'Can\u2019t find it? Slide the list up with your finger. It is near the bottom.';
     return ''; }
-  phoneOpen(){ this.setState({phoneOpen:true,phoneOS:'',phoneStep:0}); }
+  phoneOpen(){ this.setState({phoneOpen:true,phoneOS:'',phoneStep:0,phonePics:false}); }
+  /* "Already completed" puts the card away on this computer for this person. */
+  phoneDone(){ try{ return localStorage.getItem('jjPhoneDone:'+(this.state.idkey||''))==='1'; }catch(e){ return false; } }
+  phoneHide(){ try{ localStorage.setItem('jjPhoneDone:'+(this.state.idkey||''),'1'); }catch(e){} this.setState({phoneHid:Date.now()}); }
+  /* The taps as one short list: on a phone the phone's own menus cover the
+     page, so nobody can press Next between steps. They read this, then do it. */
+  phoneList(os){ return os==='android'
+    ? ['Tap the three dots in the top right corner of Chrome.','Tap Install and create shortcut. On some phones it says Install app or Add to Home screen.','Tap Install.','Go to your home screen and open JJ Playbook.','Sign in with your work email. Say yes to notifications.']
+    : ['Tap the menu button next to the address at the bottom of Safari.','Tap Share.','Tap View More, then tap Add to Home Screen.','Tap Add.','Go to your home screen and open JJ Playbook.','Sign in with your work email. Say yes to notifications.']; }
 
   /* ---- Weekly Momentum messages ----
      A written message or a video each week for a program an admin has turned
@@ -20395,14 +20421,17 @@ class Component extends DCLogic {
 
     /* ---- Getting the Playbook onto a phone ---- */
     { const dev=/dev/i.test(location.hostname);
-      v.phoneCard={show:!!W&&s.role==='leader'&&!s.previewMode&&!!(s.org&&s.org.phoneHelp),
+      v.phoneCard={show:!!W&&s.role==='leader'&&!s.previewMode&&!!(s.org&&s.org.phoneHelp)&&!s.phoneHid&&!this.phoneDone(), onDone:()=>this.phoneHide(),
         qr:'/assets/install/'+(dev?'qr-dev':'qr-live')+'.png', onSteps:()=>this.phoneOpen()};
       const picked=s.phoneOS==='android'||s.phoneOS==='ios', guess=this.phoneKind(), os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
       const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;min-height:42px;border:1.5px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
       v.phoneGuide={show:!!s.phoneOpen, src:steps[i].src, alt:steps[i].alt, badge:last?'Done':'Step '+(i+1)+' of '+(steps.length-1),
         count:os==='android'?'Android':'iPhone',
         tip:this.phoneTip(os,i),
-        pick:!picked, steps:picked, onChange:()=>this.setState({phoneOS:'',phoneStep:0}),
+        pick:!picked, steps:picked&&(!!W||!!s.phonePics), list:picked&&!W&&!s.phonePics,
+        listRows:this.phoneList(os).map((t,n)=>({n:String(n+1),t})), listTip:os==='android'?'On a Samsung phone and no three dots at the top? You are in the Samsung Internet app. Tap the three lines at the bottom right, then Add to, then Home screen, then Add.':'No menu button by the address? On an older iPhone, tap the Share button (a square with an arrow pointing up) at the bottom of the screen, then tap Add to Home Screen.', listTitle:os==='android'?'On your Android phone':'On your iPhone',
+        onPics:()=>this.setState({phonePics:true,phoneStep:0}),
+        onChange:()=>this.setState({phoneOS:'',phoneStep:0,phonePics:false}),
         os:[['ios','iPhone','Made by Apple. It has an apple on the back.'],['android','Android','Samsung, Google Pixel, Motorola and most other phones.']].map(x=>({label:x[1],sub:x[2],hint:guess===x[0]?'This looks like your phone':'',onTap:()=>this.setState({phoneOS:x[0],phoneStep:0})})),
         isAndroid:os==='android',
         canBack:i>0, onBack:()=>this.setState({phoneStep:i-1}),
