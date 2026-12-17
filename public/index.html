@@ -631,7 +631,6 @@ sc-if,sc-for{display:none!important}
 <div style="{{ shellOuterStyle }}">
 <div data-jj-shell style="{{ shellStyle }}">
 
-<div style="{{ headerWrapStyle }}">
 <header style="{{ headerStyle }}">
 <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto;overflow:hidden">
 <img src="assets/6dab1893.png" alt="Jadin Jones" style="height:28px;width:auto;display:block;flex:none">
@@ -648,13 +647,6 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ onSignOut }}" style="{{ signOutStyle }}">Sign out</button>
 </div>
 </header>
-
-<sc-if value="{{ showReturnBanner }}" hint-placeholder-val="{{ false }}">
-<div style="display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid #DCE6F0;padding:10px 14px;position:sticky;top:51px;z-index:29">
-<button sc-camel-on-click="{{ onReturnToResources }}" style="flex:none;display:inline-flex;align-items:center;gap:7px;background:#EAF1F8;border:1px solid #C6D4E2;color:#0C1B2E;font-weight:800;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:9px 14px;border-radius:8px;cursor:pointer;min-height:40px">&larr; Return to Resources</button>
-</div>
-</sc-if>
-</div>
 <sc-if value="{{ previewMode }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:center;gap:10px;background:#FFF0A6;border-bottom:1px solid #D4B400;padding:9px 14px;font-size:11.5px;color:#5C4A08;position:sticky;top:51px;z-index:29">
 <span style="flex:1">👀 Previewing as a member of {{ orgName }} — locks are off here.</span>
@@ -20917,7 +20909,10 @@ class Component extends DCLogic {
 
     /* ---- Getting the Playbook onto a phone ---- */
     { const dev=/dev/i.test(location.hostname);
-      v.phoneCard={show:!!W&&s.role==='leader'&&!s.previewMode&&!!(s.org&&s.org.phoneHelp)&&!s.phoneHid&&!this.phoneDone(), onDone:()=>this.phoneHide(),
+      // Hidden on the Scoreboard, which trades the sidebar's usual contents
+      // (this card included) for a single "Return to Resources" link.
+      const onScoreboardNow=s.view==='hub'&&s.hubTab==='sb';
+      v.phoneCard={show:!!W&&!onScoreboardNow&&s.role==='leader'&&!s.previewMode&&!!(s.org&&s.org.phoneHelp)&&!s.phoneHid&&!this.phoneDone(), onDone:()=>this.phoneHide(),
         qr:'/assets/install/'+(dev?'qr-dev':'qr-live')+'.png', onSteps:()=>this.phoneOpen()};
       const picked=s.phoneOS==='android'||s.phoneOS==='ios', guess=this.phoneKind(), os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
       const chip=on=>'flex:1;border-radius:999px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;min-height:42px;border:1.5px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#37475C');
@@ -27917,13 +27912,13 @@ class Component extends DCLogic {
     }
     const isAdminOnly=(s.role==='admin'&&!s.previewMode);
     // My groups opened from inside the app is a gate screen: no tabs there.
-    // On desktop, the Scoreboard trades the sidebar (and its phone-setup
-    // card) for a single "Back to Resources" link above the content, to
-    // give the scoreboard the full width. On a phone there's no sidebar to
-    // begin with, so the bottom tab strip stays put and no banner is shown.
+    // On desktop, the Scoreboard swaps the usual tab list for a single
+    // "Return to Resources" entry in the very same sidebar (see navDef
+    // below) and hides the phone-setup card, so the sidebar itself never
+    // disappears — only what's in it changes. On a phone there's no
+    // sidebar to begin with, so the bottom tab strip is unaffected.
     v.onScoreboard=s.view==='hub'&&s.hubTab==='sb';
-    v.showReturnBanner=v.onScoreboard&&!!W;
-    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate'&&!(v.onScoreboard&&!!W);
+    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate';
     v.onReturnToResources=()=>this.setState({hubTab:'events'});
 
     // Desktop grows a left sidebar, but only once there are tabs to put in
@@ -27962,9 +27957,8 @@ class Component extends DCLogic {
       : 'max-width:'+(W?'580px':'460px')+';display:flex;flex-direction:column');
     // padding-top carries the iOS status bar / notch height. env() resolves to
     // 0 everywhere it doesn't apply, so this is safe on every device.
-    v.headerWrapStyle=sidebar?'grid-column:1/-1;grid-row:1':'';
     v.headerStyle=(s.mapFull||s.sbRosterFull)?'display:none':
-      ('position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:'+(W?'30px':'16px')+';padding-right:'+(W?'30px':'16px')+';padding-top:calc('+(W?'14px':'11px')+' + env(safe-area-inset-top));padding-bottom:'+(W?'14px':'11px')+';background:#F3F7FB;border-bottom:1px solid #DCE6F0');
+      ((sidebar?'grid-column:1/-1;grid-row:1;':'')+'position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:'+(W?'30px':'16px')+';padding-right:'+(W?'30px':'16px')+';padding-top:calc('+(W?'14px':'11px')+' + env(safe-area-inset-top));padding-bottom:'+(W?'14px':'11px')+';background:#F3F7FB;border-bottom:1px solid #DCE6F0');
     /* Twin Thieves: its own name in the header, and in Studio a yellow
        accent so the Twin Thieves view is never mistaken for the Playbook's. */
     if(this.isTT()&&s.role!=='admin'){
@@ -27983,7 +27977,12 @@ class Component extends DCLogic {
       : 'position:fixed;bottom:0;left:0;right:0;z-index:40;justify-content:center;pointer-events:none;display:'
         +(s.chatTyping?'none':'flex'));
     this.ttRender(v,W);
-    const navDef=isAdminOnly
+    // On desktop, the Scoreboard trades the usual tab list for a single
+    // "Return to Resources" entry in the very same sidebar — the sidebar
+    // itself, its width and position never change, just what's inside it.
+    const navDef=(W&&v.onScoreboard)
+      ? [{k:'hub',g:'←',l:'Return to Resources',v:'hub',ht:'events',n:0}]
+      : isAdminOnly
       ? [{k:'studio',g:'⚙',l:'Studio',v:'admin',n:0}]
       /* A Twin Thieves program has its pyramid page (Playbook, with the
          lessons listed under it in the sidebar) and the profile. */
