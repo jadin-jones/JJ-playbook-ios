@@ -14551,11 +14551,16 @@ class Component extends DCLogic {
     if(!this.sbOn()||this._sbBusy) return;
     this._sbBusy=true;
     const j=await this.sbCall('GET');
-    this._sbBusy=false;
+    this._sbBusy=false; this._sbAt=Date.now();
     if(j.ok){ this.setState({sb:j,sbErr:''}); if((j.feed||[]).length&&typeof authFetch==='function') this.sbFaces(); }
     else if(!quiet||!this.state.sb) this.setState({sbErr:j.error});
-    if(!this._sbT) this._sbT=setInterval(()=>{ const s=this.state;
-      if(this.sbOn()&&s.view==='hub'&&s.hubTab==='sb'&&!s.sbSheet&&!document.hidden) this.loadSb(true); },10000);
+    /* While the Scoreboard is on screen it re-reads itself: every 3 seconds
+       for an admin (the one showing it on a call) and for everyone on the day
+       the check-in is open, every 10 seconds otherwise. */
+    if(!this._sbT) this._sbT=setInterval(()=>{ const s=this.state, b=s.sb;
+      if(!(this.sbOn()&&s.view==='hub'&&s.hubTab==='sb'&&!s.sbSheet&&!document.hidden)) return;
+      const live=!!b&&((b.me&&b.me.isAdmin)||(b.checkin&&b.checkin.state==='open'));
+      if(Date.now()-(this._sbAt||0)>=(live?2800:9800)) this.loadSb(true); },1000);
   }
   openSb(view){ this.setState({view:'hub',tab:'hub',hubTab:'sb',sbView:view||this.state.sbView||'commit'}); this.loadSb(true);
     try{ window.scrollTo(0,0); }catch(e){} }
@@ -14628,7 +14633,12 @@ class Component extends DCLogic {
     const at=Number(b.checkin&&b.checkin.at)||0;
     if(at&&now>=at&&b.checkin.state==='before'){ await this.loadSb(true); b=this.state.sb; if(!b||this.state.sbSheet) return; }
     const me=b.me||{}, st=b.checkin?b.checkin.state:'none';
-    if((st==='open'||st==='after')&&(me.toRate||!me.commit)&&(me.team||me.needsTeam)&&!(me.isAdmin&&me.needsTeam)){ this.sbCheckin(false,true); return; }
+    /* The score cannot wait. The new commitment can: on a call the score is
+       taken at the start and the commitment is set at the end, so "Not yet"
+       puts that step away until they next open the app. The card on the
+       Scoreboard stays until it is done. */
+    const later=!me.toRate&&this._ciLater===(b.code+':'+b.month);
+    if((st==='open'||st==='after')&&(me.toRate||!me.commit)&&!later&&(me.team||me.needsTeam)&&!(me.isAdmin&&me.needsTeam)){ this.sbCheckin(false,true); return; }
     /* The halfway check, the same way, until they answer. */
     if(me.pulse&&me.pulse.due) this.setState({sbSheet:'pulse',sbSheetErr:'',sbForce:true}); }
   async sbSubmit(){
@@ -20894,7 +20904,7 @@ class Component extends DCLogic {
         /* The check-in card: there until both steps are done, then gone. */
         showPrompt:ciDue&&ci.state!=='before',
         promptTitle:'Monthly check-in',
-        promptSub:me.toRate?('Rate '+lastName+', then set '+monthName+'. Takes one minute.'):('Set your '+monthName+' commitment.'),
+        promptSub:me.toRate?('Rate '+lastName+', then set '+monthName+'. Takes one minute.'):('Set your '+monthName+' commitment. Once saved, it can\u2019t be changed.'),
         promptBtn:'Start',
         onSetCommit:()=>this.sbCheckin(false),
         teamsHint:'Tap a team to see its people', othersHead:mine?'Other teams':'Teams', hasOthers:teams.some(t=>!mine||t.name!==mine.name),
@@ -20998,7 +21008,7 @@ class Component extends DCLogic {
       v.sbSheet={show:sbOn&&!!kind, isPulse:kind==='pulse',
         wrapStyle:'position:fixed;inset:0;z-index:89;display:flex;justify-content:center;box-sizing:border-box;background:rgba(7,20,38,.62);backdrop-filter:blur(3px);animation:jjIn .2s ease both;'+(bottom?'padding:0;align-items:flex-end':'padding:16px;align-items:'+(typing?'flex-start;padding-top:max(16px,9vh)':'center')),
         cardStyle:'position:relative;background:#fff;max-width:460px;width:100%;overflow:auto;'+(bottom?'border-radius:22px 22px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 60px rgba(0,0,0,.35);max-height:92vh':'border-radius:22px;padding:22px 20px 20px;box-shadow:0 20px 70px rgba(0,0,0,.4);max-height:calc(100vh - 32px)'),
-        canCancel:!s.sbForce||!!s.sbSheetErr, cancelLabel:s.sbForce?'Close for now':'Cancel', pulseText:me.commit||'',
+        canCancel:!s.sbForce||!!s.sbSheetErr||isCommit, cancelLabel:(s.sbForce&&isCommit)?'Not yet. I\u2019ll set it later':(s.sbForce?'Close for now':'Cancel'), pulseText:me.commit||'',
         onPulseOn:async()=>{ if(await this.sbAct({action:'pulse',value:'on'},'Thanks. Keep going')) this.sbCloseSheet(); else this.setState({sbSheetErr:'That did not save. Try again.'}); },
         onPulseBehind:async()=>{ if(await this.sbAct({action:'pulse',value:'behind'},'Thanks for the honesty. There is still time')) this.sbCloseSheet(); else this.setState({sbSheetErr:'That did not save. Try again.'}); },
         isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
@@ -21017,7 +21027,7 @@ class Component extends DCLogic {
         hasErr:!!s.sbSheetErr, err:s.sbSheetErr||'',
         submitLabel:s.sbBusy?'Saving…':(isRate?(s.sbChain?'Next \u2192':'Save my rating'):isCommit?'Save my commitment':(s.sbEditId?'Save':'Post my win')),
         submitStyle:'width:100%;margin-top:16px;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:18px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.07em;text-transform:uppercase;min-height:56px;cursor:pointer;opacity:'+(s.sbBusy?'.6':'1'),
-        onSubmit:()=>this.sbSubmit(), onCancel:()=>this.sbCloseSheet(),
+        onSubmit:()=>this.sbSubmit(), onCancel:()=>{ if(s.sbForce&&isCommit&&b) this._ciLater=b.code+':'+b.month; this.sbCloseSheet(); },
         onAnother:()=>this.sbOpenSheet('win'),
         onDone:()=>{ this.sbCloseSheet(); const onBoard=this.state.view==='hub'&&this.state.hubTab==='sb';
           if(onBoard) this.setState({sbView:'wins',sbFilter:'all'});
