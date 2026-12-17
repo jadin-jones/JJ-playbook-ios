@@ -6590,6 +6590,15 @@ sc-if,sc-for{display:none!important}
 <p style="font-size:12px;color:#37475C;line-height:1.5;margin:8px 0 0">{{ o.mom.ciNote }}</p>
 </div>
 </sc-if>
+<sc-if value="{{ o.mom.sbOn }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:12px;margin-top:8px">
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">Scoreboard team goals</div>
+<p style="font-size:12px;color:#37475C;line-height:1.5;margin:6px 0 0">{{ o.mom.sgNote }}</p>
+<sc-for list="{{ o.mom.sgRows }}" as="g" hint-placeholder-count="2">
+<div style="margin-top:10px"><div style="font-weight:700;font-size:12.5px;color:#0C1B2E">{{ g.name }}</div><div style="display:flex;gap:8px;margin-top:4px"><input type="text" value="{{ g.value }}" sc-camel-on-change="{{ g.onChange }}" maxlength="200" placeholder="This team’s goal" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 12px;font-size:13.5px;font-family:inherit;color:#0C1B2E;min-height:44px"><button sc-camel-on-click="{{ g.onSave }}" style="{{ g.btnStyle }}">{{ g.btnLabel }}</button></div></div>
+</sc-for>
+</div>
+</sc-if>
 <button sc-camel-on-click="{{ o.mom.onToggleLook }}" style="{{ o.mom.lookStyle }}">{{ o.mom.lookLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onTogglePhone }}" style="{{ o.mom.phoneStyle }}">{{ o.mom.phoneLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleNotes }}" style="{{ o.mom.notesStyle }}">{{ o.mom.notesLabel }}</button>
@@ -14483,6 +14492,30 @@ class Component extends DCLogic {
     const v=decodeURIComponent(m[1]); try{
       if(v==='off') localStorage.removeItem('jjSbTest');
       else{ const t=new Date(v).getTime(); if(isFinite(t)) localStorage.setItem('jjSbTest',String(t-Date.now())); } }catch(e){} }
+  /* Studio: each program's Scoreboard team goals (kept with the Scoreboard,
+     not the program's settings, so they save on their own). */
+  sgSet(code,patch){ const all=Object.assign({},this.state.sg||{}); all[code]=Object.assign({names:[],goals:{},draft:{},saved:{}},all[code]||{},patch); this.setState({sg:all}); }
+  async sgCall(code,body){
+    try{ await authReady();
+      const r=body? await authFetch('/api/scoreboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({code},body))},15000)
+                  : await authFetch('/api/scoreboard?code='+encodeURIComponent(code),{},15000);
+      let j={}; try{ j=await r.json(); }catch(e){} return (r.ok&&j.ok)?j:{ok:false,error:j.error||'That did not load. Try again.'};
+    }catch(e){ return {ok:false,error:'That did not load. Check your connection.'}; }
+  }
+  sgRead(j){ const goals={}; (j.teams||[]).forEach(t=>{ goals[t.name]=t.goal||''; }); return {names:j.teamNames||[],goals}; }
+  async sgLoad(code){
+    if(this._sgBusy&&this._sgBusy[code]) return; this._sgBusy=Object.assign({},this._sgBusy,{[code]:1});
+    setTimeout(async()=>{ this.sgSet(code,{loading:true,err:''});
+      const j=await this.sgCall(code);
+      this.sgSet(code,j.ok?Object.assign({loading:false,err:''},this.sgRead(j)):{loading:false,err:j.error}); },0);
+  }
+  async sgSave(code,name,val){
+    this.sgSet(code,{busy:name,err:''});
+    const j=await this.sgCall(code,{action:'settings',goals:{[name]:val}});
+    const cur=(this.state.sg||{})[code]||{}, draft=Object.assign({},cur.draft); delete draft[name];
+    if(j.ok) this.sgSet(code,Object.assign({busy:'',draft,saved:Object.assign({},cur.saved,{[name]:1})},this.sgRead(j)));
+    else this.sgSet(code,{busy:'',err:j.error});
+  }
   async sbCall(method,body){
     try{
       await authReady();
@@ -25523,13 +25556,20 @@ class Component extends DCLogic {
           notesStyle:sw(!this.orgVal(o,'notesOff',false)), onToggleNotes:()=>this.stageOrg(code,{notesOff:!this.orgVal(o,'notesOff',false)}),
           /* When the Scoreboard's monthly check-in opens: the start of the call. */
           sbOn:!!this.orgVal(o,'scoreboardEnabled',false),
+          ...(()=>{ const g=(s.sg||{})[code]; if(this.orgVal(o,'scoreboardEnabled',false)&&o.scoreboardEnabled&&!g) this.sgLoad(code);
+            const st=g||{}, names=st.names||[], draft=st.draft||{}, saved=st.saved||{};
+            return { sgNote:!g||st.loading?'Loading the teams\u2026':(st.err?st.err:(names.length?'One goal per team. Each leader\u2019s monthly commitment is shown under it. These save right away, with no password.':'No teams yet. Add them under \u201cOrganizations represented\u201d, save, and they appear here.')),
+              sgRows:names.map(n=>{ const val=draft[n]!==undefined?draft[n]:(st.goals[n]||''), dirty=draft[n]!==undefined&&draft[n]!==(st.goals[n]||''), busy=st.busy===n;
+                return {name:n, value:val, onChange:e=>this.sgSet(code,{draft:Object.assign({},draft,{[n]:e.target.value})}),
+                  onSave:()=>this.sgSave(code,n,val), btnLabel:busy?'Saving\u2026':(saved[n]&&!dirty?'Saved':'Save'),
+                  btnStyle:'flex:none;border:none;border-radius:9px;padding:0 14px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px;color:#fff;background:'+(saved[n]&&!dirty?'#3E9E6A':'#0C2647')}; }) }; })(),
           ciOn:!!this.orgVal(o,'scoreboardEnabled',false)&&!!this.orgVal(o,'checkinOn',false),
           ciLabel:this.orgVal(o,'checkinOn',false)?'Monthly check-in and halfway pop-ups are ON':'Monthly check-in and halfway pop-ups are OFF',
           ciStyle:sw(!!this.orgVal(o,'checkinOn',false)), onToggleCi:()=>this.stageOrg(code,{checkinOn:!this.orgVal(o,'checkinOn',false)}),
           ...(()=>{ const at=Number(this.orgVal(o,'checkinAt',0))||0, d=at?new Date(at):null, p2=n=>String(n).padStart(2,'0');
             const date=d?(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())):'', time=d?(p2(d.getHours())+':'+p2(d.getMinutes())):'11:00';
             const put=(dt,tm)=>{ const t=dt?new Date(dt+'T'+(tm||'11:00')).getTime():0; this.stageOrg(code,{checkinAt:isFinite(t)?t:0}); };
-            return {ciDate:date, ciTime:time, onCiDate:e=>put(e.target.value,time), onCiTime:e=>put(date,e.target.value), onCiClear:()=>this.stageOrg(code,{checkinAt:0}),
+            return {ciDate:date, ciTime:time, onCiDate:e=>put(e.target.value,time), onCiTime:e=>{ const n=new Date(); put(date||(n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate())),e.target.value); }, onCiClear:()=>this.stageOrg(code,{checkinAt:0}),
               ciNote:!at?'No time set: the check-in opens by itself when each member\u2019s session for the month starts (Session Dates; where there are small groups, their own group\u2019s). In a month with no session, members can do it any time, once each. Set a date and time here only to open it for everyone at one moment.'
                 :(at>Date.now()?'Opens ':'Opened ')+d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' at '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'. Members can rate last month and set that month\u2019s commitment from then, and change them until the end of that day. Press Save below. Set a new date each month.'}; })(),
           phoneLabel:this.orgVal(o,'phoneHelp',false)?'Get it on your phone card is ON':'Get it on your phone card is OFF',
