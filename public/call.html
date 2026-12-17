@@ -183,8 +183,7 @@ button[disabled]{opacity:.55;cursor:default}
           +'<div style="flex:1;min-width:0">'+(lg?'':'<div class="k">Organization</div>')+'<div class="nm">'+esc(t.name)+'</div><div class="gl"'+(t.goal?'':' style="font-weight:500;color:#9DAAB8"')+'><i>Team goal:</i> '+esc(t.goal||'Not set yet')+'</div></div>'
           +'<div class="pc"><b>'+(had.length?Math.round(done*100/had.length)+'%':'\u2014')+'</b><span>'+(had.length?'completed':'no commitments')+'</span></div></div>'
           +(t.rows.length?'<div class="colh"><span>Leader \u00b7 '+esc(last)+' commitment</span><span>'+esc(last.slice(0,3))+'</span></div>'+t.rows.map(function(r){ var rated=r.last&&r.rating; return '<div class="pr"'+(rated?' style="background:'+RT[r.rating]+';border-left:4px solid '+RB[r.rating]+'"':'')+'><div style="flex:1;min-width:0"><div class="pn">'+esc(r.name)+'</div>'
-            +'<div class="pt" title="'+esc(r.last||'')+'"'+(r.last?'':' style="font-style:italic;color:#9DAAB8"')+'>'+esc(r.last||'No commitment')+'</div>'
-            +(r.now?'<div class="px" title="'+esc(r.now)+'"><b style="color:#00709C;font-weight:800">'+esc(mname(bd.month))+':</b> '+esc(r.now)+'</div>':'')+'</div>'
+            +'<div class="pt" title="'+esc(r.last||'')+'"'+(r.last?'':' style="font-style:italic;color:#9DAAB8"')+'>'+esc(r.last||'No commitment')+'</div></div>'
             +(r.last?dot(r.rating):'')+'</div>'; }).join('')
             :'<div class="pr" style="font-size:13px;font-style:italic;color:#9DAAB8">No leaders on this team yet.</div>')+'</div>';
       });

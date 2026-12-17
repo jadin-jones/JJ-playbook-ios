@@ -4649,47 +4649,20 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
-<div style="padding:18px 14px 90px">
-<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap">
-<div style="flex:1;min-width:0">
-<h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Scoreboard</h2>
-<p style="color:#37475C;font-size:13.5px;line-height:1.6;margin:5px 0 0">{{ sb.monthLabel }}</p>
-<sc-if value="{{ sb.testOn }}" hint-placeholder-val="{{ false }}"><div style="display:inline-block;margin-top:8px;background:#D5502B;color:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase">{{ sb.testLabel }}</div></sc-if>
+<div style="padding-bottom:90px">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:11px 16px 12px;margin-bottom:10px;color:#FFFFFF">
+<div style="display:flex;align-items:center;gap:10px">
+<sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:9px;padding:3px 5px"><img src="{{ orgLogo }}" alt="" style="display:block;height:32px;max-width:64px;object-fit:contain"></span></sc-if>
+<div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px"><span style="font-weight:900;font-size:18px;letter-spacing:.07em;text-transform:uppercase;line-height:1.05">Scoreboard</span><span style="font-size:12.5px;color:#C6D4E2">{{ sb.monthLabel }}</span></div><sc-if value="{{ sb.testOn }}" hint-placeholder-val="{{ false }}"><div style="display:inline-block;margin-top:6px;background:#D5502B;color:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase">{{ sb.testLabel }}</div></sc-if></div>
+<button sc-camel-on-click="{{ sb.onLog }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 15px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px;white-space:nowrap">+ Log a win</button>
 </div>
-<sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;border:1px solid #C6D4E2;border-radius:9px;padding:3px 5px"><img src="{{ orgLogo }}" alt="" style="display:block;height:30px;max-width:60px;object-fit:contain"></span></sc-if>
-<button sc-camel-on-click="{{ sb.onLog }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:10px;padding:0 15px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px;white-space:nowrap">+ Log a win</button>
-</div>
-<sc-if value="{{ sb.rings.length }}" hint-placeholder-val="{{ false }}">
-<div style="display:flex;align-items:center;justify-content:center;gap:28px;background:#fff;border:1px solid #C6D4E2;border-radius:12px;padding:16px;margin:14px 0 12px">
-<sc-for list="{{ sb.rings }}" as="rg" hint-placeholder-count="1">
-<button sc-camel-on-click="{{ rg.onTap }}" style="flex:none;background:none;border:none;padding:0;font-family:inherit;cursor:pointer;text-align:center">
-<span style="position:relative;display:block;width:84px;height:84px">
-<svg sc-camel-view-box="0 0 120 120" style="width:84px;height:84px;display:block;transform:rotate(-90deg)">
-<circle cx="60" cy="60" r="50" fill="none" stroke="#EAF1F8" stroke-width="10"></circle>
-<circle cx="60" cy="60" r="50" fill="none" stroke="{{ rg.color }}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ rg.dash }}" style="transition:stroke-dasharray 1s cubic-bezier(.22,.9,.3,1),stroke .5s ease"></circle>
-</svg>
-<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;line-height:1;color:#0C1B2E">{{ rg.total }}</span>
-</span>
-<span style="display:block;margin-top:7px;font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">{{ rg.label }}</span>
-</button>
-</sc-for>
-<sc-if value="{{ sb.stat }}" hint-placeholder-val="{{ false }}">
-<button sc-camel-on-click="{{ sb.stat.onTap }}" style="flex:none;background:none;border:none;padding:0;font-family:inherit;cursor:pointer;text-align:center">
-<span style="display:block;font-weight:900;font-size:32px;line-height:1;color:#0C1B2E">{{ sb.stat.value }}</span>
-<span style="display:block;margin-top:9px;font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">{{ sb.stat.label }}</span>
-</button>
-</sc-if>
-</div>
-</sc-if>
 <sc-if value="{{ sb.mineNow.show }}" hint-placeholder-val="{{ false }}">
-<div style="margin-top:2px;display:flex;flex-direction:column;gap:10px">
-<div style="background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:12px 14px"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#00709C">{{ sb.mineNow.goalLabel }}</span><span style="{{ sb.mineNow.goalStyle }}">{{ sb.mineNow.goal }}</span></div>
-<div style="background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px">
-<button sc-camel-on-click="{{ sb.mineNow.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;cursor:pointer;color:#0C1B2E"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">{{ sb.mineNow.label }}</span><span style="{{ sb.mineNow.textStyle }}">{{ sb.mineNow.text }}</span><span style="display:block;margin-top:6px;font-weight:800;font-size:12px;color:#00709C">See my track record &rsaquo;</span></button>
-<sc-if value="{{ sb.mineNow.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb.mineNow.onSet }}" style="flex:none;background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Set it</button></sc-if>
-</div>
+<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:12px">
+<button sc-camel-on-click="{{ sb.mineNow.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;cursor:pointer;color:#fff"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#FADA01">{{ sb.mineNow.goalLabel }}</span><span style="{{ sb.mineNow.goalStyle }}">{{ sb.mineNow.goal }}</span><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8FADCB;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.14)">{{ sb.mineNow.label }}</span><span style="{{ sb.mineNow.textStyle }}">{{ sb.mineNow.text }}</span><span style="display:block;margin-top:6px;font-weight:800;font-size:12px;color:#FADA01">See my track record &rsaquo;</span></button>
+<sc-if value="{{ sb.mineNow.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb.mineNow.onSet }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:11px;padding:12px 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Set it</button></sc-if>
 </div>
 </sc-if>
+</section>
 <sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:18px 2px">Loading the scoreboard…</p></sc-if>
 <sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ sb.err }}</p><button sc-camel-on-click="{{ sb.onRetry }}" style="background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 18px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:44px">Try again</button></div>
@@ -4701,6 +4674,13 @@ sc-if,sc-for{display:none!important}
 <div style="font-weight:900;font-size:15px;color:#0C1B2E">Welcome to the Scoreboard</div>
 <div style="font-size:13.5px;line-height:1.6;color:#37475C;margin-top:8px"><b style="color:#0C1B2E">1.</b> Log a win any time with the yellow Log a win button.<br><b style="color:#0C1B2E">2.</b> Set one commitment each month.<br><b style="color:#0C1B2E">3.</b> See how every team is doing, right here.</div>
 <button sc-camel-on-click="{{ sb.onIntroOk }}" style="margin-top:12px;background:#0C2647;color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:44px">Got it</button>
+</div>
+</sc-if>
+<sc-if value="{{ sb.wide }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;display:flex;flex-wrap:wrap;margin-bottom:12px">
+<sc-for list="{{ sb.stats }}" as="st" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ st.onTap }}" style="{{ st.style }}"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px;white-space:nowrap">{{ st.label }}</span><sc-if value="{{ st.noLogo }}" hint-placeholder-val="{{ true }}"><span style="display:block;font-weight:900;font-size:20px;line-height:1.1;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ st.value }}</span></sc-if><sc-if value="{{ st.hasLogo }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ st.logo }}" alt="{{ st.logoAlt }}" style="display:block;margin:5px auto -4px;height:40px;max-width:88%;object-fit:contain"></sc-if></button>
+</sc-for>
 </div>
 </sc-if>
 <sc-if value="{{ sb.narrow }}" hint-placeholder-val="{{ true }}">
@@ -4964,6 +4944,11 @@ sc-if,sc-for{display:none!important}
 </div>
 <aside style="flex:none;width:320px">
 <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px"><span style="font-weight:900;font-size:15px;color:#0C1B2E">Live wins</span><span style="display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#D5502B"><span style="width:8px;height:8px;border-radius:50%;background:#D5502B"></span>Live</span></div>
+<div style="display:flex;gap:6px;margin-bottom:10px">
+<sc-for list="{{ sb.filters }}" as="sf" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ sf.onTap }}" style="{{ sf.style }}">{{ sf.label }}</button>
+</sc-for>
+</div>
 <sc-if value="{{ sb.hasCount }}" hint-placeholder-val="{{ false }}"><p style="font-size:11.5px;font-weight:700;color:#7E8D9C;margin:0 2px 10px">{{ sb.countLabel }}</p></sc-if>
 <sc-if value="{{ sb.winsEmpty }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:22px 16px;text-align:center"><p style="font-size:14px;color:#37475C;margin:0 0 14px;line-height:1.5">{{ sb.emptyText }}</p><button sc-camel-on-click="{{ sb.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:14px 22px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:48px">+ Log a win</button></div>
@@ -20959,20 +20944,25 @@ class Component extends DCLogic {
       const mine=b?b.teams.find(t=>t.name===me.team):null;
       const monthName=b?new Date(Number(b.month.slice(0,4)),Number(b.month.slice(5))-1,1).toLocaleDateString(undefined,{month:'long'}):'';
       const list=b?b.feed.filter(w=>filt==='mine'?w.mine:(filt==='team'?(!!me.team&&w.team===me.team):true)):[];
+      const topLogo=(b&&b.top)?((((s.org&&s.org.orgsList)||[]).map(x=>this.orgEntry(x)).find(x=>x.name===b.top)||{}).logo||''):'';
       const sbv={ ready:!!b, loadingFirst:!b&&!s.sbErr, hasErr:!b&&!!s.sbErr, err:s.sbErr||'',
         onRetry:()=>{ this.setState({sbErr:''}); this.loadSb(); },
         monthLabel:b?(monthName+' '+b.month.slice(0,4)):'',
         isCommit:view==='commit', isTeams:view==='commit', isWins:view==='wins', isAdmin:!!me.isAdmin,
         views:[['commit','Commitments'],['wins','Wins']].map(x=>({label:x[1],style:pill(view===x[0]),
           onTap:()=>this.setState({sbView:x[0]})})),
-        /* Commitments kept has a real share of a whole, so it's a ring.
-           Wins is just a count with no target to fill toward, so it's a
-           plain number stat instead of a fabricated ring. */
-        rings:b?(()=>{ const C=2*Math.PI*50, dashOf=frac=>(Math.max(0,Math.min(1,frac))*C).toFixed(1)+' '+(C+1).toFixed(1);
-          const kept=b.totals.ft4;
-          return [{label:'Commitments kept', total:kept!=null?(kept+'%'):'\u2014', dash:dashOf(kept!=null?kept/100:0), color:'#3E9E6A', onTap:()=>this.setState({sbView:'commit',sbFilter:'all'})}];
-          })():[],
-        stat:b?{label:'Wins this quarter', value:String(b.totals.wins||0), onTap:()=>this.setState({sbView:'wins',sbFilter:'all'})}:null,
+        /* Best follow-through leads once anyone has a rated month; a team's
+           logo stands in for its name where the organization list has one. */
+        stats:b?(b.topFt?[{l:'Most kept',v:this.sbShort(b.topFt),go:'commit',logo:logoOf(b.topFt),alt:b.topFt}]:[])
+            .concat([{l:'Most wins',v:b.top?this.sbShort(b.top):'\u2014',go:'commit',logo:topLogo,alt:b.top||''}])
+            .concat(b.totals.onTrack!=null?[{l:'On track',v:b.totals.onTrack+'%',go:'commit'}]:[])
+            .concat([{l:'Quarter wins',v:String(b.totals.wins),go:'wins'}])
+            .concat(b.topFt&&b.totals.onTrack!=null?[]:[{l:'This month',v:b.fundamental||'\u2014',go:''}]).map((x,i,all)=>{ const four=all.length===4&&!W;
+          return {label:x.l,value:x.v,
+          hasLogo:!!x.logo, noLogo:!x.logo, logo:x.logo||BLANK_IMG, logoAlt:x.alt||'',
+          onTap:()=>{ if(x.go) this.setState({sbView:x.go,sbFilter:'all'}); },
+          style:'min-width:0;text-align:center;padding:14px 4px 13px;background:none;border:none;font-family:inherit;color:#0C1B2E;cursor:'+(x.go?'pointer':'default')
+            +(four?';flex:0 0 50%'+(i%2?';border-left:1px solid #EAF1F8':'')+(i>1?';border-top:1px solid #EAF1F8':''):';flex:1'+(i?';border-left:1px solid #EAF1F8':''))}; }):[],
         /* The banner carries the three numbers for the whole program. */
         /* Halfway through the month: one tap to say how it is going. */
         pulse:{show:!!b&&!!(me.pulse&&me.pulse.due), text:'\u201c'+(me.commit||'')+'\u201d',
@@ -21067,6 +21057,8 @@ class Component extends DCLogic {
             hasGoal:!!t.goal, goal:t.goal||'', empty:!t.leaders.length,
             rowStyle:'width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;border-top:'+(i?'1px solid #EAF1F8':'none')+';font-family:inherit;text-align:left;cursor:pointer;min-height:48px;color:#0C1B2E;background:'+(isMine?'#EAF6FC':'transparent'),
             rows:t.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}; }),
+        filters:[['mine','Mine'],['team','My team'],['all','Community']].map(x=>({label:x[1],style:chip(filt===x[0]),
+          onTap:()=>this.setState({sbFilter:x[0]})})),
         winTiles:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
           return [['mine','You',meRow?meRow.wins:0],['team','Your team',mine?mine.wins:0],['all','Community',b?b.totals.wins:0]].map(x=>{ const on=filt===x[0];
             return {label:x[1], val:String(x[2]||0), onTap:()=>this.setState({sbFilter:x[0]}),
