@@ -20998,10 +20998,15 @@ class Component extends DCLogic {
          side by side (the "commitment/wins in each organization" view). */
       const teamCards=(()=>{
         const big=!!s.sbRosterFull;
-        const dotPx=big?40:20, winsCol=big?70:44, chevCol=big?40:24;
+        const dotPx=big?40:20, winsCol=big?50:34, chevCol=big?40:24;
         const grid='display:grid;grid-template-columns:minmax(0,1fr) repeat('+monthsN+','+dotPx+'px) '+winsCol+'px '+chevCol+'px;align-items:center;gap:'+(big?16:8)+'px;';
-        const commitStyle='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+(big?'15px':'11.5px')+';font-style:italic;color:#7E8D9C;margin-top:'+(big?'4px':'1px');
-        const nameStyle='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+(big?'19px':'13.5px')+';font-weight:800;color:#0C1B2E';
+        const nameSize=big?'19px':'13.5px';
+        const commitStyle=W
+          ?('display:inline-block;vertical-align:middle;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:10px;font-size:'+nameSize+';font-style:italic;font-weight:400;color:#5A6B7E')
+          :('display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+(big?'15px':'11.5px')+';font-style:italic;color:#7E8D9C;margin-top:'+(big?'4px':'1px'));
+        const nameStyle=W
+          ?('display:inline-block;vertical-align:middle;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+nameSize+';font-weight:800;color:#0C1B2E')
+          :('display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+nameSize+';font-weight:800;color:#0C1B2E');
         const winsStyle='text-align:right;font-weight:900;font-size:'+(big?'17px':'13px')+';color:#0C1B2E';
         const winItemStyle=wi=>'background:#FFFBEA;border:1px solid #FDEBB0;border-radius:12px;padding:12px 14px;'+(wi?'margin-top:10px':'');
         return teams.map(t=>{ const isMine=t.name===me.team;
@@ -21023,7 +21028,7 @@ class Component extends DCLogic {
             headStyle:'padding:'+(big?'22px 40px 18px':'16px 16px 14px')+';background:#0C2647',
             nameRowStyle:'display:flex;align-items:flex-start;justify-content:space-between;gap:10px',
             cardNameStyle:'font-weight:800;font-size:'+(big?'21px':'17px')+';color:#fff',
-            goalStyle:'font-size:'+(big?'14px':'12.5px')+';color:#C6D4E2;margin-top:4px',
+            goalStyle:W?('display:inline-block;margin-left:10px;font-weight:400;font-style:italic;font-size:'+(big?'14px':'12.5px')+';color:#9FB3C8'):('font-size:'+(big?'14px':'12.5px')+';color:#C6D4E2;margin-top:4px'),
             winsPillStyle:'flex:none;background:#FFF4D6;color:#7A5B00;font-weight:800;font-size:'+(big?'13px':'11px')+';letter-spacing:.03em;border-radius:999px;padding:'+(big?'8px 16px':'6px 12px')+';white-space:nowrap',
             cardStyle:'background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-bottom:14px',
             headRowStyle:'display:grid;grid-template-columns:minmax(0,1fr) repeat('+monthsN+','+dotPx+'px) '+winsCol+'px '+chevCol+'px;align-items:center;gap:'+(big?16:8)+'px;padding:'+(big?'12px 40px':'9px 16px')+';background:#F6F9FC;border-bottom:1px solid #EAF1F8;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;font-size:'+(big?'11.5px':'8.5px'),
