@@ -9023,9 +9023,10 @@ Or upload an image
 <div style="max-width:980px;margin:0 auto;padding:16px 16px 60px">
 <div style="display:flex;align-items:center;gap:12px">
 <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">{{ sbLive.kicker }}</div><div style="font-weight:900;font-size:24px;line-height:1.15;color:#0C1B2E;text-transform:uppercase;letter-spacing:.03em">{{ sbLive.title }}</div></div>
+<sc-if value="{{ sbLive.isAdmin }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sbLive.onPresent }}" style="flex:none;border:1.5px solid #C6D4E2;background:#fff;color:#0C2647;border-radius:999px;padding:0 14px;min-height:44px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">{{ sbLive.presentBtn }}</button></sc-if>
 <button sc-camel-on-click="{{ sbLive.onClose }}" aria-label="Close" style="flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #C6D4E2;background:#fff;color:#0C1B2E;font-size:20px;font-family:inherit;cursor:pointer">&times;</button>
 </div>
-<sc-if value="{{ sbLive.isAdmin }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ sbLive.showAdmin }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px;margin-top:14px">
 <div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#D5502B">Admin only &middot; run the call</div>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
@@ -9039,6 +9040,14 @@ Or upload an image
 <div>
 <input type="text" readonly value="{{ sbLive.link }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#F6F9FC;border:1px solid #C6D4E2;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ sbLive.copyBtn }}</button><button sc-camel-on-click="{{ sbLive.onLinkOff }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#D5502B;border:1.5px solid #F0C4B6">Turn the link off</button></div>
+</div>
+</sc-if>
+<sc-if value="{{ sbLive.hasLink }}" hint-placeholder-val="{{ false }}">
+<div style="border-top:1px solid #EAF1F8;margin-top:14px;padding-top:12px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Results screen &middot; for whoever shares their screen</div>
+<input type="text" readonly value="{{ sbLive.viewLink }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#F6F9FC;border:1px solid #C6D4E2;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopyView }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ sbLive.copyViewBtn }}</button></div>
+<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:8px 0 0">View only, no sign-in: every organization, its goal, and scores as they come in. Send it to the person presenting, not to the whole group. It ends with the scoring link.</p>
 </div>
 </sc-if>
 <sc-if value="{{ sbLive.noLink }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ sbLive.onLinkOn }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:8px;background:#fff;color:#0C2647;border:1.5px solid #C6D4E2">Make today’s link</button></sc-if>
@@ -9066,18 +9075,26 @@ Or upload an image
 <sc-if value="{{ sbLive.canCommit }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sbLive.onCommit }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;width:100%;margin-top:14px;background:#FADA01;color:#0C1B2E">{{ sbLive.commitCta }}</button></sc-if>
 </div>
 </sc-if>
+<sc-for list="{{ sbLive.groups }}" as="gp" hint-placeholder-count="2">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:14px">
-<div style="display:flex;gap:10px;padding:9px 16px;background:#F6F9FC;border-bottom:1px solid #EAF1F8;font-weight:800;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C"><span style="flex:1">{{ sbLive.colLast }}</span><span style="flex:1">{{ sbLive.colNow }}</span></div>
-<sc-for list="{{ sbLive.rows }}" as="lr" hint-placeholder-count="4">
-<div style="{{ lr.style }}">
-<div style="display:flex;align-items:center;gap:8px"><span style="font-weight:900;font-size:15px;color:#0C1B2E">{{ lr.name }}</span><span style="font-size:11.5px;font-weight:700;color:#7E8D9C">{{ lr.team }}</span><sc-if value="{{ lr.isMe }}" hint-placeholder-val="{{ false }}"><span style="background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></div>
-<div style="display:flex;gap:10px;margin-top:7px;align-items:flex-start">
-<div style="flex:1;min-width:0"><span style="{{ lr.chipStyle }}">{{ lr.chip }}</span><div style="{{ lr.lastStyle }}">{{ lr.last }}</div></div>
-<div style="flex:1;min-width:0"><div style="{{ lr.nowStyle }}">{{ lr.now }}</div></div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:#0C2647;color:#fff">
+<sc-if value="{{ gp.hasLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:9px;padding:4px 6px"><img sc-camel-src="{{ gp.logo }}" alt="" style="display:block;height:30px;max-width:76px;object-fit:contain"></span></sc-if>
+<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:17px;line-height:1.2">{{ gp.name }}</div><div style="{{ gp.goalStyle }}"><span style="color:#FADA01;font-weight:800">Team goal:</span> {{ gp.goal }}</div></div>
+<div style="flex:none;text-align:right"><div style="font-weight:900;font-size:28px;line-height:1">{{ gp.pct }}</div><div style="margin-top:3px;font-weight:800;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#8FD3F4">{{ gp.pctLabel }}</div></div>
 </div>
+<sc-if value="{{ gp.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:13px 16px;font-size:13px;font-style:italic;color:#9DAAB8">No leaders on this team yet.</div></sc-if>
+<sc-for list="{{ gp.rows }}" as="lr" hint-placeholder-count="2">
+<div style="{{ lr.style }}">
+<div style="flex:1;min-width:0">
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px"><span style="font-weight:900;font-size:15.5px;color:#0C1B2E">{{ lr.name }}</span><sc-if value="{{ lr.isMe }}" hint-placeholder-val="{{ false }}"><span style="background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></div>
+<div style="{{ lr.lastStyle }}">{{ lr.last }}</div>
+<sc-if value="{{ lr.hasNow }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;line-height:1.4;color:#37475C;margin-top:5px;overflow-wrap:anywhere"><b style="color:#00709C;font-weight:800">{{ lr.nowLabel }}</b> {{ lr.now }}</div></sc-if>
+</div>
+<sc-if value="{{ lr.hasLast }}" hint-placeholder-val="{{ true }}"><span style="{{ lr.bigStyle }}">{{ lr.chip }}</span></sc-if>
 </div>
 </sc-for>
 </div>
+</sc-for>
 <p style="text-align:center;font-size:11.5px;color:#7E8D9C;margin:12px 0 0">{{ sbLive.foot }}</p>
 </div>
 </div>
@@ -21102,7 +21119,7 @@ class Component extends DCLogic {
           if(j.ok){ this.setState({sb:j}); const n=(j.sent||{}).owing||0; this.toast(n?('Sent. '+n+(n===1?' person has':' people have')+' it on their screen now'):'Sent. Nobody has anything left to do for that step'); }
           else this.toast(j.error,true); };
         const tokNow=(b.call&&b.call.token)||'', link=tokNow?(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&t='+encodeURIComponent(tokNow)):'';
-        return {show:true, isAdmin:admin, kicker:this.sbShort((s.org&&s.org.name)||'')+' \u00b7 '+monthName+' call', title:'Commitments',
+        return {show:true, isAdmin:admin, kicker:this.sbShort((s.org&&s.org.name)||'')+' \u00b7 '+monthName+' call', title:lastName+' commitments',
           onClose:()=>this.setState({sbLive:false}),
           rateBtn:'Send: score '+lastName+sentAt(ask.rate), commitBtn:'Send: set '+monthName+' commitment'+sentAt(ask.commit),
           rateBtnStyle:'border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:#fff;background:'+(ask.rate?'#3E9E6A':'#0C2647'),
@@ -21110,6 +21127,8 @@ class Component extends DCLogic {
           onSendRate:()=>sendIt('rate'), onSendCommit:()=>sendIt('commit'),
           copyBtn:s.sbCopied?'Link copied':'Copy link', hasLink:!!tokNow, noLink:!tokNow, link,
           onSelect:e=>{ try{ e.target.select(); }catch(x){} },
+          viewLink:(b.call&&b.call.view)?(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&v='+encodeURIComponent(b.call.view)):'', copyViewBtn:s.sbCopiedV?'Link copied':'Copy results link',
+          onCopyView:()=>{ try{ navigator.clipboard.writeText(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&v='+encodeURIComponent(b.call.view)); }catch(e){} this.setState({sbCopiedV:true}); setTimeout(()=>this.setState({sbCopiedV:false}),2500); },
           onLinkOn:()=>this.sbAct({action:'call-link'},'Today\u2019s link is ready'),
           onLinkOff:()=>{ if(window.confirm('Turn the link off? Anyone using it will be stopped. You can make a new one.')) this.sbAct({action:'call-link',off:true},'The link is off'); },
           linkNote:tokNow?'They open it, type their first and last name, and tap Done, Partly done or Missed. That is all it does. Scores show here as they come in. The link stops working at midnight Central, or when you turn it off.'
@@ -21125,7 +21144,22 @@ class Component extends DCLogic {
           rateBtns:['green','yellow','red'].map(k=>({label:RL[k], onTap:()=>{ if(!s.sbBusy) this.sbAct({action:'rate',rating:k},'Scored: '+RL[k]); },
             style:'flex:1;min-width:0;border:none;border-radius:12px;min-height:54px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:#fff;background:'+RC[k]})),
           canCommit, commitCta:'Set my '+monthName+' commitment', onCommit:()=>this.setState({sbSheet:'commit',sbText:'',sbSheetErr:'',sbTeamPick:'',sbChain:false,sbStep:'',sbForce:false}),
-          colLast:lastName+' \u00b7 how it went', colNow:monthName+' commitment',
+          showAdmin:admin&&!s.sbPresent, presentBtn:s.sbPresent?'Show controls':'Presenting', onPresent:()=>this.setState({sbPresent:!s.sbPresent}),
+          /* One card per organization: its goal, the share of its leaders
+             who kept last month's commitment, then each leader with their
+             commitment and a dot for every month. */
+          groups:b.teams.map(t=>{ const mineT=all.filter(x=>x.t===t), had=mineT.filter(x=>x.last), done=had.filter(x=>x.rating==='green').length, lg=logoOf(t.name);
+            return {name:t.name, hasLogo:!!lg, logo:lg||BLANK_IMG, goal:t.goal||'Not set yet', empty:!mineT.length,
+              goalStyle:'font-size:13px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;'+(t.goal?'color:#fff;font-weight:600':'color:#C6D4E2;font-style:italic'),
+              pct:had.length?(Math.round(done*100/had.length)+'%'):'\u2014', pctLabel:had.length?('completed \u00b7 '+done+' of '+had.length):'no commitments',
+              rows:mineT.map((x,i)=>({name:x.l.name, isMe:x.l.idkey===me.idkey,
+                hasLast:!!x.last, bigStyle:'flex:none;border-radius:999px;padding:8px 14px;font-weight:900;font-size:11px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;'+(x.rating?('color:#fff;background:'+RC[x.rating]):'color:#5A6B7E;background:#EEF3F8'),
+                style:'display:flex;gap:14px;align-items:center;padding:13px 16px;'+(i?'border-top:1px solid #EAF1F8;':'')+(x.l.idkey===me.idkey?'background:#F2F9FE':''),
+                chip:!x.last?'No commitment':(x.rating?RL[x.rating]:'Waiting'),
+                chipStyle:'display:inline-block;border-radius:999px;padding:3px 9px;font-weight:900;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;'+(x.rating?('color:#fff;background:'+RC[x.rating]):'color:#5A6B7E;background:#EEF3F8'),
+                last:x.last||'No '+lastName+' commitment', lastStyle:'font-size:14px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere;'+(x.last?'color:#0C1B2E;font-weight:600':'color:#9DAAB8;font-style:italic'),
+                hasNow:!!x.l.commit, nowLabel:monthName+':', now:x.l.commit||'',
+                }))}; }),
           rows:all.map((x,i)=>({name:x.l.name, team:this.sbShort(x.t.name), isMe:x.l.idkey===me.idkey,
             style:'padding:13px 16px;'+(i?'border-top:1px solid #EAF1F8;':'')+(x.l.idkey===me.idkey?'background:#F2F9FE':''),
             chip:!x.last?'No commitment':(x.rating?RL[x.rating]:'Waiting'),

@@ -421,6 +421,15 @@ const call = async (who, method, body, code) => {
       assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).b.code, 'rated');
       assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Nope' })).s, 400);   // scoring only
       assert.strictEqual((await hc('gina@foth.com', 'GET')).b.me.last.rating, 'green');          // it is on the real board
+      /* the results page has its own key; the scoring key does not open it, and it cannot score */
+      const vk = a.b.call.view; assert.ok(vk.length >= 20 && vk !== tok);
+      assert.strictEqual((await pub('GET', { code: H, v: tok })).s, 404);
+      assert.strictEqual((await pub('GET', { code: H, t: vk })).s, 404);
+      p = await pub('GET', { code: H, v: vk });
+      assert.deepStrictEqual([p.s, p.b.view, p.b.teams.length, p.b.teams[0].name], [200, true, 1, 'Foth']);
+      assert.deepStrictEqual(p.b.teams[0].rows.map(r => [r.name, r.last, r.rating]), [['Bill', 'September thing', ''], ['Gina', 'Gina September', 'green']]);
+      assert.strictEqual(JSON.stringify(p.b).indexOf('foth.com'), -1);
+      assert.strictEqual((await pub('POST', { code: H, t: vk, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).s, 404);
       await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link', off: true });
       assert.strictEqual((await pub('GET', { code: H, t: tok })).s, 404);                         // turned off
       a = await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' });

@@ -341,7 +341,7 @@ function board(c, sb, people, now) {
       toRate: (lastMonth[c.idkey] && lastMonth[c.idkey].text && !lastMonth[c.idkey].rating) ? { month: prev, text: lastMonth[c.idkey].text } : null } };
   if (c.isAdmin) {
     const cl = obj(sb.call);
-    out.call = (cl.token && !cl.closedAt && dayOf(cl.openedAt) === dayOf(now)) ? { token: cl.token, openedAt: cl.openedAt } : null;
+    out.call = (cl.token && !cl.closedAt && dayOf(cl.openedAt) === dayOf(now)) ? { token: cl.token, view: cl.view || '', openedAt: cl.openedAt } : null;
     out.unassigned = unassigned;
     out.hidden = sb.wins.filter(w => w && w.hidden).map(w => ({ id: w.id, text: w.text, name: w.name, team: w.team, at: w.at }));
   }
@@ -482,7 +482,10 @@ async function post(c, body, now) {
       const cur = obj(sb.call);
       if (off) { if (cur.token) sb.call = Object.assign(cur, { closedAt: now }); return; }
       if (cur.token && !cur.closedAt && dayOf(cur.openedAt) === dayOf(now)) return;       // today's is still good
-      sb.call = { token: require('crypto').randomBytes(18).toString('base64url'), openedAt: now, by: c.email };
+      const key = () => require('crypto').randomBytes(18).toString('base64url');
+      /* Two keys: one for the page where people score, one for the results
+         page that is shown on the call. Neither opens the other. */
+      sb.call = { token: key(), view: key(), openedAt: now, by: c.email };
     })) || reply(200, { ok: true });
   }
   if (action === 'rate-fix') {
@@ -577,7 +580,8 @@ const pidOf = (token, idkey) => require('crypto').createHash('sha256').update(to
 const hits = {};
 async function publicCall(event, now, body) {
   const q = body || event.queryStringParameters || {};
-  const code = cleanCode(q.code), t = String(q.t || '');
+  const viewing = !body && !!q.v;
+  const code = cleanCode(q.code), t = String(viewing ? q.v : (q.t || ''));
   const ip = String((event.headers || {})['x-nf-client-connection-ip'] || (event.headers || {})['client-ip'] || 'x');
   const h = hits[ip] = (hits[ip] || []).filter(x => now - x < 60000); h.push(now);
   if (h.length > 90) return reply(429, { error: 'Too many requests. Wait a minute.' });
@@ -585,11 +589,22 @@ async function publicCall(event, now, body) {
   if (!code || t.length < 16) return gone;
   const org = parseVal(await db().collection(COLL).doc('org:' + code).get());
   if (!org || !org.scoreboardEnabled || !org.checkinOn) return gone;
-  const sb0 = await readSb(code), cl = obj(sb0.call), tok = String(cl.token || '');
+  const sb0 = await readSb(code), cl = obj(sb0.call), tok = String((viewing ? cl.view : cl.token) || '');
   const same = tok.length === t.length && require('crypto').timingSafeEqual(Buffer.from(tok), Buffer.from(t));
   if (!same || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
   const people = await roster(code, now), names = teamNames(org);
   const month = monthOf(now), prev = monthsBack(now, 2)[0];
+  /* The results page: every organization with its goal, and each leader's
+     commitment from last month with how it went. Read-only. */
+  if (viewing) {
+    const lm = obj(sb0.commits[prev]), tm = obj(sb0.commits[month]);
+    const logos = {}; if (q.logos) arr(org.orgsList).forEach(o => { if (o && o.name && typeof o.logo === 'string' && o.logo && o.logo.length < 400000) logos[o.name] = o.logo; });
+    const teams = names.map(n => ({ name: n, goal: oneLine(sb0.goals[n], 200), rows: [] }));
+    people.forEach(p => { const t = teams.find(x => x.name === teamOf(sb0, names, p.idkey, p.email)); if (!t || !p.name) return;
+      t.rows.push({ name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '', now: (tm[p.idkey] && tm[p.idkey].text) || '' }); });
+    teams.forEach(t => t.rows.sort((a, b) => a.name.localeCompare(b.name)));
+    return reply(200, Object.assign({ ok: true, view: true, org: oneLine(org.name, 80), month, prev, teams, now }, q.logos ? { logos } : {}));
+  }
   if (body) {
     const p = people.find(x => pidOf(tok, x.idkey) === String(body.who || ''));
     if (!p) return reply(404, { error: 'That name is not on this call' });
@@ -632,7 +647,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       if (asOf > 0) now = asOf;
     }
     if (event.httpMethod === 'GET') {
-      if ((event.queryStringParameters || {}).t) return await publicCall(event, now, null);
+      if ((event.queryStringParameters || {}).t || (event.queryStringParameters || {}).v) return await publicCall(event, now, null);
       const code = cleanCode((event.queryStringParameters || {}).code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
       c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
