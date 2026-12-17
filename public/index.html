@@ -20949,7 +20949,7 @@ class Component extends DCLogic {
            green over the four months before this one. */
         cmp:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
           const rows=[['You',meRow?meRow.ft:null,'#0C2647',true],['Your team',mine?mine.ft4:null,'#3B9BD6',false],['Community',b?b.totals.ft4:null,'#9DB4CC',false]].filter(x=>x[1]!=null);   // shown as bars with a percentage
-          return {show:!!meRow&&meRow.ft!=null&&rows.length>1,
+          return {show:false,
             rows:rows.map(x=>({label:x[0],pct:x[1]+'%',
               labelStyle:'flex:none;width:84px;font-size:12.5px;color:'+(x[3]?'#0C1B2E':'#5A6B7E')+';font-weight:'+(x[3]?'900':'600'),
               barStyle:'display:block;height:10px;border-radius:5px;width:'+Math.max(2,x[1])+'%;background:'+x[2]})),
