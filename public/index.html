@@ -21076,7 +21076,9 @@ class Component extends DCLogic {
           const dotPx=big?46:20, chevCol=big?44:28;
           const grid='display:grid;grid-template-columns:'+(capName?('minmax(0,'+(big?680:460)+'px)'):'minmax(0,1fr)')+' repeat('+monthsN+','+dotPx+'px) '+chevCol+'px'+(capName?' minmax(0,1fr)':'')+';align-items:center;gap:'+(big?22:8)+'px;';
           const commitStyle=monthsN===1
-            ? 'font-size:'+(big?'25px':'13.5px')+';font-weight:800;font-style:italic;color:#0C1B2E;margin-left:8px'
+            ? (W
+                ? 'font-size:'+(big?'25px':'13.5px')+';font-weight:400;font-style:italic;color:#0C1B2E;margin-left:8px'
+                : 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+(big?'25px':'13.5px')+';font-weight:400;font-style:italic;color:#0C1B2E;margin-top:1px')
             : 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+(big?'16px':'11.5px')+';color:#7E8D9C;margin-top:'+(big?'5px':'1px');
           const nameStyleOf=monthsN===1
             ? 'font-size:'+(big?'25px':'13.5px')+';font-weight:800;color:#0C1B2E'
