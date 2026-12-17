@@ -27917,13 +27917,13 @@ class Component extends DCLogic {
     }
     const isAdminOnly=(s.role==='admin'&&!s.previewMode);
     // My groups opened from inside the app is a gate screen: no tabs there.
-    // On desktop, a quick "Back to Resources" link shows above the
-    // Scoreboard in addition to the sidebar, which always stays put, same
-    // as every other tab. On a phone there is no room for both, so the
-    // bottom tab strip alone is enough there and no banner is shown.
+    // On desktop, the Scoreboard trades the sidebar (and its phone-setup
+    // card) for a single "Back to Resources" link above the content, to
+    // give the scoreboard the full width. On a phone there's no sidebar to
+    // begin with, so the bottom tab strip stays put and no banner is shown.
     v.onScoreboard=s.view==='hub'&&s.hubTab==='sb';
     v.showReturnBanner=v.onScoreboard&&!!W;
-    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate';
+    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate'&&!(v.onScoreboard&&!!W);
     v.onReturnToResources=()=>this.setState({hubTab:'events'});
 
     // Desktop grows a left sidebar, but only once there are tabs to put in
