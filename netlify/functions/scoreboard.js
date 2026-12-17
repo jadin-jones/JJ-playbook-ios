@@ -387,10 +387,10 @@ async function post(c, body, now) {
       if (!team) return NEED_TEAM;
       const m = sb.commits[month] = obj(sb.commits[month]);
       const had = m[c.idkey] && m[c.idkey].text;
-      if (had && ci.state !== 'open')
-        return reply(409, { error: 'Your commitment for this month is already set', code: 'set' });
-      m[c.idkey] = had ? Object.assign(m[c.idkey], { text, editedAt: now, name: c.name, team })
-        : { text, at: now, name: c.name, team, rating: '' };
+      /* Once it is in, it is in: nobody changes their own commitment, not
+         even on the day of the call. */
+      if (had) return reply(409, { error: 'Your commitment for this month is already set. It can\u2019t be changed.', code: 'set' });
+      m[c.idkey] = { text, at: now, name: c.name, team, rating: '' };
     })) || reply(200, { ok: true });
   }
 

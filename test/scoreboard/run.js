@@ -183,7 +183,7 @@ const call = async (who, method, body, code) => {
   assert.deepStrictEqual([r.b.totals.wins, r.b.feed.length, r.b.top], [0, 0, '']);
   assert.strictEqual(val('sb:' + C).wins.length > 20, true);                       // nothing is deleted
 
-  /* ---- the monthly check-in: opens at the call, edits that day only ---- */
+  /* ---- the monthly check-in: opens at the call; a commitment is set once ---- */
   const setOrg = patch => put('org:' + C, Object.assign(val('org:' + C), patch));
   clock = Date.parse('2027-05-04T16:00:00Z');                                      // May: the once-only rules (nothing scheduled)
   r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'none');
@@ -208,9 +208,11 @@ const call = async (who, method, body, code) => {
   r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June first try' });
   assert.strictEqual(r.b.me.commit, 'June first try');
   clock = Date.parse('2027-06-09T04:30:00Z');                                      // 11:30pm Central, still the call day
-  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June final' });
-  assert.deepStrictEqual([r.s, r.b.me.commit, r.b.checkin.state], [200, 'June final', 'open']);
-  assert.ok(val('sb:' + C).commits['2027-06'][bill].at < val('sb:' + C).commits['2027-06'][bill].editedAt);
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June final' }); // once it is in, it is in: no change, even on the call day
+  assert.deepStrictEqual([r.s, r.b.code], [409, 'set']);
+  r = await call('bill@foth.com', 'GET');
+  assert.deepStrictEqual([r.b.me.commit, r.b.checkin.state], ['June first try', 'open']);
+  assert.strictEqual(val('sb:' + C).commits['2027-06'][bill].editedAt, undefined);
   /* follow-through: Foth has Bill green; Gina unrated and a third with no commitment count against it */
   const foth = r.b.teams.find(t => t.name === 'Foth');
   assert.deepStrictEqual([foth.ft, foth.green, foth.leaders.length, r.b.topFt], [33, 1, 3, 'Foth']);
