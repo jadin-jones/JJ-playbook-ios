@@ -51,7 +51,7 @@ assert.strictEqual(T.numOf('$1,200'), 1200); assert.strictEqual(T.numOf(''), nul
 
 /* ---- a program ---- */
 const C = 'COMM26';
-put('org:' + C, { name: 'Community', scoreboardEnabled: true, checkinOn: true, orgsList: NAMES.map(name => ({ name })) });
+put('org:' + C, { name: 'Community', scoreboardEnabled: true, checkinOn: true, checkinAuto: true, orgsList: NAMES.map(name => ({ name })) });
 put('org:OFF1', { name: 'Other', orgsList: [{ name: 'Foth' }] });
 const add = (email, name, code) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   put('resp:' + (code || C) + ':' + k, { name, email }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(code || C) }; return k; };
@@ -269,11 +269,11 @@ const call = async (who, method, body, code) => {
   assert.ok(/Gina October/.test(pushes[0][0].body) && pushes[0][0].link === 'https://x/?go=sb%3A' + C);
   n = await fn.nudge(clock + 3600000, pushEach, () => 'https://x'); assert.deepStrictEqual([n.programs, pushes.length], [0, 1]);   // once a month
   assert.strictEqual(T.halfDay({ checkinAt: 0 }, Date.parse('2027-11-02T16:00:00Z')), 15);                                    // no session: the 15th
-  assert.strictEqual(T.halfDay({ checkinOn: true, _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
+  assert.strictEqual(T.halfDay({ checkinOn: true, checkinAuto: true, _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
 
   /* ---- small groups: each member follows their own group's session ---- */
   const G = 'CIRC26';
-  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, checkinOn: true, orgsList: [{ name: 'Foth' }] });
+  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, checkinOn: true, checkinAuto: true, orgsList: [{ name: 'Foth' }] });
   const mk = (email, name, smallGroup) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-'); put('resp:' + G + ':' + k, { name, email, smallGroup }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(G) }; return k; };
   const one = mk('one@foth.com', 'One', 'g1'), two = mk('two@foth.com', 'Two', 'g2'); mk('both@foth.com', 'Both', 'both'); mk('none@foth.com', 'None', '');
   const g2At = Date.parse('2027-12-09T16:00:00Z'), g1At = Date.parse('2027-12-16T17:00:00Z');
@@ -361,6 +361,43 @@ const call = async (who, method, body, code) => {
     assert.strictEqual(r2.s, 200);
     const g = (await call('gina@foth.com', 'GET')).b;
     assert.deepStrictEqual([g.me.last.text, g.me.last.rating, g.me.toRate.text, g.me.commit], ['Last month thing', '', 'Last month thing', before.me.commit]);
+  }
+  /* Sent by hand: a program with the check-in on and automatic opening off.
+     Nothing opens by itself; an admin sends each step; a leader cannot. */
+  {
+    const H = 'HAND26';
+    put('org:' + H, { name: 'Hand', scoreboardEnabled: true, checkinOn: true, orgsList: [{ name: 'Foth' }] });
+    put('resp:' + H + ':' + bill, { name: 'Bill', email: 'bill@foth.com' });
+    put('resp:' + H + ':' + gina, { name: 'Gina', email: 'gina@foth.com' });
+    members['bill@foth.com'].orgs.push(H); members['gina@foth.com'].orgs.push(H);
+    Object.keys(T.rosterCache).forEach(k => delete T.rosterCache[k]);
+    const hc = async (who, m, body) => { const ev = { httpMethod: m, headers: { authorization: 'Bearer ' + who } };
+      if (m === 'GET') ev.queryStringParameters = { code: H }; else ev.body = JSON.stringify(Object.assign({ code: H }, body));
+      const o = await fn.handler(ev); return { s: o.statusCode, b: JSON.parse(o.body) }; };
+    clock = Date.parse('2027-09-08T16:00:00Z');
+    let h = await hc('bill@foth.com', 'GET');
+    assert.deepStrictEqual([h.s, h.b.mode, h.b.checkin.state, h.b.ask.rate, h.b.ask.commit], [200, 'send', 'none', 0, 0]);
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'ask', what: 'rate' })).s, 403);
+    assert.strictEqual((await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'everything' })).s, 400);
+    await hc('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: bill, text: 'August thing', month: 'last' });
+    h = await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'rate', push: false });
+    assert.deepStrictEqual([h.s, h.b.sent.what, h.b.sent.owing, h.b.ask.rate, h.b.ask.commit], [200, 'rate', 1, clock, 0]);
+    assert.strictEqual(val('org:' + H).sbPing, clock);                       // every open app is told to look
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'rate', rating: 'yellow' })).s, 200);
+    clock += 3600000;
+    h = await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'commit', push: false });
+    assert.deepStrictEqual([h.b.sent.owing, h.b.ask.rate > 0, h.b.ask.commit], [2, true, clock]);
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'commit', text: 'September thing' })).s, 200);
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'commit', text: 'Again' })).b.code, 'set');
+    /* the halfway check follows the send: the 8th + 14 = the 22nd */
+    assert.strictEqual((await hc('bill@foth.com', 'GET')).b.me.pulse.due, false);
+    clock = Date.parse('2027-09-22T16:00:00Z');
+    assert.strictEqual((await hc('bill@foth.com', 'GET')).b.me.pulse.due, true);
+    /* a program with the check-in off has nothing to send */
+    put('org:' + H, { name: 'Hand', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }] });
+    h = await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'rate', push: false });
+    assert.deepStrictEqual([h.s, h.b.code], [400, 'off']);
+    assert.strictEqual((await hc('bill@foth.com', 'GET')).b.mode, 'off');
   }
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
