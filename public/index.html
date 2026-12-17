@@ -4650,7 +4650,6 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
 <div style="padding:18px 14px 90px">
-<button sc-camel-on-click="{{ sbBackToResources }}" style="display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0 2px;margin-bottom:8px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#00709C;cursor:pointer;min-height:36px">&larr; Back to Resources</button>
 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap">
 <div style="flex:1;min-width:0">
 <h2 style="font-weight:900;font-size:26px;margin:0;text-transform:uppercase;letter-spacing:.01em;color:#0C1B2E">Scoreboard</h2>
@@ -4965,11 +4964,6 @@ sc-if,sc-for{display:none!important}
 </div>
 <aside style="flex:none;width:320px">
 <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px"><span style="font-weight:900;font-size:15px;color:#0C1B2E">Live wins</span><span style="display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#D5502B"><span style="width:8px;height:8px;border-radius:50%;background:#D5502B"></span>Live</span></div>
-<div style="display:flex;gap:6px;margin-bottom:10px">
-<sc-for list="{{ sb.filters }}" as="sf" hint-placeholder-count="3">
-<button sc-camel-on-click="{{ sf.onTap }}" style="{{ sf.style }}">{{ sf.label }}</button>
-</sc-for>
-</div>
 <sc-if value="{{ sb.hasCount }}" hint-placeholder-val="{{ false }}"><p style="font-size:11.5px;font-weight:700;color:#7E8D9C;margin:0 2px 10px">{{ sb.countLabel }}</p></sc-if>
 <sc-if value="{{ sb.winsEmpty }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:22px 16px;text-align:center"><p style="font-size:14px;color:#37475C;margin:0 0 14px;line-height:1.5">{{ sb.emptyText }}</p><button sc-camel-on-click="{{ sb.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:14px 22px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:48px">+ Log a win</button></div>
@@ -20848,7 +20842,6 @@ class Component extends DCLogic {
     v.hubIsUpdates=false; v.hubIsEvents=ht==='events'; v.hubIsChat=ht==='chat'; v.hubIsMembers=ht==='members';
     v.hubIsOrgs=ht==='orgs';
     const sbOn=this.sbOn(); v.hubIsSb=sbOn&&ht==='sb'&&s.view==='hub';
-    v.sbBackToResources=()=>this.setState({hubTab:'events'});
     const momOn=this.momOn(); v.hubIsMom=momOn&&ht==='mom'&&s.view==='hub';
     /* Where Momentum is on, Resources is Scoreboard, Momentum, Session Dates
        and Members, and the (optional) assessment is opened from My Profile. */
@@ -21074,8 +21067,6 @@ class Component extends DCLogic {
             hasGoal:!!t.goal, goal:t.goal||'', empty:!t.leaders.length,
             rowStyle:'width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;border-top:'+(i?'1px solid #EAF1F8':'none')+';font-family:inherit;text-align:left;cursor:pointer;min-height:48px;color:#0C1B2E;background:'+(isMine?'#EAF6FC':'transparent'),
             rows:t.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}; }),
-        filters:[['mine','Mine'],['team','My team'],['all','Community']].map(x=>({label:x[1],style:chip(filt===x[0]),
-          onTap:()=>this.setState({sbFilter:x[0]})})),
         winTiles:(()=>{ const meRow=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
           return [['mine','You',meRow?meRow.wins:0],['team','Your team',mine?mine.wins:0],['all','Community',b?b.totals.wins:0]].map(x=>{ const on=filt===x[0];
             return {label:x[1], val:String(x[2]||0), onTap:()=>this.setState({sbFilter:x[0]}),
@@ -27765,7 +27756,7 @@ class Component extends DCLogic {
     // The Scoreboard goes full width too: on a call a leader shouldn't have
     // to look past the whole left nav and the phone-setup card, so that nav
     // steps aside and a single "Back to Resources" link takes its place.
-    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate'&&!(s.view==='hub'&&s.hubTab==='sb');
+    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate';
 
     // Desktop grows a left sidebar, but only once there are tabs to put in
     // it — the sign-in screen stays a single centered column.
