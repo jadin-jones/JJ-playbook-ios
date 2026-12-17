@@ -438,7 +438,10 @@ async function post(c, body, now) {
     })) || reply(200, { ok: true });
   }
   if (action === 'commit-fix') {
-    const idkey = String(body.idkey || ''), text = oneLine(body.text, COMMIT_MAX), month = monthOf(now);
+    /* month:'last' puts it on last month instead, so a leader who joined
+       the Scoreboard this month has something to rate at their first call. */
+    const idkey = String(body.idkey || ''), text = oneLine(body.text, COMMIT_MAX);
+    const month = body.month === 'last' ? monthsBack(now, 2)[0] : monthOf(now);
     const who = people.find(p => p.idkey === idkey);
     if (!who) return reply(404, { error: 'No such leader in this program' });
     return (await change(code, sb => {
