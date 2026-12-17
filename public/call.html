@@ -73,28 +73,39 @@ button[disabled]{opacity:.55;cursor:default}
 .done{text-align:center;padding:10px 0 4px}
 .badge{display:inline-block;border-radius:999px;padding:10px 20px;font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#fff;margin-top:14px}
 .board{background:#F3F7FB;color:#0C1B2E;min-height:100vh}
-.board .bw{max-width:1040px;margin:0 auto;padding:20px 18px 60px}
-.board .kicker{color:#00709C}
-.board h1{text-transform:uppercase;letter-spacing:.03em;font-size:26px}
-.tally{display:flex;gap:10px;margin-top:16px}
-.tile{flex:1;min-width:0;text-align:center;border-radius:16px;padding:16px 4px 13px}
-.tile b{display:block;font-weight:900;font-size:38px;line-height:1}
-.tile span{display:block;margin-top:6px;font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
-.team{background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:14px}
-.th{display:flex;align-items:center;gap:14px;padding:14px 18px;background:#0C2647;color:#fff}
-.th .lg{flex:none;background:#fff;border-radius:9px;padding:4px 6px}
-.th .lg img{display:block;height:32px;max-width:84px;object-fit:contain}
-.th .nm{font-weight:900;font-size:18px;line-height:1.2}
-.th .gl{font-size:13.5px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}
-.th .pc{flex:none;text-align:right}
-.th .pc b{display:block;font-weight:900;font-size:30px;line-height:1}
-.th .pc span{display:block;margin-top:3px;font-weight:800;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#8FD3F4}
-.pr{display:flex;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid #EAF1F8}
-.pr .pn{font-weight:900;font-size:16px}
-.pr .pt{font-size:14.5px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;font-weight:600}
-.pr .px{font-size:12.5px;line-height:1.4;color:#37475C;margin-top:5px;overflow-wrap:anywhere}
-.st{flex:none;border-radius:999px;padding:9px 16px;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
-.foot{text-align:center;font-size:11.5px;color:#7E8D9C;margin:14px 0 0}
+.board .bw{max-width:1040px;margin:0 auto;padding:18px 18px 60px}
+.hero{background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:18px 22px;color:#fff;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.hero .mk{flex:none;background:#fff;border-radius:11px;padding:6px 9px}
+.hero .mk img{display:block;height:38px}
+.hero .tt{flex:1;min-width:200px}
+.hero .tt small{display:block;font-weight:800;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#FADA01}
+.hero .tt b{display:block;font-weight:900;font-size:25px;letter-spacing:.07em;text-transform:uppercase;line-height:1.1;margin-top:4px}
+.sum{display:flex;gap:22px;flex-wrap:wrap}
+.sum div{text-align:center;min-width:54px}
+.sum b{display:block;font-weight:900;font-size:30px;line-height:1}
+.sum span{display:block;margin-top:5px;font-weight:800;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#8FD3F4}
+.team{background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:12px}
+.th{display:flex;align-items:center;gap:16px;padding:15px 20px}
+.th .lg{flex:none;width:96px;display:flex;align-items:center;justify-content:center}
+.th .lg img{display:block;max-height:40px;max-width:96px;object-fit:contain}
+.th .k{font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C}
+.th .nm{font-weight:900;font-size:19px;line-height:1.2;margin-top:2px}
+.th .gl{font-size:13.5px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere;font-weight:700}
+.th .gl i{font-style:normal;color:#00709C}
+.th .pc{flex:none;text-align:center;min-width:86px}
+.th .pc b{display:block;font-weight:900;font-size:32px;line-height:1;color:#0C1B2E}
+.th .pc span{display:block;margin-top:4px;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#00A3E0}
+.colh{display:flex;gap:10px;padding:7px 20px;background:#F6F9FC;border-top:1px solid #EAF1F8;font-weight:800;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C}
+.colh span:first-child{flex:1}
+.pr{display:flex;gap:16px;align-items:center;padding:13px 20px;border-top:1px solid #EAF1F8}
+.pr .pn{font-weight:800;font-size:15px}
+.pr .pt{font-size:13.5px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere;color:#5A6B7E}
+.pr .px{font-size:12.5px;line-height:1.4;color:#37475C;margin-top:4px;overflow-wrap:anywhere}
+.dot{flex:none;box-sizing:border-box;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;line-height:1;margin-right:8px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:center;font-size:12px;color:#5A6B7E;margin:16px 0 0}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key .dot{width:16px;height:16px;font-size:10px;margin:0}
+.foot{text-align:center;font-size:11.5px;color:#9DAAB8;margin:10px 0 0}
 .link{display:block;margin:16px auto 0;background:none;border:none;font-family:inherit;font-weight:800;font-size:12.5px;color:#8FADCB;cursor:pointer;text-decoration:underline}
 </style>
 </head>
@@ -122,7 +133,7 @@ button[disabled]{opacity:.55;cursor:default}
       .catch(function(){ busy=false; err='That did not save. Check your connection and tap again.'; render(); }); }
   function find2(){ api(null,person.name).then(function(j){ if(j.ok&&j.person) person=j.person; render(); }).catch(function(){ render(); }); }
   function render(){
-    var h='<div class="kicker">'+esc(info?info.org:'Jadin | Jones')+'</div>';
+    var h='<img alt="Jadin | Jones" src="/assets/jj-lockup-alpha.png" style="display:block;height:44px;margin:0 0 22px;filter:brightness(0) invert(1)"><div class="kicker">'+esc(info?info.org+' \u00b7 Scoreboard':'Scoreboard')+'</div>';
     if(gone){ app.innerHTML=h+'<h1>This link is not active</h1><div class="card"><b>'+esc(gone)+'</b><p class="hint">Links work on the day of the call only.</p></div>'; return; }
     if(!info){ app.innerHTML=h+'<h1>One moment\u2026</h1>'; return; }
     var last=mname(info.prev);
@@ -153,26 +164,29 @@ button[disabled]{opacity:.55;cursor:default}
   if(CODE&&V){
     var logos=null, bd=null, bgone='';
     document.body.className='board';
+    var DOT={green:['#3E9E6A','#fff','\u2713'],yellow:['#FADA01','#0C1B2E','~'],red:['#D5502B','#fff','\u2715']};
+    var dot=function(r){ var d=DOT[r]; return d?'<span class="dot" style="background:'+d[0]+';color:'+d[1]+'">'+d[2]+'</span>':'<span class="dot" style="border:1.5px dashed #9DAAB8"></span>'; };
     var draw=function(){
-      if(bgone&&!bd){ app.className='bw'; app.innerHTML='<div class="kicker">Jadin | Jones</div><h1>This link is not active</h1><p style="margin-top:12px">'+esc(bgone)+'</p>'; return; }
+      if(bgone&&!bd){ app.className='bw'; app.innerHTML='<div class="hero"><span class="mk"><img alt="Jadin | Jones" src="/assets/jj-lockup.png"></span><div class="tt"><small>Scoreboard</small><b>This link is not active</b></div></div><p style="margin:16px 4px 0">'+esc(bgone)+'</p>'; return; }
       if(!bd) return;
       var last=mname(bd.prev), all=[]; bd.teams.forEach(function(t){ t.rows.forEach(function(r){ if(r.last) all.push(r); }); });
       var c=function(k){ return all.filter(function(r){return r.rating===k;}).length; };
-      var tile=function(n,l,bg,fg){ return '<div class="tile" style="background:'+bg+';color:'+fg+'"><b>'+n+'</b><span>'+l+'</span></div>'; };
-      var h='<div class="kicker">'+esc(bd.org)+'</div><h1>'+esc(last)+' commitments</h1>'
-        +'<div class="tally">'+tile(c('green'),'Done','#E1F3E8','#256B45')+tile(c('yellow'),'Partly done','#FFF1C2','#7A5B00')+tile(c('red'),'Missed','#FBE0D8','#9C3417')+tile(all.filter(function(r){return !r.rating;}).length,'Waiting','#fff;border:1px solid #DCE6F0','#5A6B7E')+'</div>';
+      var n=function(v,l){ return '<div><b>'+v+'</b><span>'+l+'</span></div>'; };
+      var h='<div class="hero"><span class="mk"><img alt="Jadin | Jones" src="/assets/jj-lockup.png"></span><div class="tt"><small>'+esc(bd.org)+' \u00b7 Scoreboard</small><b>'+esc(last)+' commitments</b></div>'
+        +'<div class="sum">'+n(c('green'),'Done')+n(c('yellow'),'Partly done')+n(c('red'),'Missed')+n(all.filter(function(r){return !r.rating;}).length,'Still to score')+'</div></div>';
       bd.teams.forEach(function(t){
         var had=t.rows.filter(function(r){return r.last;}), done=had.filter(function(r){return r.rating==='green';}).length, lg=logos&&logos[t.name];
         h+='<div class="team"><div class="th">'+(lg?'<span class="lg"><img alt="" src="'+esc(lg)+'"></span>':'')
-          +'<div style="flex:1;min-width:0"><div class="nm">'+esc(t.name)+'</div><div class="gl"'+(t.goal?'':' style="font-style:italic;color:#C6D4E2"')+'><b style="color:#FADA01;font-weight:800">Team goal:</b> '+esc(t.goal||'Not set yet')+'</div></div>'
-          +'<div class="pc"><b>'+(had.length?Math.round(done*100/had.length)+'%':'\u2014')+'</b><span>'+(had.length?'completed \u00b7 '+done+' of '+had.length:'no commitments')+'</span></div></div>'
-          +(t.rows.length?t.rows.map(function(r){ return '<div class="pr"><div style="flex:1;min-width:0"><div class="pn">'+esc(r.name)+'</div>'
-            +'<div class="pt"'+(r.last?'':' style="font-style:italic;font-weight:500;color:#9DAAB8"')+'>'+esc(r.last||'No '+last+' commitment')+'</div>'
+          +'<div style="flex:1;min-width:0">'+(lg?'':'<div class="k">Organization</div>')+'<div class="nm">'+esc(t.name)+'</div><div class="gl"'+(t.goal?'':' style="font-weight:500;color:#9DAAB8"')+'><i>Team goal:</i> '+esc(t.goal||'Not set yet')+'</div></div>'
+          +'<div class="pc"><b>'+(had.length?Math.round(done*100/had.length)+'%':'\u2014')+'</b><span>'+(had.length?'completed':'no commitments')+'</span></div></div>'
+          +(t.rows.length?'<div class="colh"><span>Leader \u00b7 '+esc(last)+' commitment</span><span>'+esc(last.slice(0,3))+'</span></div>'+t.rows.map(function(r){ return '<div class="pr"><div style="flex:1;min-width:0"><div class="pn">'+esc(r.name)+'</div>'
+            +'<div class="pt"'+(r.last?'':' style="font-style:italic;color:#9DAAB8"')+'>'+esc(r.last||'No commitment')+'</div>'
             +(r.now?'<div class="px"><b style="color:#00709C;font-weight:800">'+esc(mname(bd.month))+':</b> '+esc(r.now)+'</div>':'')+'</div>'
-            +(r.last?'<span class="st" style="'+(r.rating?'color:#fff;background:'+RC[r.rating]:'color:#5A6B7E;background:#EEF3F8')+'">'+(r.rating?RL[r.rating]:'Waiting')+'</span>':'')+'</div>'; }).join('')
+            +(r.last?dot(r.rating):'')+'</div>'; }).join('')
             :'<div class="pr" style="font-size:13px;font-style:italic;color:#9DAAB8">No leaders on this team yet.</div>')+'</div>';
       });
-      app.className='bw'; app.innerHTML=h+'<p class="foot">Updates by itself every few seconds.</p>';
+      h+='<div class="key"><span>'+dot('green')+'Done</span><span>'+dot('yellow')+'Partly done</span><span>'+dot('red')+'Missed</span><span>'+dot('')+'Not scored yet</span></div>';
+      app.className='bw'; app.innerHTML=h+'<p class="foot">Updates as scores come in.</p>';
     };
     var pull=function(first){ if(document.hidden&&!first) return;
       fetch('/api/scoreboard?code='+encodeURIComponent(CODE)+'&v='+encodeURIComponent(V)+(first?'&logos=1':'')).then(function(r){ return r.json().then(function(j){ j._s=r.status; return j; }); })
