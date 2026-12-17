@@ -9031,9 +9031,19 @@ Or upload an image
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
 <button sc-camel-on-click="{{ sbLive.onSendRate }}" style="{{ sbLive.rateBtnStyle }}">{{ sbLive.rateBtn }}</button>
 <button sc-camel-on-click="{{ sbLive.onSendCommit }}" style="{{ sbLive.commitBtnStyle }}">{{ sbLive.commitBtn }}</button>
-<button sc-camel-on-click="{{ sbLive.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#0C2647;border:1.5px solid #C6D4E2">{{ sbLive.copyBtn }}</button>
 </div>
 <p style="font-size:12.5px;line-height:1.5;color:#37475C;margin:10px 0 0">{{ sbLive.adminNote }}</p>
+<div style="border-top:1px solid #EAF1F8;margin-top:14px;padding-top:12px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Link for the Zoom chat &middot; no sign-in</div>
+<sc-if value="{{ sbLive.hasLink }}" hint-placeholder-val="{{ false }}">
+<div>
+<input type="text" readonly value="{{ sbLive.link }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#F6F9FC;border:1px solid #C6D4E2;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ sbLive.copyBtn }}</button><button sc-camel-on-click="{{ sbLive.onLinkOff }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#D5502B;border:1.5px solid #F0C4B6">Turn the link off</button></div>
+</div>
+</sc-if>
+<sc-if value="{{ sbLive.noLink }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ sbLive.onLinkOn }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:8px;background:#fff;color:#0C2647;border:1.5px solid #C6D4E2">Make today’s link</button></sc-if>
+<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:8px 0 0">{{ sbLive.linkNote }}</p>
+</div>
 </div>
 </sc-if>
 <div style="display:flex;gap:8px;margin-top:14px">
@@ -21091,17 +21101,22 @@ class Component extends DCLogic {
           const j=await this.sbCall('POST',{action:'ask',what}); this.setState({sbBusy:false});
           if(j.ok){ this.setState({sb:j}); const n=(j.sent||{}).owing||0; this.toast(n?('Sent. '+n+(n===1?' person has':' people have')+' it on their screen now'):'Sent. Nobody has anything left to do for that step'); }
           else this.toast(j.error,true); };
-        const link=location.origin+'/?go='+encodeURIComponent('call:'+b.code);
+        const tokNow=(b.call&&b.call.token)||'', link=tokNow?(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&t='+encodeURIComponent(tokNow)):'';
         return {show:true, isAdmin:admin, kicker:this.sbShort((s.org&&s.org.name)||'')+' \u00b7 '+monthName+' call', title:'Commitments',
           onClose:()=>this.setState({sbLive:false}),
           rateBtn:'Send: score '+lastName+sentAt(ask.rate), commitBtn:'Send: set '+monthName+' commitment'+sentAt(ask.commit),
           rateBtnStyle:'border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:#fff;background:'+(ask.rate?'#3E9E6A':'#0C2647'),
           commitBtnStyle:'border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:#fff;background:'+(ask.commit?'#3E9E6A':'#0C2647'),
           onSendRate:()=>sendIt('rate'), onSendCommit:()=>sendIt('commit'),
-          copyBtn:s.sbCopied?'Link copied':'Copy link for the chat',
+          copyBtn:s.sbCopied?'Link copied':'Copy link', hasLink:!!tokNow, noLink:!tokNow, link,
+          onSelect:e=>{ try{ e.target.select(); }catch(x){} },
+          onLinkOn:()=>this.sbAct({action:'call-link'},'Today\u2019s link is ready'),
+          onLinkOff:()=>{ if(window.confirm('Turn the link off? Anyone using it will be stopped. You can make a new one.')) this.sbAct({action:'call-link',off:true},'The link is off'); },
+          linkNote:tokNow?'Anyone with this link can see these names and commitments, and score or enter one by typing a name. It stops working at midnight Central, or when you turn it off.'
+            :'Makes a link that works today only. People open it, type their name, and score with one tap. No sign-in.',
           onCopy:()=>{ try{ navigator.clipboard.writeText(link); }catch(e){} this.setState({sbCopied:true}); setTimeout(()=>this.setState({sbCopied:false}),2500); },
           adminNote:b.mode==='off'?'Turn on \u201cMonthly check-in and halfway pop-ups\u201d for this organization in the Studio before sending.'
-            :'Each Send puts that step on everyone\u2019s screen right away and sends a phone notification. Paste the link in the Zoom chat for anyone who does not have the Playbook open. Share this screen to show the scores coming in.',
+            :'Each Send puts that step on everyone\u2019s screen right away and sends a phone notification. On the link below, the new-commitment box appears once you send that step. Share this screen to show the scores coming in.',
           tally:[tile(cnt('green'),'Done','#E1F3E8','#256B45'),tile(cnt('yellow'),'Partly done','#FFF1C2','#7A5B00'),tile(cnt('red'),'Missed','#FBE0D8','#9C3417'),tile(waiting,'Waiting','#fff;border:1px solid #DCE6F0','#5A6B7E')],
           hasMine:!!mineRow&&(!!mineRow.last||canCommit), mineLabel:mineRow&&mineRow.last?('Your '+lastName+' commitment'):('Your '+monthName+' commitment'),
           mineText:mineRow&&mineRow.last?mineRow.last:'Not set yet',

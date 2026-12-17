@@ -393,6 +393,44 @@ const call = async (who, method, body, code) => {
     assert.strictEqual((await hc('bill@foth.com', 'GET')).b.me.pulse.due, false);
     clock = Date.parse('2027-09-22T16:00:00Z');
     assert.strictEqual((await hc('bill@foth.com', 'GET')).b.me.pulse.due, true);
+    /* The public call link: made by an admin, good for the day, no sign-in.
+       A typed name must be that person's; an entry is taken once. */
+    {
+      const pub = async (m, q) => { const ev = { httpMethod: m, headers: {} };
+        if (m === 'GET') ev.queryStringParameters = q; else ev.body = JSON.stringify(q);
+        const o = await fn.handler(ev); return { s: o.statusCode, b: JSON.parse(o.body) }; };
+      clock = Date.parse('2027-10-12T16:00:00Z');
+      assert.strictEqual((await pub('GET', { code: H, t: 'x'.repeat(24) })).s, 404);            // no link yet
+      assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'call-link' })).s, 403);   // admins only
+      let a = await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' });
+      const tok = a.b.call.token; assert.ok(tok.length >= 20);
+      assert.strictEqual((await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' })).b.call.token, tok);   // same one all day
+      assert.strictEqual((await hc('bill@foth.com', 'GET')).b.call, undefined);                  // leaders never see the key
+      assert.strictEqual((await pub('GET', { code: H, t: tok.slice(0, -1) + (tok.slice(-1) === 'a' ? 'b' : 'a') })).s, 404);
+      await hc('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: gina, text: 'Gina September', month: 'last' });
+      let p = await pub('GET', { code: H, t: tok });
+      assert.deepStrictEqual([p.s, p.b.rows.length, p.b.org], [200, 2, 'Hand']);
+      assert.strictEqual(JSON.stringify(p.b).indexOf('foth.com'), -1);                           // no emails, no email-based ids
+      const g = p.b.rows.find(r => r.name === 'Gina'); assert.deepStrictEqual([g.last, g.rating, g.now], ['Gina September', '', '']);
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Bill', action: 'rate', rating: 'green' })).b.code, 'name');
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: 'nope', name: 'Gina', action: 'rate', rating: 'green' })).s, 404);
+      p = await pub('POST', { code: H, t: tok, who: g.who, name: '  gina ', action: 'rate', rating: 'green' });
+      assert.deepStrictEqual([p.s, p.b.rows.find(r => r.name === 'Gina').rating], [200, 'green']);
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).b.code, 'rated');
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Too soon' })).b.code, 'not-yet');
+      await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'commit', push: false });
+      p = await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Gina October' });
+      assert.strictEqual(p.b.rows.find(r => r.name === 'Gina').now, 'Gina October');
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Again' })).b.code, 'set');
+      assert.strictEqual((await hc('gina@foth.com', 'GET')).b.me.commit, 'Gina October');        // it is on the real board
+      await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link', off: true });
+      assert.strictEqual((await pub('GET', { code: H, t: tok })).s, 404);                         // turned off
+      a = await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' });
+      assert.notStrictEqual(a.b.call.token, tok);
+      const t2 = a.b.call.token; clock += 86400000;
+      assert.strictEqual((await pub('GET', { code: H, t: t2 })).s, 404);                          // the next day
+      clock = Date.parse('2027-09-22T16:00:00Z');
+    }
     /* a program with the check-in off has nothing to send */
     put('org:' + H, { name: 'Hand', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }] });
     h = await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'rate', push: false });

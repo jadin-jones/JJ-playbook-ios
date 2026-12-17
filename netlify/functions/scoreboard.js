@@ -340,6 +340,8 @@ function board(c, sb, people, now) {
       /* Their commitment from last month, when it still needs its rating. */
       toRate: (lastMonth[c.idkey] && lastMonth[c.idkey].text && !lastMonth[c.idkey].rating) ? { month: prev, text: lastMonth[c.idkey].text } : null } };
   if (c.isAdmin) {
+    const cl = obj(sb.call);
+    out.call = (cl.token && !cl.closedAt && dayOf(cl.openedAt) === dayOf(now)) ? { token: cl.token, openedAt: cl.openedAt } : null;
     out.unassigned = unassigned;
     out.hidden = sb.wins.filter(w => w && w.hidden).map(w => ({ id: w.id, text: w.text, name: w.name, team: w.team, at: w.at }));
   }
@@ -470,6 +472,19 @@ async function post(c, body, now) {
     c.sent = { what, owing: owing.length, pushed };
     return reply(200, { ok: true });
   }
+  /* The public call link: a long random key an admin makes for today's call.
+     With it, and nothing else, anyone can see this program's names and
+     commitments and score or enter one under a name they type. It stops
+     working at the end of the day, or when an admin turns it off. */
+  if (action === 'call-link') {
+    const off = body.off === true;
+    return (await change(code, sb => {
+      const cur = obj(sb.call);
+      if (off) { if (cur.token) sb.call = Object.assign(cur, { closedAt: now }); return; }
+      if (cur.token && !cur.closedAt && dayOf(cur.openedAt) === dayOf(now)) return;       // today's is still good
+      sb.call = { token: require('crypto').randomBytes(18).toString('base64url'), openedAt: now, by: c.email };
+    })) || reply(200, { ok: true });
+  }
   if (action === 'rate-fix') {
     const idkey = String(body.idkey || ''), rating = String(body.rating || ''), prev = monthsBack(now, 2)[0];
     if (rating && RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
@@ -551,6 +566,65 @@ async function post(c, body, now) {
   return reply(400, { error: 'Unknown action' });
 }
 
+/* ---- the public call page (no sign-in) ----
+   GET  ?code=&t=                 everyone's commitments and scores
+   POST { code, t, who, name, action:'rate', rating }    score last month
+   POST { code, t, who, name, action:'commit', text }    set this month's
+   `who` is a per-link id for a person (never their email); `name` is what
+   they typed and must be that person's name. An entry is taken once: it
+   never replaces what is already there. */
+const nameKey = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
+const pidOf = (token, idkey) => require('crypto').createHash('sha256').update(token + ':' + idkey).digest('hex').slice(0, 16);
+const hits = {};
+async function publicCall(event, now, body) {
+  const q = body || event.queryStringParameters || {};
+  const code = cleanCode(q.code), t = String(q.t || '');
+  const ip = String((event.headers || {})['x-nf-client-connection-ip'] || (event.headers || {})['client-ip'] || 'x');
+  const h = hits[ip] = (hits[ip] || []).filter(x => now - x < 60000); h.push(now);
+  if (h.length > 90) return reply(429, { error: 'Too many requests. Wait a minute.' });
+  const gone = reply(404, { error: 'This link is not active. Ask for today\u2019s link.', code: 'no-link' });
+  if (!code || t.length < 16) return gone;
+  const org = parseVal(await db().collection(COLL).doc('org:' + code).get());
+  if (!org || !org.scoreboardEnabled || !org.checkinOn) return gone;
+  const sb0 = await readSb(code), cl = obj(sb0.call), tok = String(cl.token || '');
+  const same = tok.length === t.length && require('crypto').timingSafeEqual(Buffer.from(tok), Buffer.from(t));
+  if (!same || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
+  const people = await roster(code, now), names = teamNames(org);
+  const month = monthOf(now), prev = monthsBack(now, 2)[0];
+  if (body) {
+    const p = people.find(x => pidOf(tok, x.idkey) === String(body.who || ''));
+    if (!p) return reply(404, { error: 'That name is not on this call' });
+    if (!nameKey(body.name) || nameKey(body.name) !== nameKey(p.name)) return reply(403, { error: 'Type your first and last name as it is shown', code: 'name' });
+    const action = String(body.action || '');
+    const refused = await change(code, sb => {
+      if (action === 'rate') {
+        const rating = String(body.rating || '');
+        if (RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
+        const e = obj(sb.commits[prev])[p.idkey];
+        if (!e || !e.text) return reply(404, { error: 'There is no commitment from last month to score' });
+        if (e.rating) return reply(409, { error: 'That one is already scored', code: 'rated' });
+        e.rating = rating; e.ratedAt = now; e.ratedVia = 'link';
+      } else if (action === 'commit') {
+        if (!asksOf(sb, now).commit) return reply(403, { error: 'This step has not been opened yet', code: 'not-yet' });
+        const text = oneLine(body.text, COMMIT_MAX);
+        if (!text) return reply(400, { error: 'Write your commitment' });
+        const team = teamOf(sb, names, p.idkey, p.email);
+        if (!team) return reply(409, { error: 'You are not on a team yet. Ask your coach.', code: 'team' });
+        const m = sb.commits[month] = obj(sb.commits[month]);
+        if (m[p.idkey] && m[p.idkey].text) return reply(409, { error: 'That commitment is already set. It can\u2019t be changed.', code: 'set' });
+        m[p.idkey] = { text, at: now, name: p.name, team, rating: '', source: 'link' };
+      } else return reply(400, { error: 'Unknown action' });
+    });
+    if (refused) return refused;
+  }
+  const sb = body ? await readSb(code) : sb0;
+  const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]);
+  const rows = people.map(p => ({ who: pidOf(tok, p.idkey), name: p.name, team: teamOf(sb, names, p.idkey, p.email) || '',
+    last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '', now: (tm[p.idkey] && tm[p.idkey].text) || '' }))
+    .filter(r => r.name).sort((a, b) => a.team.localeCompare(b.team) || a.name.localeCompare(b.name));
+  return reply(200, { ok: true, org: oneLine(org.name, 80), month, prev, ask: asksOf(sb, now), rows, now });
+}
+
 exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', async function (event) {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: HDR, body: '' };
   const missing = missingEnv();
@@ -565,6 +639,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       if (asOf > 0) now = asOf;
     }
     if (event.httpMethod === 'GET') {
+      if ((event.queryStringParameters || {}).t) return await publicCall(event, now, null);
       const code = cleanCode((event.queryStringParameters || {}).code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
       c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
@@ -581,6 +656,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
     if (event.httpMethod === 'POST') {
       let body = {};
       try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Bad request' }); }
+      if (body.t) return await publicCall(event, now, body);
       const code = cleanCode(body.code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
       c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
