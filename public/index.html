@@ -4798,7 +4798,8 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb.isAdmin }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:16px;padding:16px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;color:#D5502B">Admin only</div>
+<button sc-camel-on-click="{{ sb.onToggleAdmin }}" aria-expanded="{{ sb.adminOpen }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;padding:0;font-family:inherit;cursor:pointer;text-align:left"><span style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#D5502B">Admin only</span><span style="{{ sb.adminChevStyle }}">&#9660;</span></button>
+<sc-if value="{{ sb.adminOpen }}" hint-placeholder-val="{{ false }}">
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">For the call</div>
 <sc-for list="{{ sb.admin.call }}" as="cl" hint-placeholder-count="3">
 <div style="margin-top:8px;font-size:13px;line-height:1.5;color:#37475C"><b style="color:#0C1B2E">{{ cl.label }}</b> {{ cl.names }}</div>
@@ -4853,6 +4854,7 @@ sc-if,sc-for{display:none!important}
 <div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="flex:1;min-width:0;font-size:13px;color:#37475C"><b style="color:#0C1B2E">{{ hw.text }}</b><br>{{ hw.meta }}</span><button sc-camel-on-click="{{ hw.onShow }}" style="flex:none;background:none;border:1px solid #C6D4E2;border-radius:9px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#37475C;cursor:pointer">Show again</button></div>
 </sc-for>
 </div>
+</sc-if>
 </sc-if>
 </section>
 </sc-if>
@@ -4983,7 +4985,8 @@ sc-if,sc-for{display:none!important}
 </section>
 <sc-if value="{{ sb.isAdmin }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:16px;padding:16px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;color:#D5502B">Admin only</div>
+<button sc-camel-on-click="{{ sb.onToggleAdmin }}" aria-expanded="{{ sb.adminOpen }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;padding:0;font-family:inherit;cursor:pointer;text-align:left"><span style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#D5502B">Admin only</span><span style="{{ sb.adminChevStyle }}">&#9660;</span></button>
+<sc-if value="{{ sb.adminOpen }}" hint-placeholder-val="{{ false }}">
 <div style="font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:14px">For the call</div>
 <sc-for list="{{ sb.admin.call }}" as="cl" hint-placeholder-count="3">
 <div style="margin-top:8px;font-size:13px;line-height:1.5;color:#37475C"><b style="color:#0C1B2E">{{ cl.label }}</b> {{ cl.names }}</div>
@@ -5038,6 +5041,7 @@ sc-if,sc-for{display:none!important}
 <div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="flex:1;min-width:0;font-size:13px;color:#37475C"><b style="color:#0C1B2E">{{ hw.text }}</b><br>{{ hw.meta }}</span><button sc-camel-on-click="{{ hw.onShow }}" style="flex:none;background:none;border:1px solid #C6D4E2;border-radius:9px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#37475C;cursor:pointer">Show again</button></div>
 </sc-for>
 </div>
+</sc-if>
 </sc-if>
 </section>
 </sc-if>
@@ -21058,6 +21062,8 @@ class Component extends DCLogic {
         onRetry:()=>{ this.setState({sbErr:''}); this.loadSb(); },
         monthLabel:b?(monthName+' '+b.month.slice(0,4)):'',
         isCommit:view==='commit', isTeams:view==='commit', isWins:view==='wins', isAdmin:!!me.isAdmin,
+        adminOpen:!!s.sbAdminOpen, onToggleAdmin:()=>this.setState({sbAdminOpen:!s.sbAdminOpen}),
+        adminChevStyle:'flex:none;font-size:13px;line-height:1;color:#7E8D9C;transition:transform .2s;transform:rotate('+(s.sbAdminOpen?'180deg':'0deg')+')',
         views:[['commit','Commitments'],['wins','Wins']].map(x=>({label:x[1],style:pill(view===x[0]),
           onTap:()=>this.setState({sbView:x[0]})})),
         /* Best follow-through leads once anyone has a rated month; a team's
@@ -27914,8 +27920,8 @@ class Component extends DCLogic {
     // strip steps aside and a single "Back to Resources" link takes its
     // place. On desktop the left sidebar stays put, same as every other tab.
     v.onScoreboard=s.view==='hub'&&s.hubTab==='sb';
-    v.showReturnBanner=v.onScoreboard&&!W;
-    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate'&&!(v.onScoreboard&&!W);
+    v.showReturnBanner=v.onScoreboard&&!!W;
+    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate'&&!(v.onScoreboard&&!!W);
     v.onReturnToResources=()=>this.setState({hubTab:'events'});
 
     // Desktop grows a left sidebar, but only once there are tabs to put in
