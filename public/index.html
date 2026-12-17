@@ -631,6 +631,7 @@ sc-if,sc-for{display:none!important}
 <div style="{{ shellOuterStyle }}">
 <div data-jj-shell style="{{ shellStyle }}">
 
+<div style="{{ headerWrapStyle }}">
 <header style="{{ headerStyle }}">
 <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto;overflow:hidden">
 <img src="assets/6dab1893.png" alt="Jadin Jones" style="height:28px;width:auto;display:block;flex:none">
@@ -653,6 +654,7 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ onReturnToResources }}" style="flex:none;display:inline-flex;align-items:center;gap:7px;background:#EAF1F8;border:1px solid #C6D4E2;color:#0C1B2E;font-weight:800;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:9px 14px;border-radius:8px;cursor:pointer;min-height:40px">&larr; Return to Resources</button>
 </div>
 </sc-if>
+</div>
 <sc-if value="{{ previewMode }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:center;gap:10px;background:#FFF0A6;border-bottom:1px solid #D4B400;padding:9px 14px;font-size:11.5px;color:#5C4A08;position:sticky;top:51px;z-index:29">
 <span style="flex:1">👀 Previewing as a member of {{ orgName }} — locks are off here.</span>
@@ -11683,7 +11685,7 @@ class Component extends DCLogic {
       hubTab:'updates', updates:[], events:[], chatMsgs:[], chatDraft:'', chatSending:false,
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
-      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'all', sbRosterFull:false, sbDotPeek:'',
+      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'this', sbRosterFull:false, sbDotPeek:'',
       chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
@@ -27915,13 +27917,13 @@ class Component extends DCLogic {
     }
     const isAdminOnly=(s.role==='admin'&&!s.previewMode);
     // My groups opened from inside the app is a gate screen: no tabs there.
-    // On a phone, a leader on a call shouldn't have to scroll past the whole
-    // tab strip and the phone-setup card, so on narrow screens only, that
-    // strip steps aside and a single "Back to Resources" link takes its
-    // place. On desktop the left sidebar stays put, same as every other tab.
+    // On desktop, a quick "Back to Resources" link shows above the
+    // Scoreboard in addition to the sidebar, which always stays put, same
+    // as every other tab. On a phone there is no room for both, so the
+    // bottom tab strip alone is enough there and no banner is shown.
     v.onScoreboard=s.view==='hub'&&s.hubTab==='sb';
     v.showReturnBanner=v.onScoreboard&&!!W;
-    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate'&&!(v.onScoreboard&&!!W);
+    v.showTabs=(s.role==='leader'||s.previewMode||s.role==='admin')&&s.view!=='gate';
     v.onReturnToResources=()=>this.setState({hubTab:'events'});
 
     // Desktop grows a left sidebar, but only once there are tabs to put in
@@ -27960,8 +27962,9 @@ class Component extends DCLogic {
       : 'max-width:'+(W?'580px':'460px')+';display:flex;flex-direction:column');
     // padding-top carries the iOS status bar / notch height. env() resolves to
     // 0 everywhere it doesn't apply, so this is safe on every device.
+    v.headerWrapStyle=sidebar?'grid-column:1/-1;grid-row:1':'';
     v.headerStyle=(s.mapFull||s.sbRosterFull)?'display:none':
-      ((sidebar?'grid-column:1/-1;grid-row:1;':'')+'position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:'+(W?'30px':'16px')+';padding-right:'+(W?'30px':'16px')+';padding-top:calc('+(W?'14px':'11px')+' + env(safe-area-inset-top));padding-bottom:'+(W?'14px':'11px')+';background:#F3F7FB;border-bottom:1px solid #DCE6F0');
+      ('position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:'+(W?'30px':'16px')+';padding-right:'+(W?'30px':'16px')+';padding-top:calc('+(W?'14px':'11px')+' + env(safe-area-inset-top));padding-bottom:'+(W?'14px':'11px')+';background:#F3F7FB;border-bottom:1px solid #DCE6F0');
     /* Twin Thieves: its own name in the header, and in Studio a yellow
        accent so the Twin Thieves view is never mistaken for the Playbook's. */
     if(this.isTT()&&s.role!=='admin'){
