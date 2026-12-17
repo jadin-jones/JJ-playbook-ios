@@ -597,11 +597,11 @@ async function publicCall(event, now, body) {
   /* The results page: every organization with its goal, and each leader's
      commitment from last month with how it went. Read-only. */
   if (viewing) {
-    const lm = obj(sb0.commits[prev]), tm = obj(sb0.commits[month]);
+    const lm = obj(sb0.commits[prev]);
     const logos = {}; if (q.logos) arr(org.orgsList).forEach(o => { if (o && o.name && typeof o.logo === 'string' && o.logo && o.logo.length < 400000) logos[o.name] = o.logo; });
     const teams = names.map(n => ({ name: n, goal: oneLine(sb0.goals[n], 200), rows: [] }));
     people.forEach(p => { const t = teams.find(x => x.name === teamOf(sb0, names, p.idkey, p.email)); if (!t || !p.name) return;
-      t.rows.push({ name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '', now: (tm[p.idkey] && tm[p.idkey].text) || '' }); });
+      t.rows.push({ name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '' }); });
     teams.forEach(t => t.rows.sort((a, b) => a.name.localeCompare(b.name)));
     // Best completion rate first, so the board re-sorts live as scores come
     // in. A raw percentage would let a team of one leader who went 1-for-1
