@@ -4711,6 +4711,7 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ sb.isCommit }}" hint-placeholder-val="{{ true }}">
 <div>
+<sc-if value="{{ sb.liveBtn.show }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb.liveBtn.onOpen }}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;background:#fff;border:1.5px solid #00A3E0;border-radius:14px;padding:13px 16px;margin-bottom:12px;font-family:inherit;cursor:pointer;text-align:left;min-height:52px"><span><span style="display:block;font-weight:900;font-size:13.5px;color:#0C1B2E">{{ sb.liveBtn.title }}</span><span style="display:block;font-size:12px;color:#5A6B7E;margin-top:2px">{{ sb.liveBtn.sub }}</span></span><span aria-hidden="true" style="flex:none;color:#00A3E0;font-size:22px;font-weight:700">&rsaquo;</span></button></sc-if>
 <sc-if value="{{ sb.spot.show }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;gap:10px;margin-bottom:12px">
 <sc-for list="{{ sb.spot.items }}" as="sp" hint-placeholder-count="2">
@@ -6581,13 +6582,8 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ o.mom.sbOn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onToggleCi }}" style="{{ o.mom.ciStyle }}">{{ o.mom.ciLabel }}</button></sc-if>
 <sc-if value="{{ o.mom.ciOn }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:12px;margin-top:8px">
-<div style="font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">Monthly check-in opens (your time)</div>
-<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-<input type="date" value="{{ o.mom.ciDate }}" sc-camel-on-change="{{ o.mom.onCiDate }}" style="flex:1;min-width:140px;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 12px;font-size:13px;font-family:inherit;color:#0C1B2E;min-height:44px">
-<input type="time" value="{{ o.mom.ciTime }}" sc-camel-on-change="{{ o.mom.onCiTime }}" style="flex:1;min-width:120px;background:#fff;border:1px solid #C6D4E2;border-radius:9px;padding:10px 12px;font-size:13px;font-family:inherit;color:#0C1B2E;min-height:44px">
-<button sc-camel-on-click="{{ o.mom.onCiClear }}" style="flex:none;background:none;border:1px solid #C6D4E2;border-radius:9px;padding:0 14px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7E8D9C;cursor:pointer;min-height:44px">Clear</button>
-</div>
-<p style="font-size:12px;color:#37475C;line-height:1.5;margin:8px 0 0">{{ o.mom.ciNote }}</p>
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">How the check-in is sent</div>
+<p style="font-size:12px;color:#37475C;line-height:1.5;margin:6px 0 0">Nothing opens on a schedule. On the call, an admin opens the Scoreboard in this organization, taps “Open the call screen”, and presses Send for each step: first the score for last month, then the new commitment. It reaches everyone’s Playbook right away.</p>
 </div>
 </sc-if>
 <sc-if value="{{ o.mom.sbOn }}" hint-placeholder-val="{{ false }}">
@@ -9019,6 +9015,60 @@ Or upload an image
 <div style="{{ rw.style }}"><span style="display:block;font-weight:700;font-size:13.5px;line-height:1.4;color:#0C1B2E">{{ rw.text }}</span><span style="display:block;font-size:11.5px;color:#7E8D9C;margin-top:2px">{{ rw.meta }}</span></div>
 </sc-for>
 </section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ sbLive.show }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;z-index:80;background:#F3F7FB;overflow:auto;-webkit-overflow-scrolling:touch">
+<div style="max-width:980px;margin:0 auto;padding:16px 16px 60px">
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">{{ sbLive.kicker }}</div><div style="font-weight:900;font-size:24px;line-height:1.15;color:#0C1B2E;text-transform:uppercase;letter-spacing:.03em">{{ sbLive.title }}</div></div>
+<button sc-camel-on-click="{{ sbLive.onClose }}" aria-label="Close" style="flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #C6D4E2;background:#fff;color:#0C1B2E;font-size:20px;font-family:inherit;cursor:pointer">&times;</button>
+</div>
+<sc-if value="{{ sbLive.isAdmin }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px;margin-top:14px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#D5502B">Admin only &middot; run the call</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<button sc-camel-on-click="{{ sbLive.onSendRate }}" style="{{ sbLive.rateBtnStyle }}">{{ sbLive.rateBtn }}</button>
+<button sc-camel-on-click="{{ sbLive.onSendCommit }}" style="{{ sbLive.commitBtnStyle }}">{{ sbLive.commitBtn }}</button>
+<button sc-camel-on-click="{{ sbLive.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#0C2647;border:1.5px solid #C6D4E2">{{ sbLive.copyBtn }}</button>
+</div>
+<p style="font-size:12.5px;line-height:1.5;color:#37475C;margin:10px 0 0">{{ sbLive.adminNote }}</p>
+</div>
+</sc-if>
+<div style="display:flex;gap:8px;margin-top:14px">
+<sc-for list="{{ sbLive.tally }}" as="tl" hint-placeholder-count="4">
+<div style="{{ tl.style }}"><div style="font-weight:900;font-size:30px;line-height:1">{{ tl.n }}</div><div style="margin-top:5px;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase">{{ tl.label }}</div></div>
+</sc-for>
+</div>
+<sc-if value="{{ sbLive.hasMine }}" hint-placeholder-val="{{ false }}">
+<div style="background:#0C2647;color:#fff;border-radius:16px;padding:16px;margin-top:14px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#FADA01">{{ sbLive.mineLabel }}</div>
+<div style="font-weight:800;font-size:17px;line-height:1.35;margin-top:6px;overflow-wrap:anywhere">{{ sbLive.mineText }}</div>
+<sc-if value="{{ sbLive.canRate }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:8px;margin-top:14px">
+<sc-for list="{{ sbLive.rateBtns }}" as="rb" hint-placeholder-count="3">
+<button sc-camel-on-click="{{ rb.onTap }}" style="{{ rb.style }}">{{ rb.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ sbLive.rated }}" hint-placeholder-val="{{ false }}"><div style="{{ sbLive.ratedStyle }}">{{ sbLive.ratedLabel }}</div></sc-if>
+<sc-if value="{{ sbLive.canCommit }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sbLive.onCommit }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;width:100%;margin-top:14px;background:#FADA01;color:#0C1B2E">{{ sbLive.commitCta }}</button></sc-if>
+</div>
+</sc-if>
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-top:14px">
+<div style="display:flex;gap:10px;padding:9px 16px;background:#F6F9FC;border-bottom:1px solid #EAF1F8;font-weight:800;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C"><span style="flex:1">{{ sbLive.colLast }}</span><span style="flex:1">{{ sbLive.colNow }}</span></div>
+<sc-for list="{{ sbLive.rows }}" as="lr" hint-placeholder-count="4">
+<div style="{{ lr.style }}">
+<div style="display:flex;align-items:center;gap:8px"><span style="font-weight:900;font-size:15px;color:#0C1B2E">{{ lr.name }}</span><span style="font-size:11.5px;font-weight:700;color:#7E8D9C">{{ lr.team }}</span><sc-if value="{{ lr.isMe }}" hint-placeholder-val="{{ false }}"><span style="background:#00A3E0;color:#fff;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase">You</span></sc-if></div>
+<div style="display:flex;gap:10px;margin-top:7px;align-items:flex-start">
+<div style="flex:1;min-width:0"><span style="{{ lr.chipStyle }}">{{ lr.chip }}</span><div style="{{ lr.lastStyle }}">{{ lr.last }}</div></div>
+<div style="flex:1;min-width:0"><div style="{{ lr.nowStyle }}">{{ lr.now }}</div></div>
+</div>
+</div>
+</sc-for>
+</div>
+<p style="text-align:center;font-size:11.5px;color:#7E8D9C;margin:12px 0 0">{{ sbLive.foot }}</p>
 </div>
 </div>
 </sc-if>
@@ -11523,7 +11573,7 @@ class Component extends DCLogic {
       hubTab:'updates', updates:[], events:[], chatMsgs:[], chatDraft:'', chatSending:false,
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
-      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0,
+      sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0,
       chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
@@ -12802,6 +12852,16 @@ class Component extends DCLogic {
     },err=>console.error('feed '+kind,err));
     this._updUnsub=mk('updates','updates',u=>u.title||'New update');
     this._evtUnsub=mk('events','events',e=>'New session: '+(e.title||'scheduled'));
+    /* The Scoreboard's "send now": the server touches the program's record
+       (sbPing) and every open app re-reads the board at once, which brings
+       the pop-up up within a second or two. */
+    let ping=null;
+    this._sbPingUnsub=db.collection(COLL).doc('org:'+code).onSnapshot(d=>{
+      let o=null; try{ o=JSON.parse((d.data()||{}).value||'null'); }catch(e){}
+      const p=Number(o&&o.sbPing)||0;
+      if(ping===null){ ping=p; return; }
+      if(p!==ping){ ping=p; if(this.sbOn()&&code===this.state.code){ this._ciL=Date.now(); this.loadSb(true).then(()=>this.sbCiTick()); } }
+    },err=>console.error('sb ping',err));
   }
   watchOtherGroups(){
     this.stopOtherWatch();
@@ -12851,6 +12911,7 @@ class Component extends DCLogic {
     this.stopOtherWatch();
     if(this._updUnsub){ this._updUnsub(); this._updUnsub=null; }
     if(this._evtUnsub){ this._evtUnsub(); this._evtUnsub=null; }
+    if(this._sbPingUnsub){ this._sbPingUnsub(); this._sbPingUnsub=null; }
   }
   feedToast(title,payload){ this.localNotify(title,payload); }
   async localNotify(title,payload){
@@ -12963,6 +13024,16 @@ class Component extends DCLogic {
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.momOn()) this.openMom(id);
+      return;
+    } else if(go.indexOf('call:')===0){
+      /* The call screen: the link an admin pastes into the Zoom chat. */
+      const c2=go.slice(5);
+      const tryIt=n=>{
+        const g=(this.state.myGroups||[]).find(x=>x.code===c2);
+        if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'sb',sbLive:true}; this.switchGroup(g); }
+        else if(n>0) setTimeout(()=>tryIt(n-1),500);
+      };
+      if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()){ this.openSb(); this.setState({sbLive:true}); }
       return;
     } else if(go==='sb'||go.indexOf('sb:')===0){
       /* The scoreboard's short link (/scoreboard) and links to it: sb, or
@@ -14551,11 +14622,16 @@ class Component extends DCLogic {
     if(!this.sbOn()||this._sbBusy) return;
     this._sbBusy=true;
     const j=await this.sbCall('GET');
-    this._sbBusy=false;
+    this._sbBusy=false; this._sbAt=Date.now();
     if(j.ok){ this.setState({sb:j,sbErr:''}); if((j.feed||[]).length&&typeof authFetch==='function') this.sbFaces(); }
     else if(!quiet||!this.state.sb) this.setState({sbErr:j.error});
-    if(!this._sbT) this._sbT=setInterval(()=>{ const s=this.state;
-      if(this.sbOn()&&s.view==='hub'&&s.hubTab==='sb'&&!s.sbSheet&&!document.hidden) this.loadSb(true); },10000);
+    /* While the Scoreboard is on screen it re-reads itself: every 3 seconds
+       for an admin (the one showing it on a call) and for everyone on the day
+       the check-in is open, every 10 seconds otherwise. */
+    if(!this._sbT) this._sbT=setInterval(()=>{ const s=this.state, b=s.sb;
+      if(!(this.sbOn()&&((s.view==='hub'&&s.hubTab==='sb')||s.sbLive)&&!s.sbSheet&&!document.hidden)) return;
+      const live=!!b&&(!!s.sbLive||(b.me&&b.me.isAdmin)||(b.checkin&&b.checkin.state==='open'));
+      if(Date.now()-(this._sbAt||0)>=(live?2800:9800)) this.loadSb(true); },1000);
   }
   openSb(view){ this.setState({view:'hub',tab:'hub',hubTab:'sb',sbView:view||this.state.sbView||'commit'}); this.loadSb(true);
     try{ window.scrollTo(0,0); }catch(e){} }
@@ -14606,11 +14682,15 @@ class Component extends DCLogic {
     this.toast('Saved to the Scoreboard'); }
   /* The monthly check-in: rate last month, then set this month, as one flow.
      With edit (the call day only) both steps open filled in. */
+  /* Which steps are owed right now. Sent by hand ('send'): only the steps an
+     admin has sent. Otherwise (opens by itself, or no pop-ups at all): both. */
+  sbOwed(b){ const me=(b&&b.me)||{}, ask=(b&&b.ask)||{}, send=!!b&&b.mode==='send';
+    return {rate:!!me.toRate&&(!send||!!ask.rate), commit:!me.commit&&(!send||!!ask.commit), send}; }
   sbCheckin(edit,force){ const b=this.state.sb, me=(b&&b.me)||{}, ci=(b&&b.checkin)||{};
     if(!b||ci.state==='before') return;
-    const canEdit=!!edit&&ci.state==='open';
-    const rate=!!me.toRate||(canEdit&&!!me.last);
-    const commit=!me.commit||canEdit;
+    const canEdit=false, owed=this.sbOwed(b);
+    const rate=owed.rate;
+    const commit=owed.commit;
     if(!rate&&!commit) return;
     this.setState({sbSheet:rate?'rate':'commit', sbText:rate?'':(canEdit?(me.commit||''):''), sbRating:rate&&canEdit&&me.last?(me.last.rating||''):'',
       sbEditId:'', sbSheetErr:'', sbTeamPick:'', sbChain:rate&&commit, sbStep:rate&&commit?'1':'', sbCiEdit:canEdit, sbForce:!!force}); }
@@ -14628,7 +14708,16 @@ class Component extends DCLogic {
     const at=Number(b.checkin&&b.checkin.at)||0;
     if(at&&now>=at&&b.checkin.state==='before'){ await this.loadSb(true); b=this.state.sb; if(!b||this.state.sbSheet) return; }
     const me=b.me||{}, st=b.checkin?b.checkin.state:'none';
-    if((st==='open'||st==='after')&&(me.toRate||!me.commit)&&(me.team||me.needsTeam)&&!(me.isAdmin&&me.needsTeam)){ this.sbCheckin(false,true); return; }
+    /* The score cannot wait. The new commitment can: on a call the score is
+       taken at the start and the commitment is set at the end, so "Not yet"
+       puts that step away until they next open the app. The card on the
+       Scoreboard stays until it is done. */
+    const later=!me.toRate&&this._ciLater===(b.code+':'+b.month);
+    const owed=this.sbOwed(b), canDo=(me.team||me.needsTeam)&&!(me.isAdmin&&me.needsTeam);
+    /* Sent by hand: the step comes up for everyone the moment it is sent,
+       and stays until it is done. */
+    if(owed.send&&(owed.rate||owed.commit)&&canDo){ this.sbCheckin(false,true); return; }
+    if(!owed.send&&(st==='open'||st==='after')&&(me.toRate||!me.commit)&&!later&&canDo){ this.sbCheckin(false,true); return; }
     /* The halfway check, the same way, until they answer. */
     if(me.pulse&&me.pulse.due) this.setState({sbSheet:'pulse',sbSheetErr:'',sbForce:true}); }
   async sbSubmit(){
@@ -20782,7 +20871,8 @@ class Component extends DCLogic {
       const ci=(b&&b.checkin)||{state:'none',at:0};
       const mName=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'long'});
       const lastName=b&&b.months&&b.months.length>1?mName(b.months[b.months.length-2]):'last month';
-      const ciDue=!!b&&(!!me.toRate||!me.commit)&&(!!me.team||!!me.needsTeam)&&!(me.isAdmin&&me.needsTeam);
+      const owedNow=this.sbOwed(b);
+      const ciDue=!!b&&(owedNow.rate||owedNow.commit)&&(!!me.team||!!me.needsTeam)&&!(me.isAdmin&&me.needsTeam);
       const hasFt=!!b&&b.teams.some(t=>t.ft!=null);
       const logoOf=n=>n?((((s.org&&s.org.orgsList)||[]).map(x=>this.orgEntry(x)).find(x=>x.name===n)||{}).logo||''):'';
       /* The dots are always on the page, a column a month: the three
@@ -20894,9 +20984,10 @@ class Component extends DCLogic {
         /* The check-in card: there until both steps are done, then gone. */
         showPrompt:ciDue&&ci.state!=='before',
         promptTitle:'Monthly check-in',
-        promptSub:me.toRate?('Rate '+lastName+', then set '+monthName+'. Takes one minute.'):('Set your '+monthName+' commitment.'),
+        promptSub:(owedNow.rate&&owedNow.commit)?('Rate '+lastName+', then set '+monthName+'. Takes one minute.'):owedNow.rate?('Rate how '+lastName+' went. One tap.'):('Set your '+monthName+' commitment. Once saved, it can\u2019t be changed.'),
         promptBtn:'Start',
         onSetCommit:()=>this.sbCheckin(false),
+        liveBtn:{show:!!b&&b.mode!=='off', title:'Open the call screen', sub:me.isAdmin?'Send the steps, share the link, and watch scores come in':'Everyone\u2019s commitments and scores on one page', onOpen:()=>this.setState({sbLive:true})},
         teamsHint:'Tap a team to see its people', othersHead:mine?'Other teams':'Teams', hasOthers:teams.some(t=>!mine||t.name!==mine.name),
         hasTeam:!!mine, noTeam:!!b&&!mine,
         noTeamText:me.isAdmin?'You are not on a team, so there is no row for you here. Open Teams to see every organization.'
@@ -20982,6 +21073,51 @@ class Component extends DCLogic {
             onShow:()=>this.sbAct({action:'hide',id:w.id,hidden:false},'Win is back on the board')})) };
       } else sbv.admin={call:[],zoom:{rows:[]},goals:[],unassigned:[],hidden:[]};
       v.sb=sbv;
+      /* The call screen: everyone's commitment from last month and what they
+         scored, on one page, with this month's beside it. Each person scores
+         their own with one tap; an admin sends each step from here and shows
+         this screen on the call. */
+      v.sbLive=(()=>{ if(!sbOn||!s.sbLive||!b) return {show:false};
+        const RL={green:'Done',yellow:'Partly done',red:'Missed'}, RC={green:'#3E9E6A',yellow:'#E0A100',red:'#D5502B'};
+        const prevM=b.months[b.months.length-2], ask=b.ask||{}, admin=!!me.isAdmin, send=b.mode==='send';
+        const all=[]; b.teams.forEach(t=>t.leaders.forEach(l=>{ const lm=(l.months||[]).find(x=>x.m===prevM)||{}; all.push({l,t,last:lm.text||'',rating:lm.rating||''}); }));
+        const withLast=all.filter(x=>x.last), cnt=k=>withLast.filter(x=>x.rating===k).length, waiting=withLast.filter(x=>!x.rating).length;
+        const tile=(n,label,bg,fg)=>({n:String(n),label,style:'flex:1;min-width:0;text-align:center;border-radius:14px;padding:14px 4px 12px;background:'+bg+';color:'+fg});
+        const mineRow=all.find(x=>x.l.idkey===me.idkey);
+        const canDo=(!!me.team||!!me.needsTeam)&&!(admin&&me.needsTeam);
+        const canRate=!!me.toRate&&canDo&&(!send||!!ask.rate), canCommit=!me.commit&&canDo&&(!send||!!ask.commit);
+        const sentAt=t=>t?(' \u00b7 sent '+new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):'';
+        const sendIt=async what=>{ if(s.sbBusy) return; this.setState({sbBusy:true});
+          const j=await this.sbCall('POST',{action:'ask',what}); this.setState({sbBusy:false});
+          if(j.ok){ this.setState({sb:j}); const n=(j.sent||{}).owing||0; this.toast(n?('Sent. '+n+(n===1?' person has':' people have')+' it on their screen now'):'Sent. Nobody has anything left to do for that step'); }
+          else this.toast(j.error,true); };
+        const link=location.origin+'/?go='+encodeURIComponent('call:'+b.code);
+        return {show:true, isAdmin:admin, kicker:this.sbShort((s.org&&s.org.name)||'')+' \u00b7 '+monthName+' call', title:'Commitments',
+          onClose:()=>this.setState({sbLive:false}),
+          rateBtn:'Send: score '+lastName+sentAt(ask.rate), commitBtn:'Send: set '+monthName+' commitment'+sentAt(ask.commit),
+          rateBtnStyle:'border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:#fff;background:'+(ask.rate?'#3E9E6A':'#0C2647'),
+          commitBtnStyle:'border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:#fff;background:'+(ask.commit?'#3E9E6A':'#0C2647'),
+          onSendRate:()=>sendIt('rate'), onSendCommit:()=>sendIt('commit'),
+          copyBtn:s.sbCopied?'Link copied':'Copy link for the chat',
+          onCopy:()=>{ try{ navigator.clipboard.writeText(link); }catch(e){} this.setState({sbCopied:true}); setTimeout(()=>this.setState({sbCopied:false}),2500); },
+          adminNote:b.mode==='off'?'Turn on \u201cMonthly check-in and halfway pop-ups\u201d for this organization in the Studio before sending.'
+            :'Each Send puts that step on everyone\u2019s screen right away and sends a phone notification. Paste the link in the Zoom chat for anyone who does not have the Playbook open. Share this screen to show the scores coming in.',
+          tally:[tile(cnt('green'),'Done','#E1F3E8','#256B45'),tile(cnt('yellow'),'Partly done','#FFF1C2','#7A5B00'),tile(cnt('red'),'Missed','#FBE0D8','#9C3417'),tile(waiting,'Waiting','#fff;border:1px solid #DCE6F0','#5A6B7E')],
+          hasMine:!!mineRow&&(!!mineRow.last||canCommit), mineLabel:mineRow&&mineRow.last?('Your '+lastName+' commitment'):('Your '+monthName+' commitment'),
+          mineText:mineRow&&mineRow.last?mineRow.last:'Not set yet',
+          canRate, rated:!!mineRow&&!!mineRow.rating, ratedLabel:mineRow&&mineRow.rating?('You scored it: '+RL[mineRow.rating]):'',
+          ratedStyle:'display:inline-block;margin-top:12px;border-radius:999px;padding:7px 14px;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:'+(mineRow&&RC[mineRow.rating]||'#5A6B7E'),
+          rateBtns:['green','yellow','red'].map(k=>({label:RL[k], onTap:()=>{ if(!s.sbBusy) this.sbAct({action:'rate',rating:k},'Scored: '+RL[k]); },
+            style:'flex:1;min-width:0;border:none;border-radius:12px;min-height:54px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:#fff;background:'+RC[k]})),
+          canCommit, commitCta:'Set my '+monthName+' commitment', onCommit:()=>this.setState({sbSheet:'commit',sbText:'',sbSheetErr:'',sbTeamPick:'',sbChain:false,sbStep:'',sbForce:false}),
+          colLast:lastName+' \u00b7 how it went', colNow:monthName+' commitment',
+          rows:all.map((x,i)=>({name:x.l.name, team:this.sbShort(x.t.name), isMe:x.l.idkey===me.idkey,
+            style:'padding:13px 16px;'+(i?'border-top:1px solid #EAF1F8;':'')+(x.l.idkey===me.idkey?'background:#F2F9FE':''),
+            chip:!x.last?'No commitment':(x.rating?RL[x.rating]:'Waiting'),
+            chipStyle:'display:inline-block;border-radius:999px;padding:4px 10px;font-weight:900;font-size:10px;letter-spacing:.08em;text-transform:uppercase;'+(x.rating?('color:#fff;background:'+RC[x.rating]):'color:#5A6B7E;background:#EEF3F8'),
+            last:x.last||'', lastStyle:'font-size:13px;line-height:1.4;color:#37475C;margin-top:5px;overflow-wrap:anywhere',
+            now:x.l.commit||'Not set yet', nowStyle:'font-size:13.5px;line-height:1.4;overflow-wrap:anywhere;'+(x.l.commit?'font-weight:700;color:#0C1B2E':'font-style:italic;color:#9DAAB8')})),
+          foot:'Updates by itself every few seconds.'}; })();
       /* The "Log a win" button: on the main screens of a program with a
          scoreboard, never over the chat box, a form or an open sheet. */
       const fabViews=['home','fund','toolkit','me','score','completed'];
@@ -20998,7 +21134,7 @@ class Component extends DCLogic {
       v.sbSheet={show:sbOn&&!!kind, isPulse:kind==='pulse',
         wrapStyle:'position:fixed;inset:0;z-index:89;display:flex;justify-content:center;box-sizing:border-box;background:rgba(7,20,38,.62);backdrop-filter:blur(3px);animation:jjIn .2s ease both;'+(bottom?'padding:0;align-items:flex-end':'padding:16px;align-items:'+(typing?'flex-start;padding-top:max(16px,9vh)':'center')),
         cardStyle:'position:relative;background:#fff;max-width:460px;width:100%;overflow:auto;'+(bottom?'border-radius:22px 22px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 60px rgba(0,0,0,.35);max-height:92vh':'border-radius:22px;padding:22px 20px 20px;box-shadow:0 20px 70px rgba(0,0,0,.4);max-height:calc(100vh - 32px)'),
-        canCancel:!s.sbForce||!!s.sbSheetErr, cancelLabel:s.sbForce?'Close for now':'Cancel', pulseText:me.commit||'',
+        canCancel:!s.sbForce||!!s.sbSheetErr||(isCommit&&!(b&&b.mode==='send')), cancelLabel:(s.sbForce&&isCommit)?'Not yet. I\u2019ll set it later':(s.sbForce?'Close for now':'Cancel'), pulseText:me.commit||'',
         onPulseOn:async()=>{ if(await this.sbAct({action:'pulse',value:'on'},'Thanks. Keep going')) this.sbCloseSheet(); else this.setState({sbSheetErr:'That did not save. Try again.'}); },
         onPulseBehind:async()=>{ if(await this.sbAct({action:'pulse',value:'behind'},'Thanks for the honesty. There is still time')) this.sbCloseSheet(); else this.setState({sbSheetErr:'That did not save. Try again.'}); },
         isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
@@ -21017,7 +21153,7 @@ class Component extends DCLogic {
         hasErr:!!s.sbSheetErr, err:s.sbSheetErr||'',
         submitLabel:s.sbBusy?'Saving…':(isRate?(s.sbChain?'Next \u2192':'Save my rating'):isCommit?'Save my commitment':(s.sbEditId?'Save':'Post my win')),
         submitStyle:'width:100%;margin-top:16px;background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:18px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.07em;text-transform:uppercase;min-height:56px;cursor:pointer;opacity:'+(s.sbBusy?'.6':'1'),
-        onSubmit:()=>this.sbSubmit(), onCancel:()=>this.sbCloseSheet(),
+        onSubmit:()=>this.sbSubmit(), onCancel:()=>{ if(s.sbForce&&isCommit&&b) this._ciLater=b.code+':'+b.month; this.sbCloseSheet(); },
         onAnother:()=>this.sbOpenSheet('win'),
         onDone:()=>{ this.sbCloseSheet(); const onBoard=this.state.view==='hub'&&this.state.hubTab==='sb';
           if(onBoard) this.setState({sbView:'wins',sbFilter:'all'});

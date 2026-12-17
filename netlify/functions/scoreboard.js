@@ -192,7 +192,7 @@ const sbRef = code => db().collection(COLL).doc('sb:' + code);
 const blank = () => ({ v: 1, wins: [], commits: {}, teams: {}, goals: {}, fundamental: '', buffalo: '' });
 function shape(v) {
   const s = Object.assign(blank(), obj(v));
-  s.wins = arr(s.wins); s.commits = obj(s.commits); s.teams = obj(s.teams); s.goals = obj(s.goals);
+  s.wins = arr(s.wins); s.commits = obj(s.commits); s.teams = obj(s.teams); s.goals = obj(s.goals); s.asks = obj(s.asks);
   return s;
 }
 async function readSb(code) { return shape(parseVal(await sbRef(code).get())); }
@@ -235,6 +235,10 @@ function checkin(org, now) {
   /* Off unless the program has the check-in switched on (the Studio's
      "Monthly check-in" switch): then the once-only rules apply, as before. */
   if (!org || !org.checkinOn) return { at: 0, state: 'none' };
+  /* By default nothing opens by itself: an admin sends the score check-in and
+     the new-commitment step when the call reaches them ('ask', below). The
+     Studio's "open automatically" switch brings the timed opening back. */
+  if (!org.checkinAuto) return { at: 0, state: 'none' };
   const set = Number(org && org.checkinAt) || 0, ses = Number(org && org._sessionAt) || 0;
   const at = (set && monthOf(set) === monthOf(now)) ? set : (ses && monthOf(ses) === monthOf(now)) ? ses : set;
   if (!at || monthOf(at) !== monthOf(now)) return { at: at > now ? at : 0, state: 'none' };
@@ -248,8 +252,14 @@ function checkin(org, now) {
    thing: on track, or behind. */
 function halfDay(org, now) {
   const ci = checkin(org, now);
-  return ci.state === 'none' ? 15 : Math.min(centralParts(ci.at).d + 14, 25);
+  /* Sent by hand: two weeks after the new-commitment step went out. */
+  const sent = Number(org && org._askAt) || 0;
+  if (ci.state === 'none') return (sent && monthOf(sent) === monthOf(now)) ? Math.min(centralParts(sent).d + 14, 25) : 15;
+  return Math.min(centralParts(ci.at).d + 14, 25);
 }
+/* What an admin has sent this month: { rate: when, commit: when }. */
+const asksOf = (sb, now) => { const a = obj(obj(sb.asks)[monthOf(now)]); return { rate: Number(a.rate) || 0, commit: Number(a.commit) || 0 }; };
+const withAsk = (org, sb, now) => Object.assign({}, org, { _askAt: asksOf(sb, now).commit });
 const pastHalf = (org, now) => !!(org && org.checkinOn) && centralParts(now).d >= halfDay(org, now);
 const PULSE = ['on', 'behind'];
 
@@ -308,7 +318,11 @@ function board(c, sb, people, now) {
     id: w.id, text: w.text, num: w.num == null ? null : w.num, unit: w.unit || '', fund: w.fund || '',
     name: w.name || '', team: w.team || '', who: w.idkey || '', at: w.at, mine: w.idkey === c.idkey,
     canEdit: w.idkey === c.idkey && now - w.at < EDIT_MS }));
+  const on = !!(c.org && c.org.checkinOn), asks = on ? asksOf(sb, now) : { rate: 0, commit: 0 };
   const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams,
+    /* How the check-in reaches people: 'off', 'auto' (opens at the session),
+       or 'send' (an admin sends each step), and what has been sent. */
+    mode: !on ? 'off' : (c.org.checkinAuto ? 'auto' : 'send'), ask: asks,
     totals: { wins: inQuarter.length, today: live.filter(w => dayOf(w.at) === dayOf(now)).length,
       leaders: teams.reduce((n, t) => n + t.leaders.length, 0),
       committed: teams.reduce((n, t) => n + t.set, 0), ft4: ftAll, onTrack, rated: rated.length, ratedMonth: prev },
@@ -320,7 +334,7 @@ function board(c, sb, people, now) {
       commit: (thisMonth[c.idkey] || {}).text || '',
       /* The halfway check: due once the month is half gone, until answered. */
       pulse: { value: (thisMonth[c.idkey] || {}).pulse || '',
-        due: !!((thisMonth[c.idkey] || {}).text) && !(thisMonth[c.idkey] || {}).pulse && pastHalf(c.org, now) },
+        due: !!((thisMonth[c.idkey] || {}).text) && !(thisMonth[c.idkey] || {}).pulse && pastHalf(withAsk(c.org, sb, now), now) },
       /* Last month's commitment and its rating, for the check-in. */
       last: (lastMonth[c.idkey] && lastMonth[c.idkey].text) ? { month: prev, text: lastMonth[c.idkey].text, rating: lastMonth[c.idkey].rating || '' } : null,
       /* Their commitment from last month, when it still needs its rating. */
@@ -397,8 +411,8 @@ async function post(c, body, now) {
   if (action === 'pulse') {
     const value = String(body.value || ''), month = monthOf(now);
     if (PULSE.indexOf(value) < 0) return reply(400, { error: 'Choose on track or behind' });
-    if (!pastHalf(c.org, now)) return reply(403, { error: 'The halfway check has not opened yet', code: 'not-yet' });
     return (await change(code, sb => {
+      if (!pastHalf(withAsk(c.org, sb, now), now)) return reply(403, { error: 'The halfway check has not opened yet', code: 'not-yet' });
       const e = obj(sb.commits[month])[c.idkey];
       if (!e || !e.text) return reply(404, { error: 'You have no commitment this month' });
       e.pulse = value; e.pulseAt = now;
@@ -419,6 +433,43 @@ async function post(c, body, now) {
   }
 
   if (!c.isAdmin) return reply(403, { error: 'Admins only' });
+  /* Send a step to everyone now: 'rate' (score last month) or 'commit' (set
+     this month's commitment). It is recorded on the board, every open app is
+     told to look (a touch on the program's record, which they all watch), and
+     each person who still owes that step gets a phone notification. */
+  if (action === 'ask') {
+    const what = String(body.what || '');
+    if (what !== 'rate' && what !== 'commit') return reply(400, { error: 'Choose what to send' });
+    if (!c.org.checkinOn) return reply(400, { error: 'Turn on the monthly check-in for this organization first', code: 'off' });
+    const month = monthOf(now), prev = monthsBack(now, 2)[0];
+    let owing = [];
+    await change(code, sb => {
+      const a = sb.asks[month] = obj(sb.asks[month]); a[what] = now; a[what + 'By'] = c.email;
+      const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]);
+      owing = what === 'rate'
+        ? Object.keys(lm).filter(k => lm[k] && lm[k].text && !lm[k].rating).map(k => ({ idkey: k, text: lm[k].text }))
+        : people.filter(p => !(tm[p.idkey] && tm[p.idkey].text)).map(p => ({ idkey: p.idkey, text: '' }));
+    });
+    try {
+      const ref = db().collection(COLL).doc('org:' + code);
+      await db().runTransaction(async tx => {
+        const o = parseVal(await tx.get(ref)); if (!o) return;
+        o.sbPing = now; tx.set(ref, { value: JSON.stringify(o) });
+      });
+    } catch (e) { console.error('scoreboard ask ping failed', code, e && e.message); }
+    let pushed = 0;
+    if (owing.length && body.push !== false) {
+      try {
+        const M = require('../lib/momentum');
+        const link = M.siteUrl() + '/?go=' + encodeURIComponent('call:' + code);
+        pushed = await M.pushEach(owing.map(o => what === 'rate'
+          ? { idkey: o.idkey, title: 'How did last month go?', body: '\u201c' + o.text + '\u201d Tap to score it: done, partly done or missed.', link, go: 'call:' + code, tag: 'jj-ask' }
+          : { idkey: o.idkey, title: 'Set your commitment for this month', body: 'Tap to add the one thing you will do this month.', link, go: 'call:' + code, tag: 'jj-ask' }));
+      } catch (e) { console.error('scoreboard ask push failed', code, e && e.message); }
+    }
+    c.sent = { what, owing: owing.length, pushed };
+    return reply(200, { ok: true });
+  }
   if (action === 'rate-fix') {
     const idkey = String(body.idkey || ''), rating = String(body.rating || ''), prev = monthsBack(now, 2)[0];
     if (rating && RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
@@ -537,7 +588,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       if (r.statusCode !== 200) return r;
       // Answer with the fresh board so the screen updates in one round trip.
       const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
-      return reply(200, Object.assign(board(c, sb, people, now), c.imported ? { imported: c.imported } : {}));
+      return reply(200, Object.assign(board(c, sb, people, now), c.imported ? { imported: c.imported } : {}, c.sent ? { sent: c.sent } : {}));
     }
     return reply(405, { error: 'GET or POST only' });
   } catch (e) {
@@ -561,9 +612,10 @@ exports.nudge = async function (now, pushEach, siteUrl) {
   for (const o of orgs) {
     const code = String(o.code), month = monthOf(now);
     const people = await roster(code, now);
+    const sentAt = asksOf(await readSb(code), now).commit;
     const due = {};
     for (const p of people) {
-      const target = halfDay(Object.assign({}, o, { _sessionAt: await sessionAt(code, now, p.group) }), now);
+      const target = halfDay(Object.assign({}, o, { _sessionAt: await sessionAt(code, now, p.group), _askAt: sentAt }), now);
       if (day >= target && day <= target + 3) due[p.idkey] = true;
     }
     if (!Object.keys(due).length) continue;
