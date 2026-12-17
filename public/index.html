@@ -4762,7 +4762,6 @@ sc-if,sc-for{display:none!important}
 <div style="{{ tc.goalStyle }}">{{ tc.goal }}</div></div>
 <span style="{{ tc.winsPillStyle }}">{{ tc.wins }}</span>
 </div>
-<sc-if value="{{ tc.hasBar }}" hint-placeholder-val="{{ false }}"><span style="{{ tc.barTrackStyle }}"><span style="{{ tc.barStyle }}"></span></span></sc-if>
 </div>
 <sc-if value="{{ tc.hasLeaders }}" hint-placeholder-val="{{ true }}">
 <div style="{{ tc.headRowStyle }}"><span style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{ tc.rowsHead }}</span><sc-for list="{{ sb.monthCols }}" as="mc" hint-placeholder-count="4"><span style="text-align:center;white-space:nowrap;letter-spacing:0;font-size:8.5px">{{ mc.label }}</span></sc-for><span style="text-align:right">Wins</span><span></span></div>
@@ -4866,33 +4865,6 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ wt.onTap }}" style="{{ wt.style }}"><span style="display:block;font-weight:900;font-size:26px;line-height:1">{{ wt.val }}</span><span style="{{ wt.labelStyle }}">{{ wt.label }}</span></button>
 </sc-for>
 </div>
-<sc-for list="{{ sb.teamCards }}" as="tc" hint-placeholder-count="2">
-<div style="{{ tc.cardStyle }}">
-<div style="{{ tc.headStyle }}">
-<div style="{{ tc.nameRowStyle }}">
-<div style="min-width:0"><span style="{{ tc.cardNameStyle }}">{{ tc.teamName }}</span><sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:3px 10px;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Your team</span></sc-if>
-<div style="{{ tc.goalStyle }}">{{ tc.goal }}</div></div>
-<span style="{{ tc.winsPillStyle }}">{{ tc.wins }}</span>
-</div>
-<sc-if value="{{ tc.hasBar }}" hint-placeholder-val="{{ false }}"><span style="{{ tc.barTrackStyle }}"><span style="{{ tc.barStyle }}"></span></span></sc-if>
-</div>
-<sc-if value="{{ tc.hasLeaders }}" hint-placeholder-val="{{ true }}">
-<div style="{{ tc.headRowStyle }}"><span style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{ tc.rowsHead }}</span><sc-for list="{{ sb.monthCols }}" as="mc" hint-placeholder-count="4"><span style="text-align:center;white-space:nowrap;letter-spacing:0;font-size:8.5px">{{ mc.label }}</span></sc-for><span style="text-align:right">Wins</span><span></span></div>
-<sc-for list="{{ tc.rows }}" as="r" hint-placeholder-count="3">
-<div sc-camel-on-click="{{ r.onOpen }}" style="{{ r.style }}">
-<span style="min-width:0;overflow:hidden">
-<span style="{{ r.nameStyle }}">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="{{ r.youBadgeStyle }}">You</span></sc-if></span>
-<span style="{{ r.commitStyle }}">{{ r.commit }}</span>
-</span>
-<sc-for list="{{ r.dots }}" as="dt" hint-placeholder-count="4"><span style="display:flex;align-items:center;justify-content:center"><span style="{{ dt.style }}">{{ dt.mark }}</span></span></sc-for>
-<span style="{{ r.winsStyle }}">{{ r.wins }}</span>
-<span aria-hidden="true" style="{{ r.chevStyle }}">&rsaquo;</span>
-</div>
-</sc-for>
-</sc-if>
-<sc-if value="{{ tc.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:16px;font-size:12.5px;color:#9DAAB8;font-style:italic">No leaders on this team yet.</div></sc-if>
-</div>
-</sc-for>
 <div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin:18px 2px 8px">Community wins feed</div>
 <sc-if value="{{ sb.winsEmpty }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:22px 16px;text-align:center"><p style="font-size:14px;color:#37475C;margin:0 0 14px;line-height:1.5">{{ sb.emptyText }}</p><button sc-camel-on-click="{{ sb.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:14px 22px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:48px">+ Log a win</button></div>
@@ -4986,7 +4958,6 @@ sc-if,sc-for{display:none!important}
 <div style="{{ tc.goalStyle }}">{{ tc.goal }}</div></div>
 <span style="{{ tc.winsPillStyle }}">{{ tc.wins }}</span>
 </div>
-<sc-if value="{{ tc.hasBar }}" hint-placeholder-val="{{ false }}"><span style="{{ tc.barTrackStyle }}"><span style="{{ tc.barStyle }}"></span></span></sc-if>
 </div>
 <sc-if value="{{ tc.hasLeaders }}" hint-placeholder-val="{{ true }}">
 <div style="{{ tc.headRowStyle }}"><span style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{ tc.rowsHead }}</span><sc-for list="{{ sb.monthCols }}" as="mc" hint-placeholder-count="4"><span style="text-align:center;white-space:nowrap;letter-spacing:0;font-size:8.5px">{{ mc.label }}</span></sc-for><span style="text-align:right">Wins</span><span></span></div>
@@ -5077,33 +5048,6 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ wt.onTap }}" style="{{ wt.style }}"><span style="display:block;font-weight:900;font-size:26px;line-height:1">{{ wt.val }}</span><span style="{{ wt.labelStyle }}">{{ wt.label }}</span></button>
 </sc-for>
 </div>
-<sc-for list="{{ sb.teamCards }}" as="tc" hint-placeholder-count="2">
-<div style="{{ tc.cardStyle }}">
-<div style="{{ tc.headStyle }}">
-<div style="{{ tc.nameRowStyle }}">
-<div style="min-width:0"><span style="{{ tc.cardNameStyle }}">{{ tc.teamName }}</span><sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:3px 10px;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Your team</span></sc-if>
-<div style="{{ tc.goalStyle }}">{{ tc.goal }}</div></div>
-<span style="{{ tc.winsPillStyle }}">{{ tc.wins }}</span>
-</div>
-<sc-if value="{{ tc.hasBar }}" hint-placeholder-val="{{ false }}"><span style="{{ tc.barTrackStyle }}"><span style="{{ tc.barStyle }}"></span></span></sc-if>
-</div>
-<sc-if value="{{ tc.hasLeaders }}" hint-placeholder-val="{{ true }}">
-<div style="{{ tc.headRowStyle }}"><span style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{ tc.rowsHead }}</span><sc-for list="{{ sb.monthCols }}" as="mc" hint-placeholder-count="4"><span style="text-align:center;white-space:nowrap;letter-spacing:0;font-size:8.5px">{{ mc.label }}</span></sc-for><span style="text-align:right">Wins</span><span></span></div>
-<sc-for list="{{ tc.rows }}" as="r" hint-placeholder-count="3">
-<div sc-camel-on-click="{{ r.onOpen }}" style="{{ r.style }}">
-<span style="min-width:0;overflow:hidden">
-<span style="{{ r.nameStyle }}">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="{{ r.youBadgeStyle }}">You</span></sc-if></span>
-<span style="{{ r.commitStyle }}">{{ r.commit }}</span>
-</span>
-<sc-for list="{{ r.dots }}" as="dt" hint-placeholder-count="4"><span style="display:flex;align-items:center;justify-content:center"><span style="{{ dt.style }}">{{ dt.mark }}</span></span></sc-for>
-<span style="{{ r.winsStyle }}">{{ r.wins }}</span>
-<span aria-hidden="true" style="{{ r.chevStyle }}">&rsaquo;</span>
-</div>
-</sc-for>
-</sc-if>
-<sc-if value="{{ tc.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:16px;font-size:12.5px;color:#9DAAB8;font-style:italic">No leaders on this team yet.</div></sc-if>
-</div>
-</sc-for>
 <div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin:18px 2px 8px">Community wins feed</div>
 <sc-if value="{{ sb.winsEmpty }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;padding:22px 16px;text-align:center"><p style="font-size:14px;color:#37475C;margin:0 0 14px;line-height:1.5">{{ sb.emptyText }}</p><button sc-camel-on-click="{{ sb.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:12px;padding:14px 22px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;min-height:48px">+ Log a win</button></div>
@@ -21059,7 +21003,11 @@ class Component extends DCLogic {
         const commitStyle='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+(big?'15px':'11.5px')+';font-style:italic;color:#7E8D9C;margin-top:'+(big?'4px':'1px');
         const nameStyle='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:'+(big?'19px':'13.5px')+';font-weight:800;color:#0C1B2E';
         const winsStyle='text-align:right;font-weight:900;font-size:'+(big?'17px':'13px')+';color:#0C1B2E';
+        const winItemStyle=wi=>'background:#FFFBEA;border:1px solid #FDEBB0;border-radius:12px;padding:12px 14px;'+(wi?'margin-top:10px':'');
         return teams.map(t=>{ const isMine=t.name===me.team;
+          const winItems=(b?b.feed.filter(w=>w.team===t.name):[]).map((w,wi)=>({id:t.name+'|w|'+wi,
+            text:w.text, who:w.mine?'You':w.name, sub:this.sbAgo(w.at,b.now),
+            style:winItemStyle(wi)}));
           const rows=(t.leaders||[]).map((l,ri)=>({id:t.name+'|'+l.idkey, name:l.name, isMe:l.idkey===me.idkey,
             onOpen:()=>this.setState({sbWho:l.idkey}),
             commit:l.commit||'Not set yet', commitStyle, nameStyle, winsStyle,
@@ -21071,18 +21019,17 @@ class Component extends DCLogic {
               +(ri?'border-top:1px solid #EAF1F8':'')}));
           return {key:t.name, teamName:t.name, isMine,
             hasGoal:!!t.goal, goal:t.goal||'Goal not set yet',
-            hasBar:hasFt&&t.ft!=null, barStyle:'display:block;height:8px;border-radius:4px;width:'+Math.max(2,t.ft||0)+'%;background:'+((t.ft||0)>=70?'#3E9E6A':(t.ft||0)>=50?'#F2C200':'#D5502B'),
             wins:(t.wins||0)+(t.wins===1?' win':' wins'),
-            headStyle:'padding:'+(big?'22px 40px 18px':'16px 16px 14px')+';background:#fff;border-bottom:1px solid #EAF1F8',
+            headStyle:'padding:'+(big?'22px 40px 18px':'16px 16px 14px')+';background:#0C2647',
             nameRowStyle:'display:flex;align-items:flex-start;justify-content:space-between;gap:10px',
-            cardNameStyle:'font-weight:800;font-size:'+(big?'21px':'17px')+';color:#0C1B2E',
-            goalStyle:'font-size:'+(big?'14px':'12.5px')+';color:#5A6B7E;margin-top:4px',
+            cardNameStyle:'font-weight:800;font-size:'+(big?'21px':'17px')+';color:#fff',
+            goalStyle:'font-size:'+(big?'14px':'12.5px')+';color:#C6D4E2;margin-top:4px',
             winsPillStyle:'flex:none;background:#FFF4D6;color:#7A5B00;font-weight:800;font-size:'+(big?'13px':'11px')+';letter-spacing:.03em;border-radius:999px;padding:'+(big?'8px 16px':'6px 12px')+';white-space:nowrap',
-            barTrackStyle:'display:block;height:8px;background:#EAF1F8;border-radius:4px;overflow:hidden;margin-top:'+(big?'14px':'10px'),
             cardStyle:'background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden;margin-bottom:14px',
             headRowStyle:'display:grid;grid-template-columns:minmax(0,1fr) repeat('+monthsN+','+dotPx+'px) '+winsCol+'px '+chevCol+'px;align-items:center;gap:'+(big?16:8)+'px;padding:'+(big?'12px 40px':'9px 16px')+';background:#F6F9FC;border-bottom:1px solid #EAF1F8;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;font-size:'+(big?'11.5px':'8.5px'),
             rowsHead:W?('Leader \u00b7 '+monthName+' commitment'):(monthName+' commitment'),
-            empty:!(t.leaders||[]).length, hasLeaders:!!(t.leaders||[]).length, rows}; }); })();
+            empty:!(t.leaders||[]).length, hasLeaders:!!(t.leaders||[]).length, rows,
+            hasWinItems:!!winItems.length, noWinItems:!winItems.length, winItems}; }); })();
       const sbv={ ready:!!b, loadingFirst:!b&&!s.sbErr, hasErr:!b&&!!s.sbErr, err:s.sbErr||'',
         onRetry:()=>{ this.setState({sbErr:''}); this.loadSb(); },
         monthLabel:b?(monthName+' '+b.month.slice(0,4)):'',
