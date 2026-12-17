@@ -4735,7 +4735,7 @@ sc-if,sc-for{display:none!important}
 <section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
 <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
 <div style="min-width:0"><div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin-bottom:3px">Your team</div><div style="font-weight:800;font-size:16.5px;color:#0C1B2E">{{ sb.mine.name }}</div><sc-if value="{{ sb.mine.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;font-weight:700;color:#0C1B2E;margin-top:4px;line-height:1.4"><span style="color:#00709C">Team goal:</span> {{ sb.mine.goal }}</div></sc-if></div>
-<span style="flex:none;background:#0C2647;color:#FADA01;border-radius:999px;padding:6px 11px;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap">{{ sb.mine.winsLabel }}</span>
+<span style="flex:none;text-align:center;min-width:48px"><span style="display:block;font-weight:900;font-size:30px;line-height:1;color:#0C1B2E">{{ sb.mine.winsNum }}</span><span style="display:block;margin-top:3px;font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#00A3E0">{{ sb.mine.winsWord }}</span></span>
 </div>
 <div style="display:flex;gap:10px;padding:7px 16px;background:#F6F9FC;border-top:1px solid #EAF1F8;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;font-size:9px"><span style="flex:1">{{ sb.mine.head }}</span><span style="flex:none;display:flex;gap:8px"><sc-for list="{{ sb.monthCols }}" as="mc" hint-placeholder-count="4"><span style="width:20px;display:inline-flex;justify-content:center;white-space:nowrap;letter-spacing:0;font-size:8.5px">{{ mc.label }}</span></sc-for></span><span style="flex:none;width:12px"></span></div>
 <sc-for list="{{ sb.mine.rows }}" as="r" hint-placeholder-count="3">
@@ -20868,7 +20868,7 @@ class Component extends DCLogic {
         hasTeam:!!mine, noTeam:!!b&&!mine,
         noTeamText:me.isAdmin?'You are not on a team, so there is no row for you here. Open Teams to see every organization.'
           :'Log a win or set your commitment and you will be asked which organization you are with.',
-        mine:mine?{name:mine.name, hasGoal:!!mine.goal, goal:mine.goal||'', winsLabel:mine.wins+(mine.wins===1?' win':' wins'),
+        mine:mine?{name:mine.name, hasGoal:!!mine.goal, goal:mine.goal||'', winsNum:String(mine.wins||0), winsWord:mine.wins===1?'win':'wins', winsLabel:mine.wins+(mine.wins===1?' win':' wins'),
           head:monthName+' commitment',
           rows:mine.leaders.map(l=>rowOf(l,l.idkey===me.idkey))}:{rows:[]},
         /* Computer: every team as its own card, your own first. */
