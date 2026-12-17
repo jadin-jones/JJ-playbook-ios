@@ -603,6 +603,14 @@ async function publicCall(event, now, body) {
     people.forEach(p => { const t = teams.find(x => x.name === teamOf(sb0, names, p.idkey, p.email)); if (!t || !p.name) return;
       t.rows.push({ name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '', now: (tm[p.idkey] && tm[p.idkey].text) || '' }); });
     teams.forEach(t => t.rows.sort((a, b) => a.name.localeCompare(b.name)));
+    // Best completion rate first, so the board re-sorts live as scores come
+    // in. A raw percentage would let a team of one leader who went 1-for-1
+    // outrank a team of ten who went 9-for-10, so rank by a Wilson-score
+    // lower bound instead -- a percentage weighted down for a small sample.
+    const wilsonLB = (done, n) => { if (!n) return -1; const z = 1.959963985, phat = done / n;
+      return (phat + z * z / (2 * n) - z * Math.sqrt((phat * (1 - phat) + z * z / (4 * n)) / n)) / (1 + z * z / n); };
+    const rankOf = t => { const had = t.rows.filter(r => r.last); return wilsonLB(had.filter(r => r.rating === 'green').length, had.length); };
+    teams.sort((a, b) => rankOf(b) - rankOf(a));
     return reply(200, Object.assign({ ok: true, view: true, org: oneLine(org.name, 80), month, prev, teams, now }, q.logos ? { logos } : {}));
   }
   if (body) {
