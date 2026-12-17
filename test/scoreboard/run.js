@@ -352,6 +352,16 @@ const call = async (who, method, body, code) => {
     setPic(author, 'javascript:alert(1)'); Object.keys(T.rosterCache).forEach(k => delete T.rosterCache[k]);
     assert.strictEqual((await facesOf('bill@foth.com')).faces[author], undefined);
   }
+  /* An admin can put a commitment on last month, so there is something to
+     rate; a leader cannot, and this month's is left alone. */
+  {
+    const before = (await call('gina@foth.com', 'GET')).b;
+    assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'commit-fix', idkey: gina, text: 'Sneaky', month: 'last' })).s, 403);
+    const r2 = await call('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: gina, text: 'Last month thing', month: 'last' });
+    assert.strictEqual(r2.s, 200);
+    const g = (await call('gina@foth.com', 'GET')).b;
+    assert.deepStrictEqual([g.me.last.text, g.me.last.rating, g.me.toRate.text, g.me.commit], ['Last month thing', '', 'Last month thing', before.me.commit]);
+  }
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');
