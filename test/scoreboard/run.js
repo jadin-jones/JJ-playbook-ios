@@ -409,20 +409,18 @@ const call = async (who, method, body, code) => {
       assert.strictEqual((await pub('GET', { code: H, t: tok.slice(0, -1) + (tok.slice(-1) === 'a' ? 'b' : 'a') })).s, 404);
       await hc('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: gina, text: 'Gina September', month: 'last' });
       let p = await pub('GET', { code: H, t: tok });
-      assert.deepStrictEqual([p.s, p.b.rows.length, p.b.org], [200, 2, 'Hand']);
-      assert.strictEqual(JSON.stringify(p.b).indexOf('foth.com'), -1);                           // no emails, no email-based ids
-      const g = p.b.rows.find(r => r.name === 'Gina'); assert.deepStrictEqual([g.last, g.rating, g.now], ['Gina September', '', '']);
+      assert.deepStrictEqual([p.s, p.b.org, p.b.person, p.b.asked, p.b.rows], [200, 'Hand', null, false, undefined]);   // nobody is listed
+      assert.strictEqual((await pub('GET', { code: H, t: tok, name: 'Gin' })).b.person, null);    // the full name, not a guess
+      p = await pub('GET', { code: H, t: tok, name: ' GINA ' });
+      const g = p.b.person; assert.deepStrictEqual([g.name, g.last, g.rating], ['Gina', 'Gina September', '']);
+      assert.strictEqual(JSON.stringify(p.b).indexOf('foth'), -1);                               // no emails, no email-based ids
       assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Bill', action: 'rate', rating: 'green' })).b.code, 'name');
       assert.strictEqual((await pub('POST', { code: H, t: tok, who: 'nope', name: 'Gina', action: 'rate', rating: 'green' })).s, 404);
       p = await pub('POST', { code: H, t: tok, who: g.who, name: '  gina ', action: 'rate', rating: 'green' });
-      assert.deepStrictEqual([p.s, p.b.rows.find(r => r.name === 'Gina').rating], [200, 'green']);
+      assert.deepStrictEqual([p.s, p.b.person.rating], [200, 'green']);
       assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).b.code, 'rated');
-      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Too soon' })).b.code, 'not-yet');
-      await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'commit', push: false });
-      p = await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Gina October' });
-      assert.strictEqual(p.b.rows.find(r => r.name === 'Gina').now, 'Gina October');
-      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Again' })).b.code, 'set');
-      assert.strictEqual((await hc('gina@foth.com', 'GET')).b.me.commit, 'Gina October');        // it is on the real board
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Nope' })).s, 400);   // scoring only
+      assert.strictEqual((await hc('gina@foth.com', 'GET')).b.me.last.rating, 'green');          // it is on the real board
       await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link', off: true });
       assert.strictEqual((await pub('GET', { code: H, t: tok })).s, 404);                         // turned off
       a = await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' });

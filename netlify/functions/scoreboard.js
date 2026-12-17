@@ -473,8 +473,8 @@ async function post(c, body, now) {
     return reply(200, { ok: true });
   }
   /* The public call link: a long random key an admin makes for today's call.
-     With it, and nothing else, anyone can see this program's names and
-     commitments and score or enter one under a name they type. It stops
+     With it, and nothing else, anyone who types a member's full name can see
+     that member's commitment from last month and score it. It stops
      working at the end of the day, or when an admin turns it off. */
   if (action === 'call-link') {
     const off = body.off === true;
@@ -567,9 +567,8 @@ async function post(c, body, now) {
 }
 
 /* ---- the public call page (no sign-in) ----
-   GET  ?code=&t=                 everyone's commitments and scores
-   POST { code, t, who, name, action:'rate', rating }    score last month
-   POST { code, t, who, name, action:'commit', text }    set this month's
+   GET  ?code=&t=&name=           that one person's commitment from last month
+   POST { code, t, who, name, action:'rate', rating }    score it
    `who` is a per-link id for a person (never their email); `name` is what
    they typed and must be that person's name. An entry is taken once: it
    never replaces what is already there. */
@@ -604,25 +603,19 @@ async function publicCall(event, now, body) {
         if (!e || !e.text) return reply(404, { error: 'There is no commitment from last month to score' });
         if (e.rating) return reply(409, { error: 'That one is already scored', code: 'rated' });
         e.rating = rating; e.ratedAt = now; e.ratedVia = 'link';
-      } else if (action === 'commit') {
-        if (!asksOf(sb, now).commit) return reply(403, { error: 'This step has not been opened yet', code: 'not-yet' });
-        const text = oneLine(body.text, COMMIT_MAX);
-        if (!text) return reply(400, { error: 'Write your commitment' });
-        const team = teamOf(sb, names, p.idkey, p.email);
-        if (!team) return reply(409, { error: 'You are not on a team yet. Ask your coach.', code: 'team' });
-        const m = sb.commits[month] = obj(sb.commits[month]);
-        if (m[p.idkey] && m[p.idkey].text) return reply(409, { error: 'That commitment is already set. It can\u2019t be changed.', code: 'set' });
-        m[p.idkey] = { text, at: now, name: p.name, team, rating: '', source: 'link' };
       } else return reply(400, { error: 'Unknown action' });
     });
     if (refused) return refused;
   }
+  /* The page gets one person at a time: the one whose name was typed in
+     full. It never lists who is in the program. */
   const sb = body ? await readSb(code) : sb0;
-  const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]);
-  const rows = people.map(p => ({ who: pidOf(tok, p.idkey), name: p.name, team: teamOf(sb, names, p.idkey, p.email) || '',
-    last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '', now: (tm[p.idkey] && tm[p.idkey].text) || '' }))
-    .filter(r => r.name).sort((a, b) => a.team.localeCompare(b.team) || a.name.localeCompare(b.name));
-  return reply(200, { ok: true, org: oneLine(org.name, 80), month, prev, ask: asksOf(sb, now), rows, now });
+  const lm = obj(sb.commits[prev]);
+  const want = nameKey(body ? body.name : q.name);
+  const hit = want ? people.filter(p => nameKey(p.name) === want) : [];
+  const p = hit.length === 1 ? hit[0] : null;
+  const person = p ? { who: pidOf(tok, p.idkey), name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '' } : null;
+  return reply(200, { ok: true, org: oneLine(org.name, 80), month, prev, asked: !!want, person, now });
 }
 
 exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', async function (event) {

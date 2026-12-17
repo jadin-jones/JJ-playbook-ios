@@ -21112,11 +21112,11 @@ class Component extends DCLogic {
           onSelect:e=>{ try{ e.target.select(); }catch(x){} },
           onLinkOn:()=>this.sbAct({action:'call-link'},'Today\u2019s link is ready'),
           onLinkOff:()=>{ if(window.confirm('Turn the link off? Anyone using it will be stopped. You can make a new one.')) this.sbAct({action:'call-link',off:true},'The link is off'); },
-          linkNote:tokNow?'Anyone with this link can see these names and commitments, and score or enter one by typing a name. It stops working at midnight Central, or when you turn it off.'
+          linkNote:tokNow?'They open it, type their first and last name, and tap Done, Partly done or Missed. That is all it does. Scores show here as they come in. The link stops working at midnight Central, or when you turn it off.'
             :'Makes a link that works today only. People open it, type their name, and score with one tap. No sign-in.',
           onCopy:()=>{ try{ navigator.clipboard.writeText(link); }catch(e){} this.setState({sbCopied:true}); setTimeout(()=>this.setState({sbCopied:false}),2500); },
           adminNote:b.mode==='off'?'Turn on \u201cMonthly check-in and halfway pop-ups\u201d for this organization in the Studio before sending.'
-            :'Each Send puts that step on everyone\u2019s screen right away and sends a phone notification. On the link below, the new-commitment box appears once you send that step. Share this screen to show the scores coming in.',
+            :'Each Send puts that step on everyone\u2019s screen right away and sends a phone notification. Share this screen on the call to show the scores coming in.',
           tally:[tile(cnt('green'),'Done','#E1F3E8','#256B45'),tile(cnt('yellow'),'Partly done','#FFF1C2','#7A5B00'),tile(cnt('red'),'Missed','#FBE0D8','#9C3417'),tile(waiting,'Waiting','#fff;border:1px solid #DCE6F0','#5A6B7E')],
           hasMine:!!mineRow&&(!!mineRow.last||canCommit), mineLabel:mineRow&&mineRow.last?('Your '+lastName+' commitment'):('Your '+monthName+' commitment'),
           mineText:mineRow&&mineRow.last?mineRow.last:'Not set yet',
