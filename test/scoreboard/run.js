@@ -444,6 +444,53 @@ const call = async (who, method, body, code) => {
     assert.deepStrictEqual([h.s, h.b.code], [400, 'off']);
     assert.strictEqual((await hc('bill@foth.com', 'GET')).b.mode, 'off');
   }
+  /* ---- the new design (org.sbDesign2) ---- */
+  {
+    const N = 'NEW26';
+    put('org:' + N, { name: 'New', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }, { name: 'Tanduo' }] });
+    const a1 = add('a1@foth.com', 'Ann', N), a2 = add('a2@foth.com', 'Ben', N), a3 = add('a3@foth.com', 'Cal', N);
+    const t1 = add('t1@tanduo.com', 'Tia', N);
+    const nc = (who, m, body) => call(who, m, body, N);
+    /* switched off: four past months and this one, no Team Score, no cheering */
+    let b = (await nc('a1@foth.com', 'GET')).b;
+    assert.deepStrictEqual([b.v2, b.months.length, b.teams[0].score], [false, 5, undefined]);
+    let w = await nc('a1@foth.com', 'POST', { action: 'win', text: 'Ann win' });
+    const wid = w.b.feed[0].id;
+    assert.deepStrictEqual([w.b.feed[0].cheers, w.b.feed[0].cheered], [0, false]);
+    assert.strictEqual((await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid })).b.code, 'off');
+    /* switched on */
+    const org = val('org:' + N); org.sbDesign2 = true; put('org:' + N, org);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    assert.deepStrictEqual([b.v2, b.months.length, b.months[11], b.teams[0].score], [true, 12, b.month, null]);   // nothing to score yet
+    /* Foth: three leaders, two past months with commitments; Ann kept both,
+       Ben kept one, Cal set none. Tanduo: Tia kept both. */
+    const months = b.months, sbv = val('sb:' + N);
+    const m1 = months[9], m2 = months[10];
+    sbv.commits[m1] = { [a1]: { text: 'x', rating: 'green' }, [a2]: { text: 'x', rating: 'red' }, [t1]: { text: 'x', rating: 'green' } };
+    sbv.commits[m2] = { [a1]: { text: 'x', rating: 'green' }, [a2]: { text: 'x', rating: 'green' }, [t1]: { text: 'x', rating: 'green' } };
+    put('sb:' + N, sbv);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    const foth = b.teams.find(t => t.name === 'Foth'), tan = b.teams.find(t => t.name === 'Tanduo');
+    assert.deepStrictEqual([foth.kept, foth.possible, foth.raw], [3, 6, 50]);
+    assert.deepStrictEqual([tan.kept, tan.possible, tan.raw], [2, 2, 100]);
+    /* the program kept 5 of 8; ten leader-months of that pull each team in:
+       Foth (3 + 6.25) / 16 = 58, Tanduo (2 + 6.25) / 12 = 69 */
+    assert.deepStrictEqual([foth.score, tan.score], [58, 69]);
+    /* one leader's perfect record counts for less than its 100% */
+    assert.ok(tan.score < tan.raw && foth.score > foth.raw);
+    /* celebrating: someone else's win, once each, tapped again to take back */
+    assert.strictEqual((await nc('a1@foth.com', 'POST', { action: 'cheer', id: wid })).b.code, 'own');
+    w = await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
+    assert.deepStrictEqual([w.s, w.b.feed[0].cheers, w.b.feed[0].cheered], [200, 1, true]);
+    w = await nc('t1@tanduo.com', 'POST', { action: 'cheer', id: wid });
+    assert.deepStrictEqual([w.b.feed[0].cheers, w.b.feed[0].cheered], [2, true]);
+    assert.strictEqual((await nc('a1@foth.com', 'GET')).b.feed[0].cheered, false);   // Ann sees the count, not a cheer of her own
+    w = await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
+    assert.deepStrictEqual([w.b.feed[0].cheers, w.b.feed[0].cheered], [1, false]);
+    assert.strictEqual((await nc('a2@foth.com', 'POST', { action: 'cheer', id: 'nope' })).s, 404);
+    assert.strictEqual(JSON.stringify(val('sb:' + N).wins[0].cheers), JSON.stringify([t1]));
+    assert.strictEqual(JSON.stringify(w.b.feed).indexOf('t1-tanduo-com'), -1);    // who cheered is not sent
+  }
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');

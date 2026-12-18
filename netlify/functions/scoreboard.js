@@ -49,6 +49,7 @@ const reply = (statusCode, body) => ({ statusCode, headers: HDR, body: JSON.stri
 const WIN_MAX = 140, COMMIT_MAX = 160, EDIT_MS = 24 * 3600 * 1000, WINS_PER_DAY = 20, FEED = 300;
 const UNITS = ['', 'dollars', 'count', 'percent'];
 const RATINGS = ['green', 'yellow', 'red'];
+const SCORE_K = 10;   // Team Score: leader-months of the program's rate blended into each team's
 
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -266,7 +267,10 @@ const PULSE = ['on', 'behind'];
 /* ---- the board ---- */
 function board(c, sb, people, now) {
   const names = teamNames(c.org);
-  const month = monthOf(now), quarter = quarterOf(now), months = monthsBack(now, 5);   // four past months and this one
+  /* The new design (the Studio's "New Scoreboard design" switch, org.sbDesign2)
+     shows a year of months; the original shows four past months and this one. */
+  const v2 = !!(c.org && c.org.sbDesign2);
+  const month = monthOf(now), quarter = quarterOf(now), months = monthsBack(now, v2 ? 12 : 5);
   const live = sb.wins.filter(w => w && !w.hidden);
   const inQuarter = live.filter(w => quarterOf(w.at) === quarter);
   const byLeader = {}; inQuarter.forEach(w => { byLeader[w.idkey] = (byLeader[w.idkey] || 0) + 1; });
@@ -308,6 +312,27 @@ function board(c, sb, people, now) {
   const share = ls => { const n = ls.reduce((a, l) => a + l.set4, 0); return n ? Math.round(ls.reduce((a, l) => a + l.green4, 0) * 100 / n) : null; };
   teams.forEach(t => { t.ft4 = share(t.leaders); });
   const ftAll = share(teams.reduce((a, t) => a.concat(t.leaders), []));
+  /* Team Score (new design only): commitments kept, adjusted for team size.
+     Every leader-month counts once: a team's possible is its leaders times the
+     past months in which anyone in the program set a commitment, so a leader
+     who set none that month counts against the team. Each team's kept rate is
+     then blended with the program's as if it had SCORE_K more leader-months at
+     the program's rate, so one leader's perfect month cannot top the board,
+     while a big team's score stays close to its real rate. */
+  if (v2) {
+    const past = months.slice(0, -1);
+    const active = past.filter((m, i) => teams.some(t => t.leaders.some(l => l.months[i].set))).length;
+    teams.forEach(t => {
+      t.kept = t.leaders.reduce((a, l) => a + l.months.slice(0, -1).filter(x => x.rating === 'green').length, 0);
+      t.possible = t.leaders.length * active;
+    });
+    const allKept = teams.reduce((a, t) => a + t.kept, 0), allPossible = teams.reduce((a, t) => a + t.possible, 0);
+    const rate = allPossible ? allKept / allPossible : 0;
+    teams.forEach(t => {
+      t.raw = t.possible ? Math.round(t.kept * 100 / t.possible) : null;
+      t.score = t.possible ? Math.round((t.kept + SCORE_K * rate) * 100 / (t.possible + SCORE_K)) : null;
+    });
+  }
   const byFt = teams.filter(t => t.ft != null && t.ft > 0).sort((x, y) => y.ft - x.ft || y.green - x.green || x.name.localeCompare(y.name));
   const ci = checkin(c.org, now);
   const teamByKey = {}; teams.forEach(t => t.leaders.forEach(l => { teamByKey[l.idkey] = t.name; }));
@@ -317,9 +342,10 @@ function board(c, sb, people, now) {
   const feed = inQuarter.slice().sort((a, b) => b.at - a.at).slice(0, FEED).map(w => ({
     id: w.id, text: w.text, num: w.num == null ? null : w.num, unit: w.unit || '', fund: w.fund || '',
     name: w.name || '', team: w.team || '', who: w.idkey || '', at: w.at, mine: w.idkey === c.idkey,
-    canEdit: w.idkey === c.idkey && now - w.at < EDIT_MS }));
+    canEdit: w.idkey === c.idkey && now - w.at < EDIT_MS,
+    cheers: arr(w.cheers).length, cheered: arr(w.cheers).indexOf(c.idkey) >= 0 }));
   const on = !!(c.org && c.org.checkinOn), asks = on ? asksOf(sb, now) : { rate: 0, commit: 0 };
-  const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams,
+  const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams, v2,
     /* How the check-in reaches people: 'off', 'auto' (opens at the session),
        or 'send' (an admin sends each step), and what has been sent. */
     mode: !on ? 'off' : (c.org.checkinAuto ? 'auto' : 'send'), ask: asks,
@@ -393,6 +419,21 @@ async function post(c, body, now) {
       if (f) Object.assign(w, f, { editedAt: now }); else sb.wins.splice(i, 1);
     })) || reply(200, { ok: true });
   }
+  /* Celebrate a win (new design only): one per person per win, tapped again
+     to take it back. Not your own. */
+  if (action === 'cheer') {
+    if (!(c.org && c.org.sbDesign2)) return reply(404, { error: 'Not available', code: 'off' });
+    const id = String(body.id || '');
+    return (await change(code, sb => {
+      const w = sb.wins.find(x => x && x.id === id && !x.hidden);
+      if (!w) return reply(404, { error: 'That win is no longer on the board' });
+      if (w.idkey === c.idkey) return reply(400, { error: 'You cannot celebrate your own win', code: 'own' });
+      const list = arr(w.cheers), i = list.indexOf(c.idkey);
+      if (i >= 0) list.splice(i, 1); else list.push(c.idkey);
+      w.cheers = list;
+    })) || reply(200, { ok: true });
+  }
+
   if (action === 'commit') {
     const text = oneLine(body.text, COMMIT_MAX);
     if (!text) return reply(400, { error: 'Write your commitment' });
