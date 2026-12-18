@@ -4661,8 +4661,6 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ sb2.on }}" hint-placeholder-val="{{ false }}">
 <div style="padding-bottom:90px;display:flex;flex-direction:column;gap:16px">
-<sc-if value="{{ sb2.isBoard }}" hint-placeholder-val="{{ true }}">
-<div style="display:flex;flex-direction:column;gap:16px">
 <section style="background:#0C2647;border-radius:18px;padding:18px 20px;color:#fff;display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap">
 <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px">
 <sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div><div style="font-weight:800;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8FD3F4">Team goal &middot; {{ sb2.top.team }}</div><div style="font-weight:700;font-size:16px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></div></sc-if>
@@ -4678,17 +4676,28 @@ sc-if,sc-for{display:none!important}
 <section style="background:#fff;border:1.5px solid #FADA01;border-radius:16px;padding:16px 18px">
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#946800">Admin only &middot; the monthly call</div>
 <sc-if value="{{ sb2.call.noLink }}" hint-placeholder-val="{{ true }}">
-<p style="font-size:13.5px;line-height:1.5;color:#37475C;margin:8px 0 12px">Make today&rsquo;s link and post it in the Zoom chat. It only collects scores: people type their first and last name and tap Done, Partly done or Missed. Nothing pops up in the app and no notifications are sent.</p>
-<button sc-camel-on-click="{{ sb2.call.onMake }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">Make today&rsquo;s link</button>
+<p style="font-size:13.5px;line-height:1.5;color:#37475C;margin:8px 0 12px">Make today&rsquo;s two links for the Zoom chat: one to score last month (Done, Partly done or Missed) and one to set this month&rsquo;s commitment. People type their first and last name; nothing pops up in the app and no notifications are sent.</p>
+<button sc-camel-on-click="{{ sb2.call.onMake }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">Make today&rsquo;s links</button>
 </sc-if>
 <sc-if value="{{ sb2.call.hasLink }}" hint-placeholder-val="{{ false }}">
-<div style="margin-top:10px;font-weight:800;font-size:12px;color:#0C1B2E">Post this in the Zoom chat</div>
+<div style="margin-top:10px;font-weight:800;font-size:12px;color:#0C1B2E">1 &middot; Scoring link <span style="font-weight:600;color:#5A6B7E">(how last month went: done, partly done, missed)</span></div>
 <input type="text" readonly value="{{ sb2.call.link }}" sc-camel-on-click="{{ sb2.call.onSelect }}" aria-label="Today&rsquo;s scoring link" style="display:block;box-sizing:border-box;width:100%;margin-top:6px;background:#FFFBEA;border:1.5px solid #FADA01;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:13px;color:#0C1B2E">
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sb2.call.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#FADA01;color:#0C1B2E">{{ sb2.call.copyBtn }}</button></div>
-<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:14px 0 0">Scores show on this Scoreboard as they come in, so share this page on Zoom. The link stops working at midnight Central. <button sc-camel-on-click="{{ sb2.call.onOff }}" style="background:none;border:none;padding:0;min-height:32px;font-family:inherit;font-weight:800;font-size:12px;color:#D5502B;cursor:pointer;text-decoration:underline">Turn the link off now</button></p>
+<sc-if value="{{ sb2.call.hasSet }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:16px;font-weight:800;font-size:12px;color:#0C1B2E">2 &middot; Commitments link <span style="font-weight:600;color:#5A6B7E">(each person sets this month&rsquo;s commitment)</span></div>
+<input type="text" readonly value="{{ sb2.call.setLink }}" sc-camel-on-click="{{ sb2.call.onSelect }}" aria-label="Today&rsquo;s commitments link" style="display:block;box-sizing:border-box;width:100%;margin-top:6px;background:#F2F8FD;border:1.5px solid #00A3E0;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:13px;color:#0C1B2E">
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sb2.call.onCopySet }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ sb2.call.setCopyBtn }}</button></div>
+</sc-if>
+<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:14px 0 0">Scores and commitments show on this Scoreboard as they come in, so share this page on Zoom. Both links stop working at midnight Central. <button sc-camel-on-click="{{ sb2.call.onOff }}" style="background:none;border:none;padding:0;min-height:32px;font-family:inherit;font-weight:800;font-size:12px;color:#D5502B;cursor:pointer;text-decoration:underline">Turn both links off now</button></p>
 </sc-if>
 </section>
 </sc-if>
+<div role="tablist" aria-label="Scoreboard" style="display:flex;gap:6px;background:#EAF1F8;border-radius:14px;padding:5px">
+<button role="tab" aria-selected="{{ sb2.isCommit }}" sc-camel-on-click="{{ sb2.onTabCommit }}" style="{{ sb2.tabCommitStyle }}">Commitments</button>
+<button role="tab" aria-selected="{{ sb2.isWins }}" sc-camel-on-click="{{ sb2.onTabWins }}" style="{{ sb2.tabWinsStyle }}">Wins <span style="background:#FADA01;color:#0C1B2E;border-radius:999px;padding:2px 9px;font-size:12px;letter-spacing:0">{{ sb2.winsBadge }}</span></button>
+</div>
+<sc-if value="{{ sb2.isBoard }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:16px">
 <sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:4px 2px">Loading the scoreboard&hellip;</p></sc-if>
 <sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}"><div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ sb.err }}</p><button sc-camel-on-click="{{ sb.onRetry }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">Try again</button></div></sc-if>
 <sc-if value="{{ sb.ready }}" hint-placeholder-val="{{ false }}">
@@ -4705,6 +4714,46 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-for>
 </section>
+<div style="display:flex;background:#EAF1F8;border-radius:12px;padding:4px;gap:4px;align-self:flex-start">
+<button sc-camel-on-click="{{ sb2.onThis }}" aria-pressed="{{ sb2.isThis }}" style="{{ sb2.thisStyle }}">This month</button>
+<button sc-camel-on-click="{{ sb2.onAll }}" aria-pressed="{{ sb2.isAll }}" style="{{ sb2.allStyle }}">Full report</button>
+</div>
+<sc-if value="{{ sb2.isThis }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div>
+<div style="font-weight:900;font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">{{ sb2.monthHead }}</div>
+<p style="font-size:13px;color:#5A6B7E;margin:4px 0 10px;line-height:1.45">What every leader has committed to this month. Tap a team to open or close it, or a name for their track record.</p>
+<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
+<sc-for list="{{ sb2.chips }}" as="ch" hint-placeholder-count="3"><button sc-camel-on-click="{{ ch.onTap }}" style="{{ ch.style }}">{{ ch.label }}</button></sc-for>
+</div>
+</div>
+<sc-for list="{{ sb2.cards }}" as="tc" hint-placeholder-count="3">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<div style="background:#0C2647;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:12px 16px">
+<button sc-camel-on-click="{{ tc.onToggle }}" aria-expanded="{{ tc.open }}" style="flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;min-height:44px;text-align:left;font-family:inherit;color:#fff;cursor:pointer">
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:900;font-size:17px">{{ tc.name }}<sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:3px 9px;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase">Your team</span></sc-if></span><sc-if value="{{ tc.hasGoal }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:12px;font-style:italic;color:#C6D4E2;margin-top:3px;line-height:1.35">{{ tc.goal }}</span></sc-if></span>
+<svg style="{{ tc.chevStyle }}" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8l5 5 5-5"></path></svg>
+</button>
+<span style="flex:none;display:flex;align-items:center;gap:8px"><span style="display:block;width:70px;height:8px;background:#2A4166;border-radius:999px;overflow:hidden"><span style="{{ tc.barStyle }}"></span></span><span style="color:#fff;font-weight:800;font-size:12.5px;white-space:nowrap">{{ tc.setLabel }}</span></span>
+<button sc-camel-on-click="{{ tc.onWins }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap">{{ tc.winsLabel }}</button>
+</div>
+<sc-if value="{{ tc.open }}" hint-placeholder-val="{{ true }}">
+<div style="padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px">
+<sc-if value="{{ tc.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:4px;font-size:13px;color:#7E8D9C;font-style:italic">{{ tc.emptyText }}</p></sc-if>
+<sc-for list="{{ tc.rows }}" as="r" hint-placeholder-count="3">
+<div style="{{ r.boxStyle }}">
+<button sc-camel-on-click="{{ r.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;color:#0C1B2E;cursor:pointer;min-height:44px"><span style="display:block;font-weight:800;font-size:14px">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:7px;vertical-align:1px;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.textStyle }}">{{ r.text }}</span></button>
+<sc-if value="{{ r.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ r.onSet }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 16px;min-height:44px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Set it</button></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ sb2.isAll }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap">
 <div style="font-weight:900;font-size:18px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">By leader</div>
 <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:#37475C">
@@ -4737,12 +4786,13 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 </div>
 </sc-if>
+</div>
+</sc-if>
 <sc-if value="{{ sb2.canClassic }}" hint-placeholder-val="{{ false }}"><div style="text-align:center"><button sc-camel-on-click="{{ sb2.onClassic }}" style="background:none;border:1px solid #C6D4E2;border-radius:10px;padding:0 16px;min-height:44px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5A6B7E;cursor:pointer">Admin: open the call tools (original screen)</button></div></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ sb2.isWins }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:14px">
-<div><button sc-camel-on-click="{{ sb2.onBackBoard }}" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #C6D4E2;border-radius:999px;background:#fff;font-family:inherit;font-size:13px;font-weight:800;color:#0C1B2E;cursor:pointer">&lsaquo; Back to Scoreboard</button></div>
 <sc-if value="{{ sb2.isWins }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:14px">
 <section style="position:relative;overflow:hidden;background:#0C2647;border-radius:20px;padding:30px 20px;color:#fff;text-align:center">
@@ -21493,7 +21543,7 @@ class Component extends DCLogic {
             onToggle:()=>this.setState({sb2Open:Object.assign({},s.sb2Open,{[t.name]:!open})}),
             empty:!rows.length, emptyText:filt2==='-unset'?'Everyone on this team has set one.':'No leaders on this team yet.',
             rows:rows.map(l=>{ const isMe=l.idkey===me.idkey, has=!!l.commit;
-              return {name:l.name, isMe, text:has?l.commit:'Not set yet', canSet:isMe&&!has, onSet:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.sbCheckin(false); },
+              return {name:l.name, isMe, text:has?l.commit:'Not set yet', canSet:false, onSet:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.sbCheckin(false); },
                 onOpen:()=>this.setState({sbWho:l.idkey}),
                 boxStyle:'width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;text-align:left;font-family:inherit;cursor:pointer;border-radius:12px;padding:12px 14px;min-height:64px;color:#0C1B2E;'+(has?'background:#fff;border:1px solid #DCE6F0':'background:#F8FAFC;border:1.5px dashed #C6D4E2'),
                 textStyle:'display:block;margin-top:3px;line-height:1.4;overflow-wrap:anywhere;'+(has?'font-weight:600;font-size:14px;color:#0C1B2E':'font-style:italic;font-size:13.5px;color:#7E8D9C')}; })}; });
@@ -21581,18 +21631,21 @@ class Component extends DCLogic {
           top:{goal:(mine&&mine.goal)||'', hasGoal:!!(mine&&mine.goal), team:me.team?this.sbShort(me.team):'',
             label:'Your '+monthName+' commitment', has:!!(meRow2&&meRow2.commit), text:(meRow2&&meRow2.commit)||'Not set yet',
             textStyle:'margin:4px 0 0;line-height:1.35;overflow-wrap:anywhere;'+((meRow2&&meRow2.commit)?'font-weight:800;font-size:19px;color:#fff':'font-style:italic;font-size:17px;color:#C6D4E2'),
-            canSet:!!meRow2&&!meRow2.commit, onSet:()=>this.sbCheckin(false)},
+            canSet:false, onSet:()=>{}},
           /* Admins: today's call link, for scoring only. Nothing here sends
              anything to anyone's screen. */
           call:(()=>{ const tok=(b&&b.call&&b.call.token)||'';
             const link=tok?(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&t='+encodeURIComponent(tok)):'';
+            const setTok=(b&&b.call&&b.call.set)||'';
+            const setLink=setTok?(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&t='+encodeURIComponent(setTok)):'';
             const copy=(txt,k)=>{ try{ navigator.clipboard.writeText(txt); }catch(e){} this.setState({[k]:true}); setTimeout(()=>this.setState({[k]:false}),2500); };
             return {show:!!me.isAdmin, open:!!s.sb2Call, onToggle:()=>this.setState({sb2Call:!s.sb2Call}),
-              btn:s.sb2Call?'Close call link':'Call link',
+              btn:s.sb2Call?'Close call links':'Call links',
               hasLink:!!tok, noLink:!tok, link, onSelect:e=>{ try{ e.target.select(); }catch(x){} },
-              onMake:()=>this.sbAct({action:'call-link'},'Today\u2019s link is ready'),
-              onOff:()=>{ if(window.confirm('Turn the link off? Anyone using it will be stopped. You can make a new one.')) this.sbAct({action:'call-link',off:true},'The link is off'); },
-              copyBtn:s.sbCopied?'Link copied':'Copy link', onCopy:()=>copy(link,'sbCopied')}; })() }; }catch(e){ try{ console.warn('new scoreboard',e); }catch(e2){} v.sb2={on:false,off:true,classicBack:false,canClassic:false}; }
+              onMake:()=>this.sbAct({action:'call-link'},'Today\u2019s links are ready'),
+              onOff:()=>{ if(window.confirm('Turn both links off? Anyone using them will be stopped. You can make new ones.')) this.sbAct({action:'call-link',off:true},'Both links are off'); },
+              copyBtn:s.sbCopied?'Link copied':'Copy scoring link', onCopy:()=>copy(link,'sbCopied'),
+              hasSet:!!setLink, setLink, setCopyBtn:s.sbCopiedSet?'Link copied':'Copy commitments link', onCopySet:()=>copy(setLink,'sbCopiedSet')}; })() }; }catch(e){ try{ console.warn('new scoreboard',e); }catch(e2){} v.sb2={on:false,off:true,classicBack:false,canClassic:false}; }
       /* The call screen: everyone's commitment from last month and what they
          scored, on one page, with this month's beside it. Each person scores
          their own with one tap; an admin sends each step from here and shows
