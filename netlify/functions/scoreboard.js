@@ -49,7 +49,6 @@ const reply = (statusCode, body) => ({ statusCode, headers: HDR, body: JSON.stri
 const WIN_MAX = 140, COMMIT_MAX = 160, EDIT_MS = 24 * 3600 * 1000, WINS_PER_DAY = 20, FEED = 300;
 const UNITS = ['', 'dollars', 'count', 'percent'];
 const RATINGS = ['green', 'yellow', 'red'];
-const SCORE_K = 10;   // Team Score: leader-months of the program's rate blended into each team's
 
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -264,6 +263,19 @@ const withAsk = (org, sb, now) => Object.assign({}, org, { _askAt: asksOf(sb, no
 const pastHalf = (org, now) => !!(org && org.checkinOn) && centralParts(now).d >= halfDay(org, now);
 const PULSE = ['on', 'behind'];
 
+/* Commitments kept (new design only): of the commitments set in the months
+   before this one, how many were scored Done. A month is scored once, on the
+   call, so the count is a finished record. Teams rank by the plain share,
+   kept / set; nothing is adjusted for team size. */
+function keptOf(teams, pastOf) {
+  teams.forEach(t => {
+    t.kept = 0; t.possible = 0;
+    t.leaders.forEach(l => { const p = pastOf(l).filter(x => x.set); t.possible += p.length; t.kept += p.filter(x => x.rating === 'green').length; });
+    t.raw = t.possible ? Math.round(t.kept * 100 / t.possible) : null;
+    t.score = t.raw;
+  });
+}
+
 /* ---- the board ---- */
 function board(c, sb, people, now) {
   const names = teamNames(c.org);
@@ -312,27 +324,8 @@ function board(c, sb, people, now) {
   const share = ls => { const n = ls.reduce((a, l) => a + l.set4, 0); return n ? Math.round(ls.reduce((a, l) => a + l.green4, 0) * 100 / n) : null; };
   teams.forEach(t => { t.ft4 = share(t.leaders); });
   const ftAll = share(teams.reduce((a, t) => a.concat(t.leaders), []));
-  /* Team Score (new design only): commitments kept, adjusted for team size.
-     Every leader-month counts once: a team's possible is its leaders times the
-     past months in which anyone in the program set a commitment, so a leader
-     who set none that month counts against the team. Each team's kept rate is
-     then blended with the program's as if it had SCORE_K more leader-months at
-     the program's rate, so one leader's perfect month cannot top the board,
-     while a big team's score stays close to its real rate. */
-  if (v2) {
-    const past = months.slice(0, -1);
-    const active = past.filter((m, i) => teams.some(t => t.leaders.some(l => l.months[i].set))).length;
-    teams.forEach(t => {
-      t.kept = t.leaders.reduce((a, l) => a + l.months.slice(0, -1).filter(x => x.rating === 'green').length, 0);
-      t.possible = t.leaders.length * active;
-    });
-    const allKept = teams.reduce((a, t) => a + t.kept, 0), allPossible = teams.reduce((a, t) => a + t.possible, 0);
-    const rate = allPossible ? allKept / allPossible : 0;
-    teams.forEach(t => {
-      t.raw = t.possible ? Math.round(t.kept * 100 / t.possible) : null;
-      t.score = t.possible ? Math.round((t.kept + SCORE_K * rate) * 100 / (t.possible + SCORE_K)) : null;
-    });
-  }
+  /* Commitments kept, by team (new design only): see keptOf. */
+  if (v2) keptOf(teams, l => l.months.slice(0, -1));
   const byFt = teams.filter(t => t.ft != null && t.ft > 0).sort((x, y) => y.ft - x.ft || y.green - x.green || x.name.localeCompare(y.name));
   const ci = checkin(c.org, now);
   const teamByKey = {}; teams.forEach(t => t.leaders.forEach(l => { teamByKey[l.idkey] = t.name; }));
@@ -484,6 +477,8 @@ async function post(c, body, now) {
     const what = String(body.what || '');
     if (what !== 'rate' && what !== 'commit') return reply(400, { error: 'Choose what to send' });
     if (!c.org.checkinOn) return reply(400, { error: 'Turn on the monthly check-in for this organization first', code: 'off' });
+    /* The new design sends nothing to anyone's screen or phone. */
+    if (c.org.sbDesign2) return reply(400, { error: 'The new Scoreboard design does not send pop-ups. Share the call link instead.', code: 'no-popups' });
     const month = monthOf(now), prev = monthsBack(now, 2)[0];
     let owing = [];
     await change(code, sb => {
@@ -629,7 +624,7 @@ async function publicCall(event, now, body) {
   const gone = reply(404, { error: 'This link is not active. Ask for today\u2019s link.', code: 'no-link' });
   if (!code || t.length < 16) return gone;
   const org = parseVal(await db().collection(COLL).doc('org:' + code).get());
-  if (!org || !org.scoreboardEnabled || !org.checkinOn) return gone;
+  if (!org || !org.scoreboardEnabled || !(org.checkinOn || org.sbDesign2)) return gone;
   const sb0 = await readSb(code), cl = obj(sb0.call), tok = String((viewing ? cl.view : cl.token) || '');
   const same = tok.length === t.length && require('crypto').timingSafeEqual(Buffer.from(tok), Buffer.from(t));
   if (!same || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
@@ -740,7 +735,7 @@ exports.nudge = async function (now, pushEach, siteUrl) {
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hour12: false }).format(new Date(now))) % 24;
   if (hour < 9 || hour > 18) return out;
   const orgs = (await prefix('org:')).map(d => { const o = parseVal(d); return o && Object.assign({}, o, { code: o.code || d.id.slice(4) }); })
-    .filter(o => o && o.code && o.scoreboardEnabled && o.checkinOn);
+    .filter(o => o && o.code && o.scoreboardEnabled && o.checkinOn && !o.sbDesign2);
   const day = centralParts(now).d;
   for (const o of orgs) {
     const code = String(o.code), month = monthOf(now);

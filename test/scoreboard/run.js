@@ -471,13 +471,10 @@ const call = async (who, method, body, code) => {
     put('sb:' + N, sbv);
     b = (await nc('a1@foth.com', 'GET')).b;
     const foth = b.teams.find(t => t.name === 'Foth'), tan = b.teams.find(t => t.name === 'Tanduo');
-    assert.deepStrictEqual([foth.kept, foth.possible, foth.raw], [3, 6, 50]);
-    assert.deepStrictEqual([tan.kept, tan.possible, tan.raw], [2, 2, 100]);
-    /* the program kept 5 of 8; ten leader-months of that pull each team in:
-       Foth (3 + 6.25) / 16 = 58, Tanduo (2 + 6.25) / 12 = 69 */
-    assert.deepStrictEqual([foth.score, tan.score], [58, 69]);
-    /* one leader's perfect record counts for less than its 100% */
-    assert.ok(tan.score < tan.raw && foth.score > foth.raw);
+    /* kept of the commitments set: Foth 3 of 4 (Cal set none, so he is not
+       counted against them), Tanduo 2 of 2. No adjustment for team size. */
+    assert.deepStrictEqual([foth.kept, foth.possible, foth.raw, foth.score], [3, 4, 75, 75]);
+    assert.deepStrictEqual([tan.kept, tan.possible, tan.raw, tan.score], [2, 2, 100, 100]);
     /* celebrating: someone else's win, once each, tapped again to take back */
     assert.strictEqual((await nc('a1@foth.com', 'POST', { action: 'cheer', id: wid })).b.code, 'own');
     w = await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
@@ -490,6 +487,36 @@ const call = async (who, method, body, code) => {
     assert.strictEqual((await nc('a2@foth.com', 'POST', { action: 'cheer', id: 'nope' })).s, 404);
     assert.strictEqual(JSON.stringify(val('sb:' + N).wins[0].cheers), JSON.stringify([t1]));
     assert.strictEqual(JSON.stringify(w.b.feed).indexOf('t1-tanduo-com'), -1);    // who cheered is not sent
+    /* The call link works with the new design alone: no check-in switch, so
+       nothing pops up for anyone. The live full report comes on its view key. */
+    const pub = async (m, q) => { const ev = { httpMethod: m, headers: {} };
+      if (m === 'GET') ev.queryStringParameters = q; else ev.body = JSON.stringify(q);
+      const o = await fn.handler(ev); return { s: o.statusCode, b: JSON.parse(o.body) }; };
+    const lk = (await nc('charlie@jadin-jones.com', 'POST', { action: 'call-link' })).b.call;
+    assert.ok(lk && lk.token && lk.view);
+    assert.strictEqual(val('org:' + N).checkinOn, undefined);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    assert.deepStrictEqual([b.mode, b.me.pulse.due, b.me.toRate === null || !!b.me.toRate], ['off', false, true]);
+    /* last month's commitment scored through the link */
+    const s2 = val('sb:' + N); s2.commits[m2][a1].rating = ''; put('sb:' + N, s2);
+    let p = await pub('GET', { code: N, t: lk.token, name: 'Ann' });
+    assert.strictEqual(p.b.person.last, 'x');
+    p = await pub('POST', { code: N, t: lk.token, who: p.b.person.who, name: 'Ann', action: 'rate', rating: 'yellow' });
+    assert.deepStrictEqual([p.s, p.b.person.rating], [200, 'yellow']);
+    /* the scoring key opens nothing else */
+    assert.strictEqual((await pub('GET', { code: N, v: lk.token })).s, 404);
+    /* the halfway nudge never goes to a program on the new design */
+    const o2 = val('org:' + N); o2.checkinOn = true; put('org:' + N, o2);
+    const s3 = val('sb:' + N); s3.commits[b.month] = { [a2]: { text: 'Ben now' } }; put('sb:' + N, s3);
+    const sent = []; const due = Date.parse(b.month + '-16T16:00:00Z');
+    await fn.nudge(due, async list => { list.forEach(x => sent.push(x.idkey)); return list.length; }, () => 'https://x');
+    assert.strictEqual(sent.indexOf(a2), -1);
+    o2.sbDesign2 = false; put('org:' + N, o2);
+    await fn.nudge(due, async list => { list.forEach(x => sent.push(x.idkey)); return list.length; }, () => 'https://x');
+    assert.ok(sent.indexOf(a2) >= 0);                                                                 // it would have, without the new design
+    o2.sbDesign2 = true; put('org:' + N, o2);
+    assert.strictEqual((await nc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'rate' })).b.code, 'no-popups');
+    delete o2.checkinOn; put('org:' + N, o2);
   }
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
