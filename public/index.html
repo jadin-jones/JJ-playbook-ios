@@ -12073,6 +12073,13 @@ class Component extends DCLogic {
     if((!isAdminEmail(me)||isAdminViewEmail(me))&&(fresh||!saved)){
       this.setState({booting:true});
       const progs=await this.gateProgramsFor(me);
+      /* An emergency login (noNotify) with a single group goes straight in; if
+         that fails, the My groups card is shown as usual. */
+      if(progs&&progs.length===1&&progs[0].noNotify&&!progs[0].needsJoin&&progs[0].product!=='tt'){
+        this.setState({gatePrograms:progs});
+        await this.pickProgram(progs[0]);
+        if(this.state.role==='leader'&&this.state.code===progs[0].code) return;
+      }
       if(progs&&progs.length)
         return this.setState(this.withInvite({booting:false,view:'gate',known:null,gatePrograms:progs,enterNewCode:false}));
       if(progs){
@@ -15287,7 +15294,7 @@ class Component extends DCLogic {
           sgetStrict('ttm:'+code+':'+idkey).catch(()=>null)]);
         const tt=!!(org&&org.product==='tt'), resp=tt?ttm:respPB;
         if(rev||!resp||!org) return null;
-        return {code,idkey,name:resp.name||'',orgName:org.name||code,product:tt?'tt':'pb'};
+        return {code,idkey,name:resp.name||'',orgName:org.name||code,product:tt?'tt':'pb',noNotify:!!(resp&&resp.noNotify)};
       }catch(e){ return null; }
     }));
     return rows.filter(Boolean).sort((x,y)=>(x.orgName||'').localeCompare(y.orgName||''));
