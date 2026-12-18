@@ -9085,19 +9085,19 @@ Or upload an image
 </div>
 <p style="font-size:12.5px;line-height:1.5;color:#37475C;margin:10px 0 0">{{ sbLive.adminNote }}</p>
 <div style="border-top:1px solid #EAF1F8;margin-top:14px;padding-top:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Link for the Zoom chat &middot; no sign-in</div>
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#946800">&#9733; Send this one to everyone &middot; no sign-in</div>
 <sc-if value="{{ sbLive.hasLink }}" hint-placeholder-val="{{ false }}">
 <div>
-<input type="text" readonly value="{{ sbLive.link }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#F6F9FC;border:1px solid #C6D4E2;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ sbLive.copyBtn }}</button><button sc-camel-on-click="{{ sbLive.onLinkOff }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#D5502B;border:1.5px solid #F0C4B6">Turn the link off</button></div>
+<input type="text" readonly value="{{ sbLive.link }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#FFFBEA;border:1.5px solid #FADA01;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#FADA01;color:#0C1B2E">{{ sbLive.copyBtn }}</button><button sc-camel-on-click="{{ sbLive.onLinkOff }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#D5502B;border:1.5px solid #F0C4B6">Turn the link off</button></div>
 </div>
 </sc-if>
 <sc-if value="{{ sbLive.hasLink }}" hint-placeholder-val="{{ false }}">
 <div style="border-top:1px solid #EAF1F8;margin-top:14px;padding-top:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Results screen &middot; for whoever shares their screen</div>
+<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Results screen only &middot; not for the group</div>
 <input type="text" readonly value="{{ sbLive.viewLink }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#F6F9FC;border:1px solid #C6D4E2;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopyView }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ sbLive.copyViewBtn }}</button></div>
-<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:8px 0 0">View only, no sign-in: every organization, its goal, and scores as they come in. Send it to the person presenting, not to the whole group. It ends with the scoring link.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopyView }}" style="border:1.5px solid #C6D4E2;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#37475C">{{ sbLive.copyViewBtn }}</button></div>
+<p style="font-size:12px;line-height:1.5;color:#946800;font-weight:700;margin:8px 0 0">View only &mdash; doesn&rsquo;t let anyone score. Send this to whoever is presenting, never to the whole group.</p>
 </div>
 </sc-if>
 <sc-if value="{{ sbLive.noLink }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ sbLive.onLinkOn }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:8px;background:#fff;color:#0C2647;border:1.5px solid #C6D4E2">Make today’s link</button></sc-if>
