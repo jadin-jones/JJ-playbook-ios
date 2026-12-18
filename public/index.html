@@ -5588,7 +5588,7 @@ sc-if,sc-for{display:none!important}
 <span style="{{ cm.photoTimeStyle }}">{{ cm.time }}</span>
 </span>
 </sc-if>
-<span>{{ cm.body }}</span><span style="{{ cm.spacerStyle }}"></span>
+<span style="white-space:pre-wrap;overflow-wrap:anywhere">{{ cm.body }}</span><span style="{{ cm.spacerStyle }}"></span>
 <sc-if value="{{ cm.hasLink }}" hint-placeholder-val="{{ false }}">
 <a href="{{ cm.linkUrl }}" target="_blank" rel="noopener" style="{{ cm.linkStyle }}">
 <span style="{{ cm.linkTitleStyle }}">{{ cm.linkTitle }}</span>
@@ -5596,13 +5596,16 @@ sc-if,sc-for{display:none!important}
 </a>
 </sc-if>
 <sc-if value="{{ cm.showTime }}" hint-placeholder-val="{{ true }}">
-<span style="{{ cm.metaStyle }}">{{ cm.time }}<sc-if value="{{ cm.showTick }}" hint-placeholder-val="{{ false }}"><i style="{{ cm.tickStyle }}">{{ cm.tick }}</i></sc-if></span>
+<span style="{{ cm.metaStyle }}"><sc-if value="{{ cm.edited }}" hint-placeholder-val="{{ false }}"><i style="font-style:italic;margin-right:3px">edited</i></sc-if>{{ cm.time }}<sc-if value="{{ cm.showTick }}" hint-placeholder-val="{{ false }}"><i style="{{ cm.tickStyle }}">{{ cm.tick }}</i></sc-if></span>
 </sc-if>
 <button sc-camel-on-click="{{ cm.onToggleMenu }}" title="More" style="{{ cm.dotStyle }}">⋯</button>
 <sc-if value="{{ cm.menuOpen }}" hint-placeholder-val="{{ false }}">
 <div style="{{ cm.menuStyle }}">
 <button sc-camel-on-click="{{ cm.onReply }}" style="{{ cm.replyStyle }}">Reply</button>
 <button sc-camel-on-click="{{ cm.onCopy }}" style="{{ cm.copyStyle }}">Copy</button>
+<sc-if value="{{ cm.canEdit }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ cm.onEdit }}" style="{{ cm.editStyle }}">Edit</button>
+</sc-if>
 <sc-if value="{{ cm.showPin }}" hint-placeholder-val="{{ false }}">
 <button sc-camel-on-click="{{ cm.onPin }}" style="{{ cm.pinStyle }}">{{ cm.pinLabel }}</button>
 </sc-if>
@@ -5631,6 +5634,12 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 </div>
 <div data-chat-dock="1" style="{{ chatDockStyle }}">
+<sc-if value="{{ isEditingChat }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;background:#FFFFFF;border-left:3px solid #FADA01;border-radius:8px;padding:9px 11px">
+<span style="flex:1;min-width:0;font-weight:900;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#8A6D00">Editing your message</span>
+<button sc-camel-on-click="{{ onCancelEdit }}" style="flex:none;background:none;border:none;padding:4px;font-family:inherit;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C;cursor:pointer">✕ Cancel</button>
+</div>
+</sc-if>
 <sc-if value="{{ hasReplyDraft }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;background:#FFFFFF;border-left:3px solid #075E54;border-radius:8px;padding:9px 11px">
 <span style="flex:1;min-width:0">
@@ -15290,8 +15299,31 @@ class Component extends DCLogic {
     const title=last.replace(/[-_]+/g,' ').replace(/\.(html?|php|aspx)$/i,'').trim();
     return {url:m[0], host, title:title?title.charAt(0).toUpperCase()+title.slice(1):host};
   }
-  async deleteChatMsgX(code,id){ if(!code||!id) return; const key='chat:'+code, db=fb(); try{ if(db){ const snap=await db.collection(COLL).doc(key).get(); const data=snap.exists?(snap.data()||{}):{}; const list=(Array.isArray(data.messages)?data.messages:[]).filter(x=>x&&x.id!==id); await db.collection(COLL).doc(key).set({messages:list},{merge:true}); this.setState({chatMsgs:list}); } else { const list=(((await sget(key))||[])).filter(x=>x&&x.id!==id); await sset(key,list); this.setState({chatMsgs:list}); } this.toast('Message deleted'); }catch(e){ console.error('deleteChatMsgX',e); this.toast('Could not delete that message',true); } } async sendChat(){
+  async deleteChatMsgX(code,id){ if(!code||!id) return; const key='chat:'+code, db=fb(); try{ if(db){ const snap=await db.collection(COLL).doc(key).get(); const data=snap.exists?(snap.data()||{}):{}; const list=(Array.isArray(data.messages)?data.messages:[]).filter(x=>x&&x.id!==id); await db.collection(COLL).doc(key).set({messages:list},{merge:true}); this.setState({chatMsgs:list}); } else { const list=(((await sget(key))||[])).filter(x=>x&&x.id!==id); await sset(key,list); this.setState({chatMsgs:list}); } this.toast('Message deleted'); }catch(e){ console.error('deleteChatMsgX',e); this.toast('Could not delete that message',true); } } async saveChatEdit(id,text){
+    const s=this.state; if(!id||s.chatSending) return;
+    const orig=(s.chatMsgs||[]).find(x=>x&&x.id===id);
+    if(!orig){ this.setState({chatEditing:null,chatDraft:''}); return; }
+    /* An edit can't empty a text-only message; Delete is for that. */
+    if(!text&&!orig.imageUrl){ this.toast('Type something, or use Delete to remove the message',true); return; }
+    if(text===String(orig.body||'').trim()){ this.cancelChatEdit(); return; }
+    this.setState({chatSending:true,chatDraft:'',chatEditing:null,chatEmoji:false});
+    if(this._chatBox){ this._chatBox.style.height='24px'; this._chatBox.style.overflowY='hidden'; }
+    const patch=x=>x&&x.id===id?Object.assign({},x,{body:text,editedAt:Date.now(),mentions:this.mentionsIn(text)}):x;
+    const key='chat:'+s.code, db=fb(); let ok=false;
+    try{
+      if(db){ const snap=await db.collection(COLL).doc(key).get(); const data=snap.exists?(snap.data()||{}):{};
+        const list=(Array.isArray(data.messages)?data.messages:[]).map(patch);
+        await db.collection(COLL).doc(key).set({messages:list},{merge:true}); this.setState({chatMsgs:list}); ok=true; }
+      else { const list=((await sget(key))||[]).map(patch); ok=await sset(key,list); this.setState({chatMsgs:list}); }
+    }catch(e){ console.error('saveChatEdit',e); }
+    this.setState({chatSending:false});
+    if(!ok){ this.setState({chatDraft:text,chatEditing:{id}}); this.toast('Could not save your edit — check your connection',true); }
+  }
+  cancelChatEdit(){ this.setState({chatEditing:null,chatDraft:''});
+    if(this._chatBox){ this._chatBox.style.height='24px'; this._chatBox.style.overflowY='hidden'; } }
+  async sendChat(){
     const s=this.state, text=(s.chatDraft||'').trim();
+    if(s.chatEditing){ return this.saveChatEdit(s.chatEditing.id,text); }
     const pic=s.chatImage||null;
     if((!text&&!pic)||s.chatSending) return;
     this.setState({chatSending:true,chatDraft:'',chatImage:null,chatReply:null,chatEmoji:false});
@@ -21984,6 +22016,12 @@ class Component extends DCLogic {
           onReply:()=>this.setState({chatReply:{id:m.id,who:m.authorName||'Teammate',body:m.body||'Photo'}}),
           replyStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           onCopy:()=>this.copyText('Message',m.body||''),
+          /* Only the person who wrote it can change the words. */
+          canEdit:mine&&!isPrompt&&!!String(m.body||'').trim(),
+          onEdit:()=>{ this.setState({chatEditing:{id:m.id},chatDraft:m.body||'',chatReply:null,chatImage:null,chatMenu:''},()=>{
+              const b=this._chatBox; if(b){ b.focus(); this.growChatBox(b); try{ b.setSelectionRange(b.value.length,b.value.length); }catch(err){} } }); },
+          editStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
+          edited:!!m.editedAt,
           copyStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           showPin:v.canPin, pinLabel:m.pinned?'Unpin':'Pin',
           onPin:()=>this.pinChatMsg(m.id),
@@ -22041,7 +22079,7 @@ class Component extends DCLogic {
               metaStyle:'position:absolute;right:9px;bottom:5px;display:inline-flex;'
                 +'align-items:center;gap:3px;white-space:nowrap;'
                 +'font-size:10.5px;color:'+(isPrompt?'rgba(255,255,255,.6)':'#667781'),
-              spacerStyle:'display:inline-block;width:'+(mine?'62px':'40px')+';height:1px'
+              spacerStyle:'display:inline-block;width:'+((mine?62:40)+(m.editedAt?40:0))+'px;height:1px'
             };
           })(),
           showWho:!mine&&!isPrompt, hasImage:!!m.imageUrl, imageUrl:m.imageUrl||BLANK_IMG,
@@ -22122,6 +22160,8 @@ class Component extends DCLogic {
     v.replyDraftWho=(s.chatReply&&s.chatReply.who)||'';
     v.replyDraftBody=String((s.chatReply&&s.chatReply.body)||'').slice(0,120);
     v.onCancelReply=()=>this.setState({chatReply:null});
+    v.isEditingChat=!!s.chatEditing;
+    v.onCancelEdit=()=>this.cancelChatEdit();
     v.hasChatImage=!!s.chatImage;
     v.chatImagePreview=s.chatImage||BLANK_IMG;
     v.onChatImageClear=()=>this.setState({chatImage:null});
