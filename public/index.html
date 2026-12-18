@@ -5358,7 +5358,7 @@ sc-if,sc-for{display:none!important}
 <span style="{{ cm.photoTimeStyle }}">{{ cm.time }}</span>
 </span>
 </sc-if>
-<span>{{ cm.body }}</span><span style="{{ cm.spacerStyle }}"></span>
+<span style="white-space:pre-wrap;overflow-wrap:anywhere">{{ cm.body }}</span><span style="{{ cm.spacerStyle }}"></span>
 <sc-if value="{{ cm.hasLink }}" hint-placeholder-val="{{ false }}">
 <a href="{{ cm.linkUrl }}" target="_blank" rel="noopener" style="{{ cm.linkStyle }}">
 <span style="{{ cm.linkTitleStyle }}">{{ cm.linkTitle }}</span>
