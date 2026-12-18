@@ -12673,6 +12673,8 @@ class Component extends DCLogic {
      per-account is a hard browser denial, so that still ends it. */
   pushAskDue(){
     if(this.state.role!=='leader'||this.state.previewMode) return false;
+    // Emergency logins (resp.noNotify) are never asked.
+    if(this.state.resp&&this.state.resp.noNotify) return false;
     // Twin Thieves only (no Playbook program, or not known yet): never asked.
     if(this.isTT()&&this.state.ttHasPlaybook!==true) return false;
     if(this.state.pushOn) return false;
