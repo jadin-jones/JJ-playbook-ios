@@ -360,7 +360,7 @@ function board(c, sb, people, now) {
       toRate: (lastMonth[c.idkey] && lastMonth[c.idkey].text && !lastMonth[c.idkey].rating) ? { month: prev, text: lastMonth[c.idkey].text } : null } };
   if (c.isAdmin) {
     const cl = obj(sb.call);
-    out.call = (cl.token && !cl.closedAt && dayOf(cl.openedAt) === dayOf(now)) ? { token: cl.token, view: cl.view || '', openedAt: cl.openedAt } : null;
+    out.call = (cl.token && !cl.closedAt && dayOf(cl.openedAt) === dayOf(now)) ? { token: cl.token, view: cl.view || '', set: cl.set || '', openedAt: cl.openedAt } : null;
     out.unassigned = unassigned;
     out.hidden = sb.wins.filter(w => w && w.hidden).map(w => ({ id: w.id, text: w.text, name: w.name, team: w.team, at: w.at }));
   }
@@ -517,11 +517,15 @@ async function post(c, body, now) {
     return (await change(code, sb => {
       const cur = obj(sb.call);
       if (off) { if (cur.token) sb.call = Object.assign(cur, { closedAt: now }); return; }
-      if (cur.token && !cur.closedAt && dayOf(cur.openedAt) === dayOf(now)) return;       // today's is still good
       const key = () => require('crypto').randomBytes(18).toString('base64url');
-      /* Two keys: one for the page where people score, one for the results
-         page that is shown on the call. Neither opens the other. */
-      sb.call = { token: key(), view: key(), openedAt: now, by: c.email };
+      if (cur.token && !cur.closedAt && dayOf(cur.openedAt) === dayOf(now)) {            // today's is still good
+        if (!cur.set) { cur.set = key(); sb.call = cur; return; }                        // made before there was a commitments link
+        return;
+      }
+      /* Three keys: one for the page where people score last month, one for
+         the page where they set this month's commitment, and one for the
+         results page shown on the call. None opens another. */
+      sb.call = { token: key(), view: key(), set: key(), openedAt: now, by: c.email };
     })) || reply(200, { ok: true });
   }
   if (action === 'rate-fix') {
@@ -625,9 +629,13 @@ async function publicCall(event, now, body) {
   if (!code || t.length < 16) return gone;
   const org = parseVal(await db().collection(COLL).doc('org:' + code).get());
   if (!org || !org.scoreboardEnabled || !(org.checkinOn || org.sbDesign2)) return gone;
-  const sb0 = await readSb(code), cl = obj(sb0.call), tok = String((viewing ? cl.view : cl.token) || '');
-  const same = tok.length === t.length && require('crypto').timingSafeEqual(Buffer.from(tok), Buffer.from(t));
-  if (!same || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
+  const sb0 = await readSb(code), cl = obj(sb0.call);
+  const eq = k => { k = String(k || ''); return k.length >= 16 && k.length === t.length && require('crypto').timingSafeEqual(Buffer.from(k), Buffer.from(t)); };
+  /* The scoring key scores last month; the commitments key sets this
+     month's. Each does only its own job. */
+  const mode = viewing ? (eq(cl.view) ? 'view' : '') : (eq(cl.token) ? 'rate' : (eq(cl.set) ? 'set' : ''));
+  const tok = mode === 'set' ? String(cl.set) : String((viewing ? cl.view : cl.token) || '');
+  if (!mode || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
   const people = await roster(code, now), names = teamNames(org);
   const month = monthOf(now), prev = monthsBack(now, 2)[0];
   /* The results page: every organization with its goal, and each leader's
@@ -655,7 +663,15 @@ async function publicCall(event, now, body) {
     if (!nameKey(body.name) || nameKey(body.name) !== nameKey(p.name)) return reply(403, { error: 'Type your first and last name as it is shown', code: 'name' });
     const action = String(body.action || '');
     const refused = await change(code, sb => {
-      if (action === 'rate') {
+      if (mode === 'set') {
+        if (action !== 'commit') return reply(400, { error: 'This link only sets commitments' });
+        const text = oneLine(body.text, COMMIT_MAX);
+        if (!text) return reply(400, { error: 'Write your commitment' });
+        const m = sb.commits[month] = obj(sb.commits[month]);
+        /* Once it is in, it is in, as in the app. An admin can fix it. */
+        if (m[p.idkey] && m[p.idkey].text) return reply(409, { error: 'Your commitment for this month is already set', code: 'set' });
+        m[p.idkey] = { text, at: now, name: p.name, team: teamOf(sb, names, p.idkey, p.email) || '', rating: '', via: 'link' };
+      } else if (action === 'rate') {
         const rating = String(body.rating || '');
         if (RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
         const e = obj(sb.commits[prev])[p.idkey];
@@ -669,12 +685,14 @@ async function publicCall(event, now, body) {
   /* The page gets one person at a time: the one whose name was typed in
      full. It never lists who is in the program. */
   const sb = body ? await readSb(code) : sb0;
-  const lm = obj(sb.commits[prev]);
+  const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]);
   const want = nameKey(body ? body.name : q.name);
   const hit = want ? people.filter(p => nameKey(p.name) === want) : [];
   const p = hit.length === 1 ? hit[0] : null;
-  const person = p ? { who: pidOf(tok, p.idkey), name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '' } : null;
-  return reply(200, { ok: true, org: oneLine(org.name, 80), month, prev, asked: !!want, person, now });
+  const person = !p ? null : mode === 'set'
+    ? { who: pidOf(tok, p.idkey), name: p.name, commit: (tm[p.idkey] && tm[p.idkey].text) || '' }
+    : { who: pidOf(tok, p.idkey), name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '' };
+  return reply(200, { ok: true, mode, org: oneLine(org.name, 80), month, prev, asked: !!want, person, now });
 }
 
 exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', async function (event) {

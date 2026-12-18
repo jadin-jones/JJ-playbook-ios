@@ -505,6 +505,23 @@ const call = async (who, method, body, code) => {
     assert.deepStrictEqual([p.s, p.b.person.rating], [200, 'yellow']);
     /* the scoring key opens nothing else */
     assert.strictEqual((await pub('GET', { code: N, v: lk.token })).s, 404);
+    /* the commitments key sets this month's commitment, and only that */
+    assert.ok(lk.set && lk.set.length >= 20 && lk.set !== lk.token && lk.set !== lk.view);
+    const s4 = val('sb:' + N); if (s4.commits[b.month]) delete s4.commits[b.month][a1]; put('sb:' + N, s4);
+    p = await pub('GET', { code: N, t: lk.set, name: 'Ann' });
+    assert.deepStrictEqual([p.s, p.b.mode, p.b.person.commit, p.b.person.last], [200, 'set', '', undefined]);
+    const aw = p.b.person.who;
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ann', action: 'rate', rating: 'green' })).s, 400);     // cannot score
+    assert.strictEqual((await pub('POST', { code: N, t: lk.token, who: aw, name: 'Ann', action: 'commit', text: 'x' })).s, 404);       // its who is for its own key
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ann', action: 'commit', text: '  ' })).s, 400);
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ben', action: 'commit', text: 'x' })).b.code, 'name');
+    p = await pub('POST', { code: N, t: lk.set, who: aw, name: 'ann', action: 'commit', text: '  Call every  customer back same day ' });
+    assert.deepStrictEqual([p.s, p.b.person.commit], [200, 'Call every customer back same day']);
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ann', action: 'commit', text: 'Again' })).b.code, 'set');   // once
+    assert.strictEqual((await nc('a1@foth.com', 'GET')).b.me.commit, 'Call every customer back same day');                                  // on the real board
+    assert.strictEqual((await pub('GET', { code: N, v: lk.set })).s, 404);
+    assert.strictEqual((await nc('charlie@jadin-jones.com', 'POST', { action: 'call-link' })).b.call.set, lk.set);                        // same all day
+    assert.strictEqual((await nc('a1@foth.com', 'GET')).b.call, undefined);                                                                  // leaders never see it
     /* the halfway nudge never goes to a program on the new design */
     const o2 = val('org:' + N); o2.checkinOn = true; put('org:' + N, o2);
     const s3 = val('sb:' + N); s3.commits[b.month] = { [a2]: { text: 'Ben now' } }; put('sb:' + N, s3);

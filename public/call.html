@@ -62,6 +62,8 @@ html,body{margin:0;padding:0;min-height:100%;background:#0C2647;color:#fff;font-
 h1{margin:6px 0 0;font-weight:900;font-size:26px;line-height:1.2}
 .card{background:#fff;color:#0C1B2E;border-radius:20px;padding:20px;margin-top:22px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
 .label{font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C}
+textarea{display:block;width:100%;margin-top:10px;border:2px solid #0C2647;border-radius:14px;padding:14px;font-family:inherit;font-size:17px;line-height:1.4;color:#0C1B2E;background:#fff;resize:vertical;min-height:110px}
+.count{font-size:12px;color:#7E8D9C;text-align:right;margin-top:6px}
 input[type=text]{display:block;width:100%;margin-top:10px;border:2px solid #0C2647;border-radius:14px;padding:15px 14px;font-family:inherit;font-size:18px;color:#0C1B2E;background:#fff}
 .go{display:block;width:100%;margin-top:12px;border:none;border-radius:14px;min-height:56px;background:#FADA01;color:#0C1B2E;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .commit{font-weight:800;font-size:19px;line-height:1.35;margin-top:8px;overflow-wrap:anywhere}
@@ -120,7 +122,7 @@ button[disabled]{opacity:.55;cursor:default}
 <script>
 (function(){
   var qs=new URLSearchParams(location.search), CODE=(qs.get('c')||'').toUpperCase(), T=qs.get('t')||'', V=qs.get('v')||'';
-  var app=document.getElementById('app'), info=null, person=null, typed='', busy=false, err='', gone='';
+  var app=document.getElementById('app'), info=null, person=null, typed='', draft='', busy=false, err='', gone='';
   var RL={green:'Done',yellow:'Partly done',red:'Missed'}, RC={green:'#3E9E6A',yellow:'#E0A100',red:'#D5502B'};
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function mname(m){ return new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'long'}); }
@@ -137,12 +139,33 @@ button[disabled]{opacity:.55;cursor:default}
   function rate(k){ if(busy||!person) return; busy=true; err=''; render();
     api({who:person.who,name:person.name,action:'rate',rating:k}).then(function(j){ busy=false; if(j.ok){ info=j; person=j.person||person; } else if(j.code==='rated'){ person.rating=person.rating||'x'; err=''; find2(); return; } else fail(j); render(); })
       .catch(function(){ busy=false; err='That did not save. Check your connection and tap again.'; render(); }); }
+  function save(){ if(busy||!person) return; var t=draft.replace(/\s+/g,' ').trim(); if(!t){ err='Write your commitment.'; render(); return; }
+    busy=true; err=''; render();
+    api({who:person.who,name:person.name,action:'commit',text:t}).then(function(j){ busy=false; if(j.ok){ info=j; person=j.person||person; } else if(j.code==='set'){ err=''; find2(); return; } else fail(j); render(); })
+      .catch(function(){ busy=false; err='That did not save. Check your connection and tap again.'; render(); }); }
   function find2(){ api(null,person.name).then(function(j){ if(j.ok&&j.person) person=j.person; render(); }).catch(function(){ render(); }); }
   function render(){
     var h='<img alt="Jadin | Jones" src="/assets/jj-lockup-alpha.png" style="display:block;height:44px;margin:0 0 22px;filter:brightness(0) invert(1)"><div class="kicker">'+esc(info?info.org+' \u00b7 Scoreboard':'Scoreboard')+'</div>';
     if(gone){ app.innerHTML=h+'<h1>This link is not active</h1><div class="card"><b>'+esc(gone)+'</b><p class="hint">Links work on the day of the call only.</p></div>'; return; }
     if(!info){ app.innerHTML=h+'<h1>One moment\u2026</h1>'; return; }
-    var last=mname(info.prev);
+    var last=mname(info.prev), cur=mname(info.month);
+    if(info.mode==='set'){
+      if(!person){
+        h+='<h1>What is your '+esc(cur)+' commitment?</h1><div class="card"><div class="label">Your first and last name</div>'
+          +'<input id="nm" type="text" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="First and last name" value="'+esc(typed)+'">'
+          +'<button class="go" data-find="1"'+(busy?' disabled':'')+'>'+(busy?'Finding you\u2026':'Continue')+'</button>'+(err?'<div class="err">'+esc(err)+'</div>':'')+'</div>';
+      } else if(person.commit){
+        h+='<h1>You\u2019re set, '+esc(person.name.split(' ')[0])+'</h1><div class="card done"><div class="label">Your '+esc(cur)+' commitment</div><div class="commit">'+esc(person.commit)+'</div>'
+          +'<p class="hint">It is on the Scoreboard. You can close this page. If it needs a change, ask your coach.</p></div>';
+      } else {
+        h+='<h1>Hi '+esc(person.name.split(' ')[0])+'. What will you do in '+esc(cur)+'?</h1><div class="card"><div class="label">Your '+esc(cur)+' commitment</div>'
+          +'<textarea id="cm" maxlength="160" placeholder="The one thing you will do this month">'+esc(draft)+'</textarea><div class="count" id="cc">'+draft.length+'/160</div>'
+          +'<button class="go" data-save="1"'+(busy?' disabled':'')+'>'+(busy?'Saving\u2026':'Save my commitment')+'</button>'
+          +'<p class="hint">Once it is saved it can\u2019t be changed here.</p>'+(err?'<div class="err">'+esc(err)+'</div>':'')+'</div><button class="link" data-back="1">Not '+esc(person.name)+'?</button>';
+      }
+      app.innerHTML=h; var f=document.getElementById('nm')||document.getElementById('cm'); if(f&&!busy){ f.focus(); var L=f.id==='nm'?typed.length:draft.length; try{ f.setSelectionRange(L,L); }catch(e){} }
+      return;
+    }
     if(!person){
       h+='<h1>How did your '+esc(last)+' commitment go?</h1><div class="card"><div class="label">Your first and last name</div>'
         +'<input id="nm" type="text" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="First and last name" value="'+esc(typed)+'">'
@@ -159,12 +182,14 @@ button[disabled]{opacity:.55;cursor:default}
     }
     app.innerHTML=h; var el=document.getElementById('nm'); if(el&&!busy){ el.focus(); try{ el.setSelectionRange(typed.length,typed.length); }catch(e){} }
   }
-  app.addEventListener('input',function(e){ if(e.target.id==='nm') typed=e.target.value; });
+  app.addEventListener('input',function(e){ if(e.target.id==='nm') typed=e.target.value;
+    if(e.target.id==='cm'){ draft=e.target.value; var c=document.getElementById('cc'); if(c) c.textContent=draft.length+'/160'; } });
   app.addEventListener('keydown',function(e){ if(e.target.id==='nm'&&e.key==='Enter'){ typed=e.target.value; find(); } });
   app.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
     if(b.dataset.find){ var el=document.getElementById('nm'); if(el) typed=el.value; find(); }
     else if(b.dataset.rate) rate(b.dataset.rate);
-    else if(b.dataset.back){ person=null; typed=''; err=''; render(); } });
+    else if(b.dataset.save){ var c=document.getElementById('cm'); if(c) draft=c.value; save(); }
+    else if(b.dataset.back){ person=null; typed=''; draft=''; err=''; render(); } });
   /* The results page (its own link): every organization, its goal, and how
      each leader's commitment for the month went, filling in as they score. */
   if(CODE&&V){
