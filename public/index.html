@@ -616,6 +616,17 @@ input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(0,163,224,.14)
    any element with literal inline styles paints — which flashed the celebration
    modal full of unresolved holes. These tags only exist pre-hydration. */
 sc-if,sc-for{display:none!important}
+/* The new Scoreboard design (org.sbDesign2) */
+.sb2lb th,.sb2lb td{padding:12px 8px;border-bottom:1px solid #EAF1F8;font-size:14px;color:#0C1B2E;vertical-align:middle}
+.sb2lb thead th{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5A6B7E;padding:10px 8px;text-align:center}
+.sb2lb tbody tr:last-child th,.sb2lb tbody tr:last-child td{border-bottom:0}
+.sb2g{min-width:760px}
+.sb2g th,.sb2g td{border-bottom:1px solid #EAF1F8}
+.sb2g thead th{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5A6B7E;padding:10px 4px}
+.sb2g tbody tr:last-child th,.sb2g tbody tr:last-child td{border-bottom:0}
+.sb2g .sb2lead{position:sticky;left:0;z-index:1;background:#fff;width:230px;min-width:150px;padding:8px 10px 8px 16px}
+@media (max-width:640px){.sb2x{display:none}.sb2g{min-width:0}.sb2g .sb2lead{width:150px}}
+
 @keyframes jjSplashOut{to{opacity:0;visibility:hidden}}
 @keyframes jjLogoSpin{0%{opacity:1;transform:rotate(0deg) scale(1)}20%{opacity:1;transform:rotate(26deg) scale(1.05)}45%{opacity:1;transform:rotate(150deg) scale(1.3)}70%{opacity:.9;transform:rotate(420deg) scale(1.9)}100%{opacity:0;transform:rotate(900deg) scale(3.4)}}
 </style>
@@ -4648,6 +4659,216 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ sb2.on }}" hint-placeholder-val="{{ false }}">
+<div style="padding-bottom:90px;display:flex;flex-direction:column;gap:14px">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:16px 18px;color:#FFFFFF">
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px">
+<sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#fff;border-radius:9px;padding:3px 5px"><img src="{{ orgLogo }}" alt="" style="display:block;height:32px;max-width:64px;object-fit:contain"></span></sc-if>
+<div style="flex:1 1 180px;min-width:0"><div style="font-weight:900;font-size:20px;letter-spacing:.07em;text-transform:uppercase;line-height:1.1">Scoreboard</div><div style="font-size:13px;color:#C6D4E2;margin-top:3px">{{ sb2.sub }}</div></div>
+<button sc-camel-on-click="{{ sb2.onLog }}" style="flex:0 1 auto;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 20px;min-height:46px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap">+ Log a win</button>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14);text-align:center">
+<sc-for list="{{ sb2.stats }}" as="st" hint-placeholder-count="3">
+<sc-if value="{{ st.isLink }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ st.onTap }}" style="background:none;border:none;font-family:inherit;color:#fff;cursor:pointer;padding:2px;min-height:44px"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#C6D4E2">{{ st.label }}</span><span style="display:block;font-weight:900;font-size:24px;margin-top:4px">{{ st.value }}</span></button></sc-if>
+<sc-if value="{{ st.noLink }}" hint-placeholder-val="{{ true }}"><div style="padding:2px"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#C6D4E2">{{ st.label }}</span><span style="display:block;font-weight:900;font-size:24px;margin-top:4px">{{ st.value }}</span></div></sc-if>
+</sc-for>
+</div>
+</section>
+<div role="tablist" aria-label="Scoreboard" style="display:flex;gap:6px;background:#EAF1F8;border-radius:14px;padding:5px">
+<button role="tab" aria-selected="{{ sb2.isCommit }}" sc-camel-on-click="{{ sb2.onTabCommit }}" style="{{ sb2.tabCommitStyle }}">Commitments</button>
+<button role="tab" aria-selected="{{ sb2.isWins }}" sc-camel-on-click="{{ sb2.onTabWins }}" style="{{ sb2.tabWinsStyle }}">Wins <span style="background:#FADA01;color:#0C1B2E;border-radius:999px;padding:2px 9px;font-size:12px;letter-spacing:0">{{ sb2.winsBadge }}</span></button>
+</div>
+<sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:4px 2px">Loading the scoreboard…</p></sc-if>
+<sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}"><div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ sb.err }}</p><button sc-camel-on-click="{{ sb.onRetry }}" style="background:#0C2647;color:#fff;border:none;border-radius:10px;padding:0 18px;min-height:44px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer">Try again</button></div></sc-if>
+<sc-if value="{{ sb.ready }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+
+<sc-if value="{{ sb2.isCommit }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<sc-if value="{{ sb.pulse.show }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1.5px solid #0C2647;border-radius:16px;padding:14px 16px">
+<div style="font-weight:800;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">Halfway check</div>
+<div style="font-weight:900;font-size:16.5px;color:#0C1B2E;margin-top:4px">How is your commitment going?</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button sc-camel-on-click="{{ sb.pulse.onOn }}" style="flex:1;background:#3E9E6A;color:#fff;border:none;border-radius:12px;padding:0 6px;min-height:52px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer">On track</button>
+<button sc-camel-on-click="{{ sb.pulse.onBehind }}" style="flex:1;background:#E0A100;color:#fff;border:none;border-radius:12px;padding:0 6px;min-height:52px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer">Behind</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ sb.showPrompt }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFF8D6;border:1.5px solid #FADA01;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<div style="flex:1 1 200px;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ sb.promptTitle }}</div><div style="font-size:12.5px;color:#37475C;margin-top:2px;line-height:1.4">{{ sb.promptSub }}</div></div>
+<button sc-camel-on-click="{{ sb.onSetCommit }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:11px;padding:0 16px;min-height:44px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer">{{ sb.promptBtn }}</button>
+</div>
+</sc-if>
+<div style="display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap">
+<div style="display:flex;background:#EAF1F8;border-radius:12px;padding:4px;gap:4px">
+<button sc-camel-on-click="{{ sb2.onThis }}" style="{{ sb2.thisStyle }}">This month</button>
+<button sc-camel-on-click="{{ sb2.onAll }}" style="{{ sb2.allStyle }}">All months</button>
+</div>
+<sc-if value="{{ sb2.isAll }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12.5px;color:#37475C">
+<span style="display:inline-flex;align-items:center;gap:5px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:#3E9E6A;color:#fff;font-size:10px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10003;</span>Done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:#FADA01;color:#0C1B2E;font-size:10px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">~</span>Partly done</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:#D5502B;color:#fff;font-size:10px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">&#10005;</span>Missed</span>
+<span style="display:inline-flex;align-items:center;gap:5px"><span aria-hidden="true" style="box-sizing:border-box;width:16px;height:16px;border-radius:50%;border:1.5px dashed #9DAAB8;display:inline-block"></span>Not rated yet</span>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{ sb2.isThis }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<sc-if value="{{ sb2.me.show }}" hint-placeholder-val="{{ false }}">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+<div style="flex:1 1 280px;min-width:0">
+<sc-if value="{{ sb2.me.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-weight:800;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">Team goal &middot; {{ sb2.me.team }}</div><div style="font-weight:800;font-size:16.5px;line-height:1.35;color:#0C1B2E;margin-top:4px;overflow-wrap:anywhere">{{ sb2.me.goal }}</div><div style="font-weight:800;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7E8D9C;margin-top:12px">{{ sb2.me.label }}</div></sc-if>
+<sc-if value="{{ sb2.me.noGoal }}" hint-placeholder-val="{{ true }}"><div style="font-weight:800;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7E8D9C">{{ sb2.me.noGoalLabel }}</div></sc-if>
+<p style="{{ sb2.me.textStyle }}">{{ sb2.me.text }}</p>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+<sc-if value="{{ sb2.me.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.me.onSet }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 20px;min-height:46px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap">Set my commitment</button></sc-if>
+<button sc-camel-on-click="{{ sb2.me.onRecord }}" style="background:none;border:none;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:13px;color:#00709C;cursor:pointer">See my track record &rsaquo;</button>
+</div>
+</section>
+</sc-if>
+<div>
+<div style="font-weight:900;font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">{{ sb2.monthHead }}</div>
+<p style="font-size:13px;color:#5A6B7E;margin:4px 0 10px;line-height:1.45">What every leader has committed to this month. Tap a team to open or close it, or a name for their track record.</p>
+<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
+<sc-for list="{{ sb2.chips }}" as="ch" hint-placeholder-count="3"><button sc-camel-on-click="{{ ch.onTap }}" style="{{ ch.style }}">{{ ch.label }}</button></sc-for>
+</div>
+</div>
+<sc-for list="{{ sb2.cards }}" as="tc" hint-placeholder-count="3">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<div style="background:#0C2647;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:12px 16px">
+<button sc-camel-on-click="{{ tc.onToggle }}" aria-expanded="{{ tc.open }}" style="flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;min-height:44px;text-align:left;font-family:inherit;color:#fff;cursor:pointer">
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:900;font-size:17px">{{ tc.name }}<sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:3px 9px;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase">Your team</span></sc-if></span><sc-if value="{{ tc.hasGoal }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:12px;font-style:italic;color:#C6D4E2;margin-top:3px;line-height:1.35">{{ tc.goal }}</span></sc-if></span>
+<svg style="{{ tc.chevStyle }}" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8l5 5 5-5"></path></svg>
+</button>
+<span style="flex:none;display:flex;align-items:center;gap:8px"><span style="display:block;width:70px;height:8px;background:#2A4166;border-radius:999px;overflow:hidden"><span style="{{ tc.barStyle }}"></span></span><span style="color:#fff;font-weight:800;font-size:12.5px;white-space:nowrap">{{ tc.setLabel }}</span></span>
+<button sc-camel-on-click="{{ tc.onWins }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap">{{ tc.winsLabel }}</button>
+</div>
+<sc-if value="{{ tc.open }}" hint-placeholder-val="{{ true }}">
+<div style="padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px">
+<sc-if value="{{ tc.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:4px;font-size:13px;color:#7E8D9C;font-style:italic">{{ tc.emptyText }}</p></sc-if>
+<sc-for list="{{ tc.rows }}" as="r" hint-placeholder-count="3">
+<div style="{{ r.boxStyle }}">
+<button sc-camel-on-click="{{ r.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;color:#0C1B2E;cursor:pointer;min-height:44px"><span style="display:block;font-weight:800;font-size:14px">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:7px;vertical-align:1px;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.textStyle }}">{{ r.text }}</span></button>
+<sc-if value="{{ r.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ r.onSet }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 16px;min-height:44px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Set it</button></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ sb2.isAll }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<div style="padding:16px 18px 6px"><div style="font-weight:900;font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">Org leaderboard</div><p style="margin:4px 0 0;font-size:12.5px;color:#5A6B7E;line-height:1.45">Ranked by Team Score: commitments kept, adjusted for team size so one leader&rsquo;s great month can&rsquo;t top the board. Ties go to more wins.</p></div>
+<sc-if value="{{ sb2.noScore }}" hint-placeholder-val="{{ false }}"><p style="margin:8px 18px 0;font-size:13px;color:#7E8D9C;font-style:italic">Team Score appears once a month&rsquo;s commitments have been rated.</p></sc-if>
+<div style="overflow-x:auto;padding:0 8px 6px">
+<table class="sb2lb" style="width:100%;border-collapse:separate;border-spacing:0">
+<thead><tr><th scope="col" style="width:12%;text-align:left">Rank</th><th scope="col" style="width:30%;text-align:left">Organization</th><th scope="col" class="sb2x" style="width:10%">Leaders</th><th scope="col" style="width:26%;text-align:left">Team score</th><th scope="col" class="sb2x" style="width:11%">Quarter wins</th><th scope="col" class="sb2x" style="width:11%">Set now</th></tr></thead>
+<tbody>
+<sc-for list="{{ sb2.lb }}" as="t" hint-placeholder-count="3">
+<tr style="{{ t.rowStyle }}"><td><span style="{{ t.rankStyle }}">{{ t.rank }}</span></td><th scope="row" style="text-align:left;font-weight:800">{{ t.name }}<sc-if value="{{ t.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:6px;vertical-align:1px;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase">Your team</span></sc-if></th><td class="sb2x" style="text-align:center">{{ t.leaders }}</td><td><span style="display:flex;align-items:center;gap:8px"><span style="flex:1;display:block;height:9px;background:#EAF1F8;border-radius:999px;overflow:hidden;min-width:40px"><span style="{{ t.barStyle }}"></span></span><b style="font-size:16px;min-width:26px">{{ t.score }}</b></span><span style="display:block;font-size:11.5px;color:#7E8D9C;margin-top:3px">{{ t.raw }}</span></td><td class="sb2x" style="text-align:center;font-weight:800">{{ t.wins }}</td><td class="sb2x" style="text-align:center">{{ t.set }}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="border-top:1px solid #EAF1F8;padding:8px 18px 12px">
+<button sc-camel-on-click="{{ sb2.onHow }}" aria-expanded="{{ sb2.howOpen }}" style="background:none;border:none;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:13px;color:#00709C;cursor:pointer">{{ sb2.howLabel }}</button>
+<sc-if value="{{ sb2.howOpen }}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 0;font-size:13px;line-height:1.6;color:#37475C;max-width:760px">Every leader-month counts once, so a big organization isn&rsquo;t rewarded for its size, and a leader who set no commitment that month counts against their team. Each organization&rsquo;s kept rate is then blended with the whole group&rsquo;s as if it had ten more leader-months at the group&rsquo;s rate. A one-leader team needs a steady record to reach the top; a ten-leader team&rsquo;s score stays close to its real rate.</p></sc-if>
+</div>
+</section>
+<div>
+<div style="font-weight:900;font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">By leader</div>
+<p style="font-size:13px;color:#5A6B7E;margin:4px 0 0;line-height:1.45">Under each name is that leader&rsquo;s latest commitment. Tap a dot for that month&rsquo;s commitment and rating, or a name for their track record.</p>
+</div>
+<sc-for list="{{ sb2.gridCards }}" as="gc" hint-placeholder-count="3">
+<section style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;overflow:hidden">
+<div style="background:#0C2647;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:12px 16px;color:#fff">
+<div style="flex:1 1 220px;min-width:0"><div style="font-weight:900;font-size:17px">{{ gc.name }}<sc-if value="{{ gc.isMine }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:8px;vertical-align:middle;background:#00A3E0;color:#fff;border-radius:999px;padding:3px 9px;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase">Your team</span></sc-if></div><sc-if value="{{ gc.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;font-style:italic;color:#C6D4E2;margin-top:3px;line-height:1.35">{{ gc.goal }}</div></sc-if></div>
+<button sc-camel-on-click="{{ gc.onWins }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap">{{ gc.winsLabel }}</button>
+</div>
+<sc-if value="{{ gc.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 16px;font-size:13px;color:#7E8D9C;font-style:italic">No leaders on this team yet.</p></sc-if>
+<div class="sb2scroll" style="overflow-x:auto">
+<table class="sb2g" style="width:100%;border-collapse:separate;border-spacing:0">
+<thead><tr><th scope="col" class="sb2lead" style="text-align:left">Leader &middot; latest commitment</th><sc-for list="{{ sb2.head }}" as="h" hint-placeholder-count="12"><th scope="col" style="{{ h.style }}">{{ h.label }}</th></sc-for><th scope="col" style="text-align:right;padding-right:14px">Kept</th></tr></thead>
+<tbody>
+<sc-for list="{{ gc.rows }}" as="r" hint-placeholder-count="2">
+<tr><th scope="row" class="sb2lead" style="text-align:left"><button sc-camel-on-click="{{ r.onOpen }}" style="background:none;border:none;padding:0;text-align:left;font-family:inherit;color:#0C1B2E;cursor:pointer;width:100%;min-height:44px"><span style="display:block;font-weight:800;font-size:13.5px">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:6px;vertical-align:1px;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></button></th>
+<sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="12"><td style="{{ c.style }}"><button sc-camel-on-click="{{ c.onOpen }}" aria-label="{{ c.label }}" style="background:none;border:none;padding:0;cursor:pointer;min-width:30px;min-height:36px;display:inline-flex;align-items:center;justify-content:center"><span style="{{ c.dot.style }}">{{ c.dot.mark }}</span></button></td></sc-for>
+<td style="text-align:right;padding-right:14px;font-size:12.5px;color:#5A6B7E;white-space:nowrap"><b style="color:#0C1B2E;font-size:14px">{{ r.kept }}</b></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ sb2.isWins }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<section style="position:relative;overflow:hidden;background:#0C2647;border-radius:20px;padding:30px 20px;color:#fff;text-align:center">
+<span aria-hidden="true" style="position:absolute;left:4%;top:14%;width:9px;height:16px;background:#FADA01;border-radius:2px;transform:rotate(20deg)"></span>
+<span aria-hidden="true" style="position:absolute;left:8%;top:62%;width:8px;height:8px;background:#3B9BD6;border-radius:50%"></span>
+<span aria-hidden="true" style="position:absolute;left:3%;top:86%;width:12px;height:6px;background:#E9806A;border-radius:2px;transform:rotate(-30deg)"></span>
+<span aria-hidden="true" style="position:absolute;left:20%;top:6%;width:12px;height:6px;background:#3E9E6A;border-radius:2px;transform:rotate(35deg)"></span>
+<span aria-hidden="true" style="position:absolute;right:5%;top:10%;width:9px;height:9px;background:#FADA01;border-radius:50%"></span>
+<span aria-hidden="true" style="position:absolute;right:3%;top:46%;width:14px;height:6px;background:#3B9BD6;border-radius:2px;transform:rotate(15deg)"></span>
+<span aria-hidden="true" style="position:absolute;right:8%;top:80%;width:8px;height:16px;background:#E9806A;border-radius:2px;transform:rotate(-20deg)"></span>
+<span aria-hidden="true" style="position:absolute;right:22%;top:6%;width:7px;height:14px;background:#FADA01;border-radius:2px;transform:rotate(-15deg)"></span>
+<div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="font-weight:800;font-size:12px;letter-spacing:.2em;color:#FADA01">{{ sb2.bannerKicker }}</div>
+<div style="font-weight:900;font-size:60px;line-height:1;color:#FADA01">{{ sb2.monthWins }}</div>
+<div style="font-weight:900;font-size:22px;letter-spacing:.03em;text-transform:uppercase">{{ sb2.bannerTitle }}</div>
+<p style="margin:0;font-size:14px;color:#C6D4E2">Every one of these started as a commitment.</p>
+<button sc-camel-on-click="{{ sb2.onLog }}" style="margin-top:8px;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 26px;min-height:50px;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">+ Log a win</button>
+</div>
+</section>
+<div role="tablist" aria-label="Whose wins" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ sb2.filters }}" as="f" hint-placeholder-count="3"><button role="tab" sc-camel-on-click="{{ f.onTap }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+</div>
+<div style="width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
+<sc-if value="{{ sb2.winsEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:2px dashed #FADA01;border-radius:18px;padding:30px 20px;text-align:center">
+<div style="font-weight:900;font-size:18px;color:#0C1B2E">{{ sb2.emptyTitle }}</div>
+<p style="margin:8px 0 14px;font-size:14px;color:#5A6B7E">Small counts. Log one and the whole group gets to celebrate it.</p>
+<button sc-camel-on-click="{{ sb2.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 22px;min-height:46px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">+ Log a win</button>
+</div>
+</sc-if>
+<sc-for list="{{ sb2.wins }}" as="w" hint-placeholder-count="3">
+<article style="background:#fff;border-radius:18px;padding:18px 20px;box-shadow:0 2px 0 #E3E9F1;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="flex:none;display:inline-flex;width:42px;height:42px;border-radius:50%;background:#FADA01;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E">{{ w.initials }}</span><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ w.name }}</div><div style="font-size:12.5px;color:#5A6B7E;margin-top:2px">{{ w.meta }}</div></div><sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#EAF6EE;color:#2D7A50;border-radius:999px;padding:5px 11px;font-weight:900;font-size:13px">{{ w.num }}</span></sc-if></div>
+<p style="margin:0;font-size:17px;font-weight:600;line-height:1.5;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</p>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<sc-if value="{{ w.canCheer }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ w.onCheer }}" aria-pressed="{{ w.cheered }}" style="{{ w.cheerStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0C1B2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11l4-7 1 1-1 5h6l-2 9H7z"></path><path d="M3 11h4v9H3z"></path></svg>{{ w.cheerLabel }}</button></sc-if>
+<sc-if value="{{ w.isOwn }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;color:#7E8D9C">{{ w.ownCheers }}</span></sc-if>
+<sc-if value="{{ w.hasActions }}" hint-placeholder-val="{{ false }}"><span style="margin-left:auto;display:flex;gap:14px">
+<sc-if value="{{ w.canEdit }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ w.onEdit }}" style="background:none;border:none;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:12.5px;color:#00709C;cursor:pointer">Edit</button><button sc-camel-on-click="{{ w.onDelete }}" style="background:none;border:none;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:12.5px;color:#8F2D13;cursor:pointer">Delete</button></sc-if>
+<sc-if value="{{ w.canHide }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ w.onHide }}" style="background:none;border:none;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:12.5px;color:#7E8D9C;cursor:pointer">Hide</button></sc-if>
+</span></sc-if>
+</div>
+</article>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ sb2.canClassic }}" hint-placeholder-val="{{ false }}"><div style="text-align:center"><button sc-camel-on-click="{{ sb2.onClassic }}" style="background:none;border:1px solid #C6D4E2;border-radius:10px;padding:0 16px;min-height:44px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5A6B7E;cursor:pointer">Admin: open the call tools (original screen)</button></div></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ sb2.off }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ sb2.classicBack }}" hint-placeholder-val="{{ false }}"><div style="background:#EAF6FC;border:1.5px solid #00A3E0;border-radius:14px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;font-size:13px;font-weight:700;color:#0C1B2E">You are on the original Scoreboard, for the call tools.</span><button sc-camel-on-click="{{ sb2.onBack }}" style="background:#0C2647;color:#fff;border:none;border-radius:10px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Back to the new design</button></div></sc-if>
 <div style="padding-bottom:90px">
 <section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:11px 16px 12px;margin-bottom:10px;color:#FFFFFF">
 <div style="display:flex;align-items:center;gap:10px">
@@ -5077,6 +5298,7 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 </div>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ hubIsEvents }}" hint-placeholder-val="{{ false }}">
@@ -6616,6 +6838,7 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ o.mom.onToggle }}" style="{{ o.mom.onStyle }}">{{ o.mom.onLabel }}</button>
 <button sc-camel-on-click="{{ o.mom.onToggleSb }}" style="{{ o.mom.sbStyle }}">{{ o.mom.sbLabel }}</button>
 <sc-if value="{{ o.mom.sbOn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onToggleCi }}" style="{{ o.mom.ciStyle }}">{{ o.mom.ciLabel }}</button></sc-if>
+<sc-if value="{{ o.mom.sbOn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.mom.onToggleSb2 }}" style="{{ o.mom.sb2Style }}">{{ o.mom.sb2Label }}</button></sc-if>
 <sc-if value="{{ o.mom.ciOn }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:12px;margin-top:8px">
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">How the check-in is sent</div>
@@ -6987,6 +7210,7 @@ Or upload an image
 <button sc-camel-on-click="{{ o.onToggleCal }}" style="{{ o.calStyle }}">{{ o.calLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleOrgsTab }}" style="{{ o.orgsTabStyle }}">{{ o.orgsTabLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleSb }}" style="{{ o.sbStyle }}">{{ o.sbLabel }}</button>
+<sc-if value="{{ o.sbOnNow }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ o.onToggleSb2 }}" style="{{ o.sb2Style }}">{{ o.sb2Label }}</button></sc-if>
 <p style="font-size:11.5px;line-height:1.5;color:#9DAAB8;margin:7px 0 0">The map shows where everyone on this access code is, from pins they share themselves. Off unless this group has asked for it.</p>
 <div style="margin-top:16px;padding-top:14px;border-top:1px solid #EAF1F8">
 <div style="font-weight:900;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#9DAAB8">Organizations represented</div>
@@ -14664,6 +14888,10 @@ class Component extends DCLogic {
      through /api/scoreboard, which enforces the rules (one commitment a
      month, 24 hours to change a win); the app only shows what it returns. */
   sbOn(o){ o=o||this.state.org; return !!(o&&o.scoreboardEnabled)&&this.state.role==='leader'&&!this.state.previewMode; }
+  /* The new Scoreboard design: the Studio's "New Scoreboard design" switch
+     (org.sbDesign2), off until an admin turns it on. An admin can step back to
+     the original screen for the call tools (sb2Classic). */
+  sb2On(o){ o=o||this.state.org; return this.sbOn(o)&&!!(o&&o.sbDesign2)&&!this.state.sb2Classic; }
   /* The test clock, on the Dev site only: open the site with
      ?sbtest=2027-01-19T10:59 and the Scoreboard behaves as if it were then
      (and keeps ticking from there); ?sbtest=off goes back to the real time.
@@ -14874,6 +15102,10 @@ class Component extends DCLogic {
     if(m<1) return 'just now'; if(m<60) return m+' min ago'; const h=Math.floor(m/60);
     if(h<24) return h+(h===1?' hour ago':' hours ago');
     return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+  /* The month a time falls in on the board's clock (Central time), as the
+     server writes it: "2026-12". */
+  sbMonthKey(t){ try{ const p={}; new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit'}).formatToParts(new Date(t)).forEach(x=>{ p[x.type]=x.value; });
+    return p.year+'-'+p.month; }catch(e){ return ''; } }
   sbShort(n){ n=String(n||''); if(n.length<=14) return n;
     const w=n.split(/\s+/); let out=w[0]; if(w[1]&&(out+' '+w[1]).length<=14) out+=' '+w[1]; return out; }
   /* The new look (the floating bottom bar and the map you can drag and
@@ -20920,7 +21152,7 @@ class Component extends DCLogic {
     { const dev=/dev/i.test(location.hostname);
       // Hidden on the Scoreboard, which trades the sidebar's usual contents
       // (this card included) for a single "Return to Resources" link.
-      const onScoreboardNow=s.view==='hub'&&s.hubTab==='sb';
+      const onScoreboardNow=s.view==='hub'&&s.hubTab==='sb'&&!this.sb2On();
       v.phoneCard={show:!!W&&!onScoreboardNow&&s.role==='leader'&&!s.previewMode&&!!(s.org&&s.org.phoneHelp)&&!s.phoneHid&&!this.phoneDone(), onDone:()=>this.phoneHide(),
         qr:'/assets/install/'+(dev?'qr-dev':'qr-live')+'.png', onSteps:()=>this.phoneOpen()};
       const picked=s.phoneOS==='android'||s.phoneOS==='ios', guess=this.phoneKind(), os=s.phoneOS==='android'?'android':'ios', steps=this.phoneSteps(os), i=Math.max(0,Math.min(steps.length-1,s.phoneStep||0)), last=i===steps.length-1;
@@ -21297,6 +21529,117 @@ class Component extends DCLogic {
             onShow:()=>this.sbAct({action:'hide',id:w.id,hidden:false},'Win is back on the board')})) };
       } else sbv.admin={call:[],zoom:{rows:[]},goals:[],unassigned:[],hidden:[]};
       v.sb=sbv;
+      /* ---- The new Scoreboard design (Studio: "New Scoreboard design",
+         org.sbDesign2). Off until an admin turns it on for the organization;
+         until then everything above is what members see. Two tabs,
+         Commitments and Wins. Commitments is This month (every leader's
+         commitment, team by team) or All months (the Org Leaderboard by Team
+         Score, then a year of dots for every leader). Admins can switch to
+         the original screen for the call tools. */
+      v.sb2={on:false,off:true,classicBack:false,canClassic:false};
+      /* Worked out only where the switch is on; any error here leaves the
+         original screen showing. */
+      if(this.sb2On()||(this.sbOn()&&s.org&&s.org.sbDesign2)) try{ const v2=true;
+        const tab=s.sb2Tab==='wins'?'wins':'commit', range=s.sbMonthView==='all'?'all':'this';
+        const allLeaders=b?b.teams.reduce((a,t)=>a.concat(t.leaders),[]):[];
+        const monthWins=b?b.feed.filter(w=>this.sbMonthKey(w.at)===b.month).length:0;
+        const short=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'short'});
+        const seg=on=>'flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:10px;min-height:48px;padding:0 10px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;background:'+(on?'#FFFFFF':'transparent')+';color:'+(on?'#0C1B2E':'#5A6B7E')+(on?';box-shadow:0 1px 3px rgba(12,27,46,.14)':'');
+        const tog=on=>'border:none;border-radius:9px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap;background:'+(on?'#0C2647':'transparent')+';color:'+(on?'#FFFFFF':'#5A6B7E');
+        const chip2=on=>'flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border-radius:999px;font-family:inherit;font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer;border:1px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#0C1B2E');
+        const initials=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
+        const teamsMineFirst=b?(mine?[mine]:[]).concat(b.teams.filter(t=>!mine||t.name!==mine.name)):[];
+        const leaderRank=(l,isMe)=>isMe?0:(l.commit?2:1);
+        /* This month: which teams are open. Your team and the biggest start open. */
+        const biggest=b?b.teams.slice().sort((x,y)=>y.leaders.length-x.leaders.length)[0]:null;
+        const openOf=t=>{ const o=(s.sb2Open||{})[t.name]; return o!==undefined?o:(!!mine&&t.name===mine.name)||(!!biggest&&t.name===biggest.name); };
+        const filt2=s.sb2Filter||'';   // '' everyone, a team's name, or '-unset'
+        const unsetN=allLeaders.filter(l=>!l.commit).length;
+        const thisCards=teamsMineFirst.filter(t=>!filt2||filt2==='-unset'||t.name===filt2).map(t=>{
+          const rows=t.leaders.filter(l=>filt2!=='-unset'||!l.commit).slice().sort((x,y)=>leaderRank(x,x.idkey===me.idkey)-leaderRank(y,y.idkey===me.idkey)||x.name.localeCompare(y.name));
+          const open=filt2?true:openOf(t), setN=t.set||0, n=t.leaders.length;
+          return {name:t.name, isMine:!!mine&&t.name===mine.name, hasGoal:!!t.goal, goal:t.goal||'',
+            setLabel:setN+'/'+n+' set', barStyle:'display:block;height:100%;border-radius:999px;background:#FADA01;width:'+(n?Math.round(setN*100/n):0)+'%',
+            winsLabel:t.wins+(t.wins===1?' win':' wins')+' \u203a', onWins:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.setState({sb2Tab:'wins',sbFilter:'all'}); },
+            open, closed:!open, chevStyle:'flex:none;transition:transform .2s;transform:rotate('+(open?180:0)+'deg)',
+            onToggle:()=>this.setState({sb2Open:Object.assign({},s.sb2Open,{[t.name]:!open})}),
+            empty:!rows.length, emptyText:filt2==='-unset'?'Everyone on this team has set one.':'No leaders on this team yet.',
+            rows:rows.map(l=>{ const isMe=l.idkey===me.idkey, has=!!l.commit;
+              return {name:l.name, isMe, text:has?l.commit:'Not set yet', canSet:isMe&&!has, onSet:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.sbCheckin(false); },
+                onOpen:()=>this.setState({sbWho:l.idkey}),
+                boxStyle:'width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;text-align:left;font-family:inherit;cursor:pointer;border-radius:12px;padding:12px 14px;min-height:64px;color:#0C1B2E;'+(has?'background:#fff;border:1px solid #DCE6F0':'background:#F8FAFC;border:1.5px dashed #C6D4E2'),
+                textStyle:'display:block;margin-top:3px;line-height:1.4;overflow-wrap:anywhere;'+(has?'font-weight:600;font-size:14px;color:#0C1B2E':'font-style:italic;font-size:13.5px;color:#7E8D9C')}; })}; });
+        /* All months: the Org Leaderboard. Team Score comes from the server. */
+        const scored=b?b.teams.filter(t=>t.leaders.length):[];
+        const hasScore=scored.some(t=>t.score!=null);
+        const lb=scored.slice().sort((x,y)=>((y.score==null?-1:y.score)-(x.score==null?-1:x.score))||y.wins-x.wins||x.name.localeCompare(y.name)).map((t,i)=>({
+          rank:String(i+1), name:t.name, isMine:!!mine&&t.name===mine.name, leaders:String(t.leaders.length),
+          score:t.score==null?'\u2014':String(t.score), raw:t.possible?(t.kept+' of '+t.possible+' kept \u00b7 '+t.raw+'% raw'):'Nothing rated yet',
+          barStyle:'display:block;height:100%;border-radius:999px;background:#3E9E6A;width:'+(t.score||0)+'%',
+          wins:String(t.wins), set:(t.set||0)+'/'+t.leaders.length,
+          rankStyle:'display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E;background:'+(['#FADA01','#D5DCE6','#E8C9A6'][i]||'#EAF1F8'),
+          rowStyle:'background:'+(!!mine&&t.name===mine.name?'#F2F8FD':'transparent')}));
+        /* A computer shows the year; a phone the last five months, ending on this one. */
+        const monthsAll=b?b.months.slice(W?0:-5):[], curIdx=monthsAll.length-1;
+        const head=monthsAll.map((m,i)=>({label:short(m), style:'padding:10px 2px;font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:'+(i===curIdx?'#0C1B2E':'#7E8D9C')+(i===curIdx?';background:#EAF4FB;border-radius:8px 8px 0 0':'')}));
+        const gridCards=teamsMineFirst.map(t=>({name:t.name, isMine:!!mine&&t.name===mine.name, hasGoal:!!t.goal, goal:t.goal||'',
+          winsLabel:t.wins+(t.wins===1?' win':' wins')+' \u203a', onWins:()=>this.setState({sb2Tab:'wins',sbFilter:'all'}), empty:!t.leaders.length,
+          rows:t.leaders.slice().sort((x,y)=>(y.idkey===me.idkey)-(x.idkey===me.idkey)||x.name.localeCompare(y.name)).map(l=>{ const isMe=l.idkey===me.idkey;
+            return {name:l.name, isMe, commit:l.commit||'Not set yet', commitStyle:'display:block;margin-top:2px;font-size:12px;line-height:1.35;font-style:italic;color:'+(l.commit?'#37475C':'#9DAAB8')+';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden',
+              onOpen:()=>this.setState({sbWho:l.idkey}),
+              kept:l.set4?(l.green4+'/'+l.set4):'\u2014',
+              cells:(l.months||[]).slice(-monthsAll.length).map((x,i)=>({dot:dotOf(x,22), style:'padding:9px 2px;text-align:center'+(i===curIdx?';background:#EAF4FB':''),
+                onOpen:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.setState({sbDotPeek:l.idkey+'|'+x.m}); },
+                label:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not rated yet':'no commitment')}))}; })}));
+        /* Wins: Mine, My team or Community, and a Celebrate on each. */
+        const wf=s.sbFilter||'all';
+        const winsOf=f=>b?b.feed.filter(w=>f==='mine'?w.mine:(f==='team'?(!!me.team&&w.team===me.team):true)):[];
+        const wlist=winsOf(wf);
+        const yearN=allLeaders.length?Math.max(...allLeaders.map(l=>l.streak||0)):0;
+        const daysLeft=(()=>{ if(!b) return 0; const d=new Date(this.sbNow()), end=new Date(d.getFullYear(),d.getMonth()+1,0); return Math.max(0,end.getDate()-d.getDate()); })();
+        const statsThis=b?[{l:'Commitments set',v:(b.totals.committed||0)+' of '+(b.totals.leaders||0)},{l:'Days left in '+monthName,v:String(daysLeft)},{l:'Wins logged',v:String(monthWins)+' \u203a',go:'wins'}]:[];
+        const statsAll=b?[{l:'Kept this year',v:b.totals.ft4==null?'\u2014':b.totals.ft4+'%'},{l:'Longest streak',v:yearN?yearN+' mo':'\u2014'},{l:'On track',v:b.totals.onTrack==null?'\u2014':b.totals.onTrack+'%'},{l:'Quarter wins',v:String(b.totals.wins),go:'wins'}]:[];
+        const meRow2=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
+        v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
+          classicBack:v2&&!!s.sb2Classic, onBack:()=>this.setState({sb2Classic:false}),
+          canClassic:!!me.isAdmin, onClassic:()=>this.setState({sb2Classic:true}),
+          isCommit:tab==='commit', isWins:tab==='wins', isThis:tab==='commit'&&range==='this', isAll:tab==='commit'&&range==='all',
+          tabCommitStyle:seg(tab==='commit'), tabWinsStyle:seg(tab==='wins'), winsBadge:String(monthWins),
+          onTabCommit:()=>this.setState({sb2Tab:'commit'}), onTabWins:()=>this.setState({sb2Tab:'wins'}),
+          thisStyle:tog(range==='this'), allStyle:tog(range==='all'),
+          onThis:()=>this.setState({sbMonthView:'this'}), onAll:()=>this.setState({sbMonthView:'all'}),
+          sub:tab==='wins'?(monthName+' '+(b?b.month.slice(0,4):'')+' \u00b7 '+monthWins+(monthWins===1?' win':' wins')+' logged'):(range==='this'?(monthName+' '+(b?b.month.slice(0,4):'')):((b?b.month.slice(0,4):'')+' \u00b7 All months')),
+          stats:(range==='this'?statsThis:statsAll).map(x=>({label:x.l, value:x.v, isLink:!!x.go, noLink:!x.go, onTap:()=>{ if(x.go) this.setState({sb2Tab:'wins',sbFilter:'all'}); }})),
+          /* This month */
+          monthHead:monthName+' commitments',
+          me:{show:!!b&&!!meRow2, team:me.team||'', hasGoal:!!(mine&&mine.goal), noGoal:!(mine&&mine.goal), goal:(mine&&mine.goal)||'', label:'Your '+monthName+' commitment toward it',
+            noGoalLabel:'Your '+monthName+' commitment', has:!!(meRow2&&meRow2.commit), text:(meRow2&&meRow2.commit)||'Not set yet',
+            textStyle:'margin:6px 0 0;line-height:1.4;overflow-wrap:anywhere;'+((meRow2&&meRow2.commit)?'font-weight:800;font-size:18px;color:#0C1B2E':'font-style:italic;font-size:17px;color:#7E8D9C'),
+            canSet:!!meRow2&&!meRow2.commit, onSet:()=>this.sbCheckin(false), onRecord:()=>this.setState({sbWho:me.idkey,sbMonthView:'all'})},
+          chips:[{k:'',l:'All teams'}].concat(teamsMineFirst.map(t=>({k:t.name,l:this.sbShort(t.name)}))).map(x=>({label:x.l,style:chip2(filt2===x.k),onTap:()=>this.setState({sb2Filter:x.k})}))
+            .concat(unsetN?[{label:'Not set yet \u00b7 '+unsetN,style:chip2(filt2==='-unset'),onTap:()=>this.setState({sb2Filter:filt2==='-unset'?'':'-unset'})}]:[]),
+          cards:thisCards,
+          /* All months */
+          hasScore, noScore:!!b&&!hasScore, lb, howOpen:!!s.sb2How, howLabel:s.sb2How?'Hide how Team Score works':'How is Team Score worked out? \u203a', onHow:()=>this.setState({sb2How:!s.sb2How}),
+          head, gridCards, 
+          /* Wins */
+          filters:[['mine','Mine'],['team','My team'],['all','Community']].map(x=>({label:x[1]+' \u00b7 '+winsOf(x[0]).length,
+            style:'min-height:48px;border:none;border-radius:999px;padding:0 18px;font-family:inherit;font-weight:800;font-size:13.5px;cursor:pointer;white-space:nowrap;'+(wf===x[0]?'background:#0C2647;color:#fff':'background:#fff;color:#0C1B2E;box-shadow:inset 0 0 0 1.5px #C6D4E2'),
+            onTap:()=>this.setState({sbFilter:x[0]})})),
+          winsEmpty:!!b&&!wlist.length, winsHas:wlist.length>0,
+          emptyTitle:wf==='mine'?'Your first win of the quarter is waiting':(wf==='team'?((me.team?this.sbShort(me.team):'Your team')+' has no wins logged yet this quarter'):'No wins yet this quarter'),
+          monthWins:String(monthWins), bannerKicker:(monthName+' '+(b?b.month.slice(0,4):'')).toUpperCase(),
+          bannerTitle:monthWins===1?'Win worth celebrating':'Wins worth celebrating',
+          wins:wlist.map(w=>{ const n=w.cheers||0, mineW=!!w.mine;
+            const numTxt=w.num==null?'':(w.unit==='dollars'?'$'+Number(w.num).toLocaleString():(w.unit==='percent'?w.num+'%':Number(w.num).toLocaleString()));
+            return {text:w.text, hasNum:!!numTxt, num:numTxt, name:mineW?'You':w.name, initials:initials(w.name), meta:(w.team?this.sbShort(w.team)+' \u00b7 ':'')+this.sbAgo(w.at,b.now),
+              canCheer:!mineW, isOwn:mineW, ownCheers:n?(n+(n===1?' person celebrated this':' people celebrated this')):'Your win',
+              cheerLabel:'Celebrate'+(n?' \u00b7 '+n:''), cheered:w.cheered?'true':'false',
+              cheerStyle:'display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;color:#0C1B2E;border:1.5px solid #FADA01;background:'+(w.cheered?'#FADA01':'#FFFBEA'),
+              onCheer:()=>{ if(this._sbCheer) return; this._sbCheer=true; this.sbAct({action:'cheer',id:w.id}).then(()=>{ this._sbCheer=false; }); },
+              canEdit:!!w.canEdit, canHide:!!me.isAdmin&&!w.canEdit, hasActions:!!w.canEdit||!!me.isAdmin,
+              onEdit:()=>this.sbOpenSheet('win',w), onDelete:()=>this.sbDeleteWin(w), onHide:()=>this.sbHideWin(w)}; }),
+          onLog:()=>this.sbOpenSheet('win') }; }catch(e){ try{ console.warn('new scoreboard',e); }catch(e2){} v.sb2={on:false,off:true,classicBack:false,canClassic:false}; }
       /* The call screen: everyone's commitment from last month and what they
          scored, on one page, with this month's beside it. Each person scores
          their own with one tap; an admin sends each step from here and shows
@@ -25842,6 +26185,13 @@ class Component extends DCLogic {
         return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
           +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
       onToggleSb:()=>this.stageOrg(o.code,{scoreboardEnabled:!this.orgVal(o,'scoreboardEnabled',false)}),
+      /* The new Scoreboard design: off until turned on here, per organization. */
+      sbOnNow:!!this.orgVal(o,'scoreboardEnabled',false),
+      sb2Label:this.orgVal(o,'sbDesign2',false)?'New Scoreboard design is ON':'New Scoreboard design is OFF',
+      sb2Style:(()=>{ const on=!!this.orgVal(o,'sbDesign2',false);
+        return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
+          +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
+      onToggleSb2:()=>this.stageOrg(o.code,{sbDesign2:!this.orgVal(o,'sbDesign2',false)}),
       /* The switch shows what Save will store, like the others: a tap that has
          not been saved yet counts. */
       orgsTabLabel:this.orgsTabOn(Object.assign({},o,{orgsTabEnabled:this.orgVal(o,'orgsTabEnabled',undefined)}))?'Organizations list is ON':'Organizations list is OFF',
@@ -25963,6 +26313,9 @@ class Component extends DCLogic {
           ciOn:!!this.orgVal(o,'scoreboardEnabled',false)&&!!this.orgVal(o,'checkinOn',false),
           ciLabel:this.orgVal(o,'checkinOn',false)?'Monthly check-in and halfway pop-ups are ON':'Monthly check-in and halfway pop-ups are OFF',
           ciStyle:sw(!!this.orgVal(o,'checkinOn',false)), onToggleCi:()=>this.stageOrg(code,{checkinOn:!this.orgVal(o,'checkinOn',false)}),
+          /* The new Scoreboard design: off until turned on here, per organization. */
+          sb2Label:this.orgVal(o,'sbDesign2',false)?'New Scoreboard design is ON':'New Scoreboard design is OFF',
+          sb2Style:sw(!!this.orgVal(o,'sbDesign2',false)), onToggleSb2:()=>this.stageOrg(code,{sbDesign2:!this.orgVal(o,'sbDesign2',false)}),
           ...(()=>{ const at=Number(this.orgVal(o,'checkinAt',0))||0, d=at?new Date(at):null, p2=n=>String(n).padStart(2,'0');
             const date=d?(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())):'', time=d?(p2(d.getHours())+':'+p2(d.getMinutes())):'11:00';
             const put=(dt,tm)=>{ const t=dt?new Date(dt+'T'+(tm||'11:00')).getTime():0; this.stageOrg(code,{checkinAt:isFinite(t)?t:0}); };
@@ -27989,7 +28342,7 @@ class Component extends DCLogic {
     // On desktop, the Scoreboard trades the usual tab list for a single
     // "Return to Resources" entry in the very same sidebar — the sidebar
     // itself, its width and position never change, just what's inside it.
-    const navDef=(W&&v.onScoreboard)
+    const navDef=(W&&v.onScoreboard&&!this.sb2On())
       ? [{k:'hub',g:'←',l:'Return to Resources',v:'hub',ht:'events',n:0}]
       : isAdminOnly
       ? [{k:'studio',g:'⚙',l:'Studio',v:'admin',n:0}]
