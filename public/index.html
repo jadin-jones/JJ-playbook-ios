@@ -4793,6 +4793,17 @@ sc-if,sc-for{display:none!important}
 </div>
 </section>
 </sc-if>
+<sc-if value="{{ sb2.stand.show }}" hint-placeholder-val="{{ false }}">
+<section class="jjsoft" style="padding:16px 20px 14px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap"><div style="font-weight:700;font-size:18px;color:#0C1B2E">Team standings</div><span style="font-size:12.5px;color:#7E8D9C">Ranked by commitments kept</span></div>
+<div style="margin-top:8px">
+<sc-for list="{{ sb2.stand.rows }}" as="st" hint-placeholder-count="4">
+<div style="{{ st.rowStyle }}"><span style="{{ st.rankStyle }}">{{ st.rank }}</span><span style="flex:0 1 180px;min-width:0;font-weight:800;font-size:14.5px;color:#0C1B2E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ st.name }}</span><span style="flex:1 1 120px;height:8px;border-radius:999px;background:#EAF1F8;overflow:hidden"><span style="{{ st.barStyle }}"></span></span><span style="flex:none;min-width:52px;text-align:right;font-weight:800;font-size:16px;color:#0C2647">{{ st.pct }}</span></div>
+</sc-for>
+</div>
+<sc-if value="{{ sb2.stand.hasMsg }}" hint-placeholder-val="{{ false }}"><div style="margin-top:12px;padding-top:12px;border-top:1px solid #EEF3F8;font-size:13.5px;line-height:1.5;color:#37475C">{{ sb2.stand.msg }}</div></sc-if>
+</section>
+</sc-if>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-top:6px">
 <div style="font-weight:700;font-size:18px;color:#0C1B2E">Monthly commitments <span style="font-weight:500;font-size:13px;color:#7E8D9C">{{ sb2.sheet.year }}</span></div>
 <div style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#5A6B7E">
@@ -21796,6 +21807,22 @@ class Component extends DCLogic {
               {n:'3', title:'Share', text:qw+(qw===1?' win':' wins')+' logged this quarter. Live in the session or any time.', isBtn:true, isLink:false, btn:'+ Log a win', onTap:()=>this.sbOpenSheet('win')},
               {n:'4', title:'Follow up', text:'Your coach checks in mid-month.', isLink:true, isBtn:false, btn:'See all wins \u203a', onTap:()=>this.setState({sb2Tab:'wins',sbFilter:'all'})},
               {n:'5', title:'Commit', text:callTxt?('Next call '+callTxt+': score '+monthName+', set the next one.'):('On the next call: score '+monthName+', set the next one.'), isBtn:false, isLink:false, btn:'', onTap:()=>{}}]}; })(),
+          /* Team standings, and what this leader's commitment does for their team. */
+          stand:(()=>{ const sc=byScore.filter(t=>t.raw!=null); if(!sc.length) return {show:false,rows:[],hasMsg:false,msg:''};
+            const rows=sc.map((t,i)=>{ const mineT=!!mine&&t.name===mine.name;
+              return {rank:String(i+1), name:t.name, pct:t.raw+'%',
+                barStyle:'display:block;height:100%;border-radius:999px;background:'+(i===0?'#FADA01':(mineT?'#00A3E0':'#9DB6CE'))+';width:'+t.raw+'%',
+                rankStyle:'flex:none;display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#0C1B2E;background:'+(i===0?'#FADA01':'#EAF1F8'),
+                rowStyle:'display:flex;align-items:center;gap:12px;padding:7px 10px;margin:0 -10px;border-radius:10px;'+(mineT?'background:#EAF6FC':'')}; });
+            let msg='';
+            if(mine&&mine.possible!=null){ const K=mine.kept||0, P=mine.possible||0, myIdx=sc.findIndex(t=>t.name===mine.name), tn=this.sbShort(mine.name);
+              const g=Math.round((K+1)*100/(P+1)), r=Math.round(K*100/(P+1));
+              const above=myIdx>0?sc[myIdx-1]:null, passed=sc.filter(t=>t.name!==mine.name&&t.raw<g&&t.raw>=(mine.raw||0));
+              const has=!!(meRow2&&meRow2.commit);
+              if(myIdx===0) msg=tn+' leads the group. '+(has?'Keep your '+monthName+' commitment and the team holds first.':'Your '+monthName+' commitment helps the team hold first.');
+              else if(myIdx>0) msg=tn+' is '+ordN(myIdx+1)+'. '+(has?('Keep your '+monthName+' commitment and the team moves to '+g+'%'+(above&&g>=above.raw?(g===above.raw?', tied with '+this.sbShort(above.name):', past '+this.sbShort(above.name)):'')+'. Miss it and it drops to '+r+'%.'):('Your team is counting on your '+monthName+' commitment.'));
+              else msg='Your team gets on the board once its first commitments are scored.'; }
+            return {show:true, rows, hasMsg:!!msg, msg}; })(),
           sheet:(()=>{ const yr=b?b.month.slice(0,4):'', cur=b?b.month:'';
             const ms=[]; for(let i=1;i<=12;i++) ms.push(yr+'-'+String(i).padStart(2,'0'));
             const colBg=m=>m===cur?';background:#F2F8FD':'';
