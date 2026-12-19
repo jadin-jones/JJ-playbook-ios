@@ -4768,7 +4768,7 @@ sc-if,sc-for{display:none!important}
 <div style="display:flex;gap:2px;justify-content:center;flex-wrap:wrap;border-top:1px solid #EEF3F8;padding-top:12px">
 <sc-for list="{{ sb2.record.months }}" as="rm" hint-placeholder-count="6"><button sc-camel-on-click="{{ rm.onOpen }}" aria-label="{{ rm.aria }}" style="{{ rm.colStyle }};border:0;font-family:inherit;cursor:pointer"><span style="{{ rm.labStyle }}">{{ rm.label }}</span><span style="{{ rm.dot.style }}">{{ rm.dot.mark }}</span><span style="{{ rm.subStyle }}">{{ rm.sub }}</span></button></sc-for>
 </div>
-<div style="text-align:center;font-size:12px;color:#7E8D9C;margin-top:6px">One commitment a month, scored on the next call. Tap a month to see it.</div>
+<div style="text-align:center;font-size:12px;color:#7E8D9C;margin-top:6px">Scored green, yellow or red on each call. Green counts 1, yellow &frac12;. Finish a red or yellow one late and it counts as kept.</div>
 </section>
 </sc-if>
 <sc-if value="{{ sb2.call.open }}" hint-placeholder-val="{{ false }}">
@@ -21247,7 +21247,8 @@ class Component extends DCLogic {
          Shown once any earlier month has a commitment, so a first month is
          not a row of empty rings. */
       const DOT={green:['#3E9E6A','#fff','\u2713'],yellow:['#FADA01','#0C1B2E','~'],red:['#D5502B','#fff','\u2715']};
-      const dotOf=(x,sz)=>{ const d=DOT[x.rating], base='flex:none;box-sizing:border-box;width:'+sz+'px;height:'+sz+'px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:'+Math.round(sz*.58)+'px;font-weight:900;line-height:1;';
+      const dotOf=(x,sz)=>{ if(x&&x.late&&(x.rating==='red'||x.rating==='yellow')){ const bs='flex:none;box-sizing:border-box;width:'+sz+'px;height:'+sz+'px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:'+Math.round(sz*.58)+'px;font-weight:900;line-height:1;'; return {mark:'\u2713',style:bs+'background:#fff;color:#3E9E6A;border:2px solid #3E9E6A'}; }
+        const d=DOT[x.rating], base='flex:none;box-sizing:border-box;width:'+sz+'px;height:'+sz+'px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:'+Math.round(sz*.58)+'px;font-weight:900;line-height:1;';
         return d?{mark:d[2],style:base+'background:'+d[0]+';color:'+d[1]}
           :x.set?{mark:'',style:base+'border:1.5px dashed #9DAAB8'}
           :{mark:'',style:base+'background:#fff;border:1.5px solid #D8E2EC'}; };
@@ -21584,8 +21585,11 @@ class Component extends DCLogic {
         const chip2=on=>'flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;font-family:inherit;font-weight:700;font-size:12.5px;white-space:nowrap;cursor:pointer;border:1px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#0C1B2E');
         const initials=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
         const pastOf=l=>(l.months||[]).slice(0,-1).filter(x=>x.set);
-        const keptN=l=>pastOf(l).filter(x=>x.rating==='green').length;
-        const bestOf=l=>{ let best=0, run=0; pastOf(l).forEach(x=>{ run=x.rating==='green'?run+1:0; if(run>best) best=run; }); return best; };
+        /* Kept, by credit: green 1, yellow a half, red 0, a red or yellow won back on the next call 1. */
+        const creditOf=x=>x.rating==='green'||(x.late&&(x.rating==='red'||x.rating==='yellow'))?1:(x.rating==='yellow'?0.5:0);
+        const keptN=l=>pastOf(l).reduce((a,x)=>a+creditOf(x),0);
+        const fmtN=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace(/\.0$/,'');
+        const bestOf=l=>{ let best=0, run=0; pastOf(l).forEach(x=>{ run=creditOf(x)===1?run+1:0; if(run>best) best=run; }); return best; };
         const teamsMineFirst=b?(mine?[mine]:[]).concat(b.teams.filter(t=>!mine||t.name!==mine.name)):[];
         const leaderRank=(l,isMe)=>isMe?0:(l.commit?2:1);
         /* This month: which teams are open. Your team and the biggest start open. */
@@ -21628,14 +21632,14 @@ class Component extends DCLogic {
         const gridCards=teamsMineFirst.map(t=>({name:t.name, isMine:!!mine&&t.name===mine.name, hasGoal:!!t.goal, goal:t.goal||'',
           winsLabel:t.wins+(t.wins===1?' win':' wins')+' \u203a', onWins:()=>this.setState({sb2Tab:'wins',sbFilter:'all'}), empty:!t.leaders.length,
           /* The team's line under its leaders: kept of set, month by month. */
-          hasRows:t.leaders.length>0, hasFoot:t.leaders.length>1, setLine:(()=>{ const lm=t.leaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.filter(x=>x.rating==='green').length;
-            return (lm.length?(lastName+': '+lk+' of '+lm.length+' kept'):('Nothing scored for '+lastName))+(t.possible?' \u00b7 '+t.kept+' of '+t.possible+' kept this year ('+t.raw+'%)':''); })(), footKept:t.possible?(t.kept+'/'+t.possible):'\u2014',
+          hasRows:t.leaders.length>0, hasFoot:t.leaders.length>1, setLine:(()=>{ const lm=t.leaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0);
+            return (lm.length?(lastName+': '+fmtN(lk)+' of '+lm.length+' kept'):('Nothing scored for '+lastName))+(t.possible?' \u00b7 '+fmtN(t.kept)+' of '+t.possible+' kept so far ('+t.raw+'%)':''); })(), footKept:t.possible?(t.kept+'/'+t.possible):'\u2014',
           foot:monthsAll.map((m,i)=>{ const ls=t.leaders.map(l=>(l.months||[]).find(x=>x.m===m)).filter(x=>x&&x.set), k=ls.filter(x=>x.rating==='green').length, cur=i===curIdx;
             return {t:!ls.length?'':(cur?ls.length+' set':k+'/'+ls.length), style:'padding:8px 2px;text-align:center;font-size:11px;font-weight:800;color:'+(cur?'#00709C':(ls.length&&k===ls.length?'#2D7A50':'#5A6B7E'))+(cur?';background:#F2F8FD':'')}; }),
           rows:t.leaders.slice().sort((x,y)=>(y.idkey===me.idkey)-(x.idkey===me.idkey)||x.name.localeCompare(y.name)).map(l=>{ const isMe=l.idkey===me.idkey;
             const pp=pastOf(l), kk=keptN(l), bb=bestOf(l);
             return {name:l.name, isMe, now:l.commit||(monthName+' commitment comes on the call'), initials:initials(l.name),
-              meta:(pp.length?(kk+' of '+pp.length+(pp.length===1?' month':' months')+' kept'):'No months scored yet')+((l.streak||0)>=2?' \u00b7 '+l.streak+' in a row':''),
+              meta:(pp.length?(fmtN(kk)+' of '+pp.length+(pp.length===1?' month':' months')+' kept'):'No months scored yet')+((l.streak||0)>=2?' \u00b7 '+l.streak+' in a row':''),
               avStyle:'flex:none;display:inline-flex;width:36px;height:36px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#0C1B2E;background:'+(isMe?'#FADA01':'#EAF1F8'),
               nowStyle:'display:block;margin-top:10px;line-height:1.45;overflow-wrap:anywhere;'+(l.commit?'font-weight:600;font-size:14.5px;color:#0C1B2E':'font-style:italic;font-size:14px;color:#9DAAB8'),
               mini:(l.months||[]).slice(-4,-1).map(x=>({dot:dotOf(x,18), label:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not scored yet':'no commitment'), onOpen:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.setState({sbDotPeek:l.idkey+'|'+x.m}); }})),
@@ -21711,7 +21715,7 @@ class Component extends DCLogic {
         const nowD=new Date(this.sbNow()), dim=new Date(nowD.getFullYear(),nowD.getMonth()+1,0).getDate(), dom=nowD.getDate();
         const ring=(pct,col,bg)=>'flex:none;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient('+col+' 0 '+pct+'%,'+(bg||'#EAF1F8')+' 0)';
         const sessTxt=ci2.at&&ci2.at>this.sbNow()?new Date(ci2.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
-        const RL2={green:['Done','#3E9E6A'],yellow:['Partly done','#B48A00'],red:['Missed','#D5502B']};
+        const RL2={green:['Green','#3E9E6A'],yellow:['Yellow','#B48A00'],red:['Red','#D5502B']};
         const monthWinsMine=monthFeed.filter(w=>w.mine).length;
         const loop={show:!!meRow2, monthName, t1:'My '+monthName+' commitment', t3:'My '+lastName+' score',
           commitHas:!!(meRow2&&meRow2.commit), commitNone:!(meRow2&&meRow2.commit), commitText:(meRow2&&meRow2.commit)||'',
@@ -21726,17 +21730,17 @@ class Component extends DCLogic {
           scoreNote:!lastMe?'No commitment last month, so nothing to score yet.':(lastMe.rating?'Scored on the call. It counts toward your record and your team\u2019s.':('You will score it on the call'+(sessTxt?' ('+sessTxt+')':'')+'.'))};
         const myBest=meRow2?bestOf(meRow2):0;
         const record={show:!!meRow2, best:String(myBest), bestUnit:myBest===1?'month':'months', streakUnit:myStreak===1?'month':'months', pct:(myPast.length?Math.round(myKept*100/myPast.length):0)+'%', ringStyle:ring(myPast.length?Math.round(myKept*100/myPast.length):0,'#00A3E0').replace(/92px/g,'140px'),
-          kept:myPast.length?(myKept+' of '+myPast.length+(myPast.length===1?' month':' months')):'No months scored yet', streak:String(myStreak), wins:String(myQWins),
+          kept:myPast.length?(fmtN(myKept)+' of '+myPast.length+(myPast.length===1?' month':' months')):'No months scored yet', streak:String(myStreak), wins:String(myQWins),
           months:meRow2?(meRow2.months||[]).slice(-monthsAll.length).map(x=>{ const cur=x.m===(b&&b.month);
             return {label:short(x.m), dot:dotOf(x,26), onOpen:()=>this.setState({sbDotPeek:me.idkey+'|'+x.m}),
               aria:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not scored yet':'no commitment'),
               colStyle:'flex:1 0 40px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 8px;border-radius:8px;background:'+(cur?'#EAF4FB':'transparent'),
               labStyle:'font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:'+(cur?'#0C1B2E':'#9DAAB8'),
-              sub:cur?(x.set?'In progress':'Not set'):(x.rating==='green'?'Done':x.rating==='yellow'?'Partly':x.rating==='red'?'Missed':x.set?'To score':'\u2014'),
-              subStyle:'font-size:10.5px;font-weight:700;color:'+(cur?'#00709C':x.rating==='green'?'#2D7A50':x.rating==='yellow'?'#8A6400':x.rating==='red'?'#A33A1C':'#9DAAB8')}; }):[]};
+              sub:cur?(x.set?'In progress':'Not set'):(x.late&&(x.rating==='red'||x.rating==='yellow')?'Won back':x.rating==='green'?'Green':x.rating==='yellow'?'Yellow':x.rating==='red'?'Red':x.set?'To score':'\u2014'),
+              subStyle:'font-size:10.5px;font-weight:700;color:'+(cur?'#00709C':(x.late||x.rating==='green')?'#2D7A50':x.rating==='yellow'?'#8A6400':x.rating==='red'?'#A33A1C':'#9DAAB8')}; }):[]};
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
-          loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.filter(x=>x.rating==='green').length, sc=lm.filter(x=>x.rating).length;
-            return lm.length?('The group kept '+lk+' of '+lm.length+' '+lastName+' commitments'+(sc<lm.length?' ('+(lm.length-sc)+' still to score)':'')):'Follow-through shows here once a month has been scored'; })(),
+          loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0), sc=lm.filter(x=>x.rating).length;
+            return lm.length?('The group kept '+fmtN(lk)+' of '+lm.length+' '+lastName+' commitments'+(sc<lm.length?' ('+(lm.length-sc)+' still to score)':'')):'Follow-through shows here once a month has been scored'; })(),
           mycard, pulse, hl, hasHl:hl.length>0,
           contrib:contrib.slice(0,5).map((c,i)=>({rank:String(i+1), name:c.name, n:String(c.n), initials:initials(c.name==='You'?(me.name||'You'):c.name),
             label:c.n+(c.n===1?' win':' wins'), rankStyle:'flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0C1B2E;background:'+(i?'#EAF1F8':'#FADA01')})),

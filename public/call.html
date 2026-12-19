@@ -123,7 +123,7 @@ button[disabled]{opacity:.55;cursor:default}
 (function(){
   var qs=new URLSearchParams(location.search), CODE=(qs.get('c')||'').toUpperCase(), T=qs.get('t')||'', V=qs.get('v')||'';
   var app=document.getElementById('app'), info=null, person=null, typed='', draft='', busy=false, err='', gone='';
-  var RL={green:'Done',yellow:'Partly done',red:'Missed'}, RC={green:'#3E9E6A',yellow:'#E0A100',red:'#D5502B'};
+  var RL={green:'Green \u00b7 Done',yellow:'Yellow \u00b7 Partly done',red:'Red \u00b7 Missed'}, RC={green:'#3E9E6A',yellow:'#E0A100',red:'#D5502B'};
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function mname(m){ return new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'long'}); }
   function api(body,name){
@@ -143,6 +143,15 @@ button[disabled]{opacity:.55;cursor:default}
     busy=true; err=''; render();
     api({who:person.who,name:person.name,action:'commit',text:t}).then(function(j){ busy=false; if(j.ok){ info=j; person=j.person||person; } else if(j.code==='set'){ err=''; find2(); return; } else fail(j); render(); })
       .catch(function(){ busy=false; err='That did not save. Check your connection and tap again.'; render(); }); }
+  /* Winning back the month before last: finished late, so it counts as kept. */
+  function late(){ if(busy||!person) return; busy=true; err=''; render();
+    api({who:person.who,name:person.name,action:'late'}).then(function(j){ busy=false; if(j.ok){ info=j; person=j.person||person; } else if(j.code==='late'){ err=''; find2(); return; } else fail(j); render(); })
+      .catch(function(){ busy=false; err='That did not go through. Check your connection and try again.'; render(); }); }
+  function backCard(){ var bk=person&&person.back; if(!bk||!info.prev2) return ''; var m2=mname(info.prev2);
+    if(bk.late) return '<div class="card done" style="margin-top:12px"><div class="label">'+esc(m2)+' \u00b7 won back</div><div class="commit">'+esc(bk.text)+'</div><div class="badge" style="background:#3E9E6A">Finished late \u00b7 counts as kept</div></div>';
+    return '<div class="card" style="margin-top:12px"><div class="label">Win back '+esc(m2)+'?</div><div class="commit">'+esc(bk.text)+'</div>'
+      +'<p class="hint">It was scored '+(bk.rating==='red'?'red':'yellow')+'. If you have finished it since, it counts as kept.</p>'
+      +'<button class="go" data-late="1"'+(busy?' disabled':'')+'>Yes, I finished it</button></div>'; }
   function find2(){ api(null,person.name).then(function(j){ if(j.ok&&j.person) person=j.person; render(); }).catch(function(){ render(); }); }
   function render(){
     var h='<img alt="Jadin | Jones" src="/assets/jj-lockup-alpha.png" style="display:block;height:44px;margin:0 0 22px;filter:brightness(0) invert(1)"><div class="kicker">'+esc(info?info.org+' \u00b7 Scoreboard':'Scoreboard')+'</div>';
@@ -171,10 +180,10 @@ button[disabled]{opacity:.55;cursor:default}
         +'<input id="nm" type="text" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="First and last name" value="'+esc(typed)+'">'
         +'<button class="go" data-find="1"'+(busy?' disabled':'')+'>'+(busy?'Finding you\u2026':'Continue')+'</button>'+(err?'<div class="err">'+esc(err)+'</div>':'')+'</div>';
     } else if(!person.last){
-      h+='<h1>Hi '+esc(person.name.split(' ')[0])+'</h1><div class="card"><b>There is no '+esc(last)+' commitment on record for you, so there is nothing to score.</b><p class="hint">You are all set.</p></div><button class="link" data-back="1">Not '+esc(person.name)+'?</button>';
+      h+='<h1>Hi '+esc(person.name.split(' ')[0])+'</h1><div class="card"><b>There is no '+esc(last)+' commitment on record for you, so there is nothing to score.</b><p class="hint">You are all set.</p></div>'+backCard()+'<button class="link" data-back="1">Not '+esc(person.name)+'?</button>';
     } else if(person.rating){
       h+='<h1>Thanks, '+esc(person.name.split(' ')[0])+'</h1><div class="card done"><div class="label">Your '+esc(last)+' commitment</div><div class="commit">'+esc(person.last)+'</div>'
-        +'<div class="badge" style="background:'+(RC[person.rating]||'#5A6B7E')+'">'+(RL[person.rating]?('Scored: '+RL[person.rating]):'Already scored')+'</div><p class="hint">It is on the Scoreboard. You can close this page.</p></div>';
+        +'<div class="badge" style="background:'+(RC[person.rating]||'#5A6B7E')+'">'+(RL[person.rating]?('Scored: '+RL[person.rating]):'Already scored')+'</div><p class="hint">It is on the Scoreboard. You can close this page.</p></div>'+backCard();
     } else {
       h+='<h1>Hi '+esc(person.name.split(' ')[0])+'. How did it go?</h1><div class="card"><div class="label">Your '+esc(last)+' commitment</div><div class="commit">'+esc(person.last)+'</div><div class="btns">'
         +['green','yellow','red'].map(function(k){return '<button data-rate="'+k+'" style="background:'+RC[k]+'"'+(busy?' disabled':'')+'>'+RL[k]+'</button>';}).join('')+'</div>'
@@ -188,6 +197,7 @@ button[disabled]{opacity:.55;cursor:default}
   app.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
     if(b.dataset.find){ var el=document.getElementById('nm'); if(el) typed=el.value; find(); }
     else if(b.dataset.rate) rate(b.dataset.rate);
+    else if(b.dataset.late) late();
     else if(b.dataset.save){ var c=document.getElementById('cm'); if(c) draft=c.value; save(); }
     else if(b.dataset.back){ person=null; typed=''; draft=''; err=''; render(); } });
   /* The results page (its own link): every organization, its goal, and how

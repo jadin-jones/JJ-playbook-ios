@@ -421,6 +421,15 @@ const call = async (who, method, body, code) => {
       assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).b.code, 'rated');
       assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Nope' })).s, 400);   // scoring only
       assert.strictEqual((await hc('gina@foth.com', 'GET')).b.me.last.rating, 'green');          // it is on the real board
+      /* winning back the month before last: only a Missed or Partly done one, once */
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'late' })).s, 404);   // nothing to win back
+      { const sbh = val('sb:' + H); sbh.commits['2027-08'] = Object.assign({}, sbh.commits['2027-08'], { [gina]: { text: 'Gina August', rating: 'red' } }); put('sb:' + H, sbh); }
+      p = await pub('GET', { code: H, t: tok, name: 'Gina' });
+      assert.deepStrictEqual(p.b.person.back, { text: 'Gina August', rating: 'red', late: false });
+      p = await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'late' });
+      assert.deepStrictEqual([p.s, p.b.person.back.late], [200, true]);
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'late' })).b.code, 'late');
+      assert.deepStrictEqual([val('sb:' + H).commits['2027-08'][gina].rating, val('sb:' + H).commits['2027-08'][gina].late], ['red', true]);
       /* the results page has its own key; the scoring key does not open it, and it cannot score */
       const vk = a.b.call.view; assert.ok(vk.length >= 20 && vk !== tok);
       assert.strictEqual((await pub('GET', { code: H, v: tok })).s, 404);
@@ -475,6 +484,16 @@ const call = async (who, method, body, code) => {
        counted against them), Tanduo 2 of 2. No adjustment for team size. */
     assert.deepStrictEqual([foth.kept, foth.possible, foth.raw, foth.score], [3, 4, 75, 75]);
     assert.deepStrictEqual([tan.kept, tan.possible, tan.raw, tan.score], [2, 2, 100, 100]);
+    /* Partly done counts a half; a missed month won back on the next call
+       counts as kept, and its rating stays Missed. */
+    sbv.commits[m1][t1].rating = 'yellow'; sbv.commits[m1][a2].late = true; put('sb:' + N, sbv);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    const foth2 = b.teams.find(t => t.name === 'Foth'), tan2 = b.teams.find(t => t.name === 'Tanduo');
+    assert.deepStrictEqual([foth2.kept, foth2.possible, foth2.raw], [4, 4, 100]);
+    assert.deepStrictEqual([tan2.kept, tan2.possible, tan2.raw], [1.5, 2, 75]);
+    const ben = foth2.leaders.find(l => l.idkey === a2), benM1 = ben.months.find(x => x.m === m1);
+    assert.deepStrictEqual([benM1.rating, benM1.late], ['red', true]);
+    sbv.commits[m1][t1].rating = 'green'; delete sbv.commits[m1][a2].late; put('sb:' + N, sbv);
     /* celebrating: someone else's win, once each, tapped again to take back */
     assert.strictEqual((await nc('a1@foth.com', 'POST', { action: 'cheer', id: wid })).b.code, 'own');
     w = await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });

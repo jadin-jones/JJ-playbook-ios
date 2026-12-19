@@ -49,6 +49,12 @@ const reply = (statusCode, body) => ({ statusCode, headers: HDR, body: JSON.stri
 const WIN_MAX = 140, COMMIT_MAX = 160, EDIT_MS = 24 * 3600 * 1000, WINS_PER_DAY = 20, FEED = 300;
 const UNITS = ['', 'dollars', 'count', 'percent'];
 const RATINGS = ['green', 'yellow', 'red'];
+/* How much a scored month counts toward "kept" (new design): Done 1, Partly
+   done a half, Missed nothing. A Missed or Partly done month that was won
+   back on the next call (finished late, the 'late' action on the scoring
+   link) counts as kept. The rating itself is never rewritten. */
+const LATE_CREDIT = 1;
+const creditOf = x => !x || !x.set ? 0 : x.rating === 'green' ? 1 : x.late ? LATE_CREDIT : x.rating === 'yellow' ? 0.5 : 0;
 
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -270,7 +276,7 @@ const PULSE = ['on', 'behind'];
 function keptOf(teams, pastOf) {
   teams.forEach(t => {
     t.kept = 0; t.possible = 0;
-    t.leaders.forEach(l => { const p = pastOf(l).filter(x => x.set); t.possible += p.length; t.kept += p.filter(x => x.rating === 'green').length; });
+    t.leaders.forEach(l => { const p = pastOf(l).filter(x => x.set); t.possible += p.length; t.kept += p.reduce((a, x) => a + creditOf(x), 0); });
     t.raw = t.possible ? Math.round(t.kept * 100 / t.possible) : null;
     t.score = t.raw;
   });
@@ -301,7 +307,7 @@ function board(c, sb, people, now) {
     const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '', pulse: (thisMonth[p.idkey] || {}).pulse || '',
       last: (lm && lm.rating) || '',
       wins: byLeader[p.idkey] || 0,
-      months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '', text: (e && e.text) || '' }; }) };
+      months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '', text: (e && e.text) || '', late: !!(e && e.late) }; }) };
     /* A leader's follow-through: of the commitments they set in the four
        months before this one, the share rated green. Streak: greens in a row,
        counting back from the latest of those commitments. */
@@ -637,7 +643,7 @@ async function publicCall(event, now, body) {
   const tok = mode === 'set' ? String(cl.set) : String((viewing ? cl.view : cl.token) || '');
   if (!mode || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
   const people = await roster(code, now), names = teamNames(org);
-  const month = monthOf(now), prev = monthsBack(now, 2)[0];
+  const month = monthOf(now), prev = monthsBack(now, 2)[0], prev2 = monthsBack(now, 3)[0];
   /* The results page: every organization with its goal, and each leader's
      commitment from last month with how it went. Read-only. */
   if (viewing) {
@@ -678,6 +684,13 @@ async function publicCall(event, now, body) {
         if (!e || !e.text) return reply(404, { error: 'There is no commitment from last month to score' });
         if (e.rating) return reply(409, { error: 'That one is already scored', code: 'rated' });
         e.rating = rating; e.ratedAt = now; e.ratedVia = 'link';
+      } else if (action === 'late') {
+        /* Winning back the month before last: it was Missed or Partly done,
+           and they have finished it since. Once, and only on the next call. */
+        const e = obj(sb.commits[prev2])[p.idkey];
+        if (!e || !e.text || ['red', 'yellow'].indexOf(e.rating) < 0) return reply(404, { error: 'There is nothing to win back' });
+        if (e.late) return reply(409, { error: 'That one is already won back', code: 'late' });
+        e.late = true; e.lateAt = now;
       } else return reply(400, { error: 'Unknown action' });
     });
     if (refused) return refused;
@@ -685,14 +698,16 @@ async function publicCall(event, now, body) {
   /* The page gets one person at a time: the one whose name was typed in
      full. It never lists who is in the program. */
   const sb = body ? await readSb(code) : sb0;
-  const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]);
+  const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]), l2 = obj(sb.commits[prev2]);
   const want = nameKey(body ? body.name : q.name);
   const hit = want ? people.filter(p => nameKey(p.name) === want) : [];
   const p = hit.length === 1 ? hit[0] : null;
   const person = !p ? null : mode === 'set'
     ? { who: pidOf(tok, p.idkey), name: p.name, commit: (tm[p.idkey] && tm[p.idkey].text) || '' }
-    : { who: pidOf(tok, p.idkey), name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '' };
-  return reply(200, { ok: true, mode, org: oneLine(org.name, 80), month, prev, asked: !!want, person, now });
+    : { who: pidOf(tok, p.idkey), name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '',
+        /* The month before last, when it can still be won back (or just was). */
+        back: (l2[p.idkey] && l2[p.idkey].text && ['red', 'yellow'].indexOf(l2[p.idkey].rating) >= 0) ? { text: l2[p.idkey].text, rating: l2[p.idkey].rating, late: !!l2[p.idkey].late } : null };
+  return reply(200, { ok: true, mode, org: oneLine(org.name, 80), month, prev, prev2, asked: !!want, person, now });
 }
 
 exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', async function (event) {
