@@ -4892,7 +4892,7 @@ sc-if,sc-for{display:none!important}
 <article class="jjwin">
 <sc-if value="{{ w.hasFace }}" hint-placeholder-val="{{ false }}"><img src="{{ w.face }}" alt="" style="flex:none;width:38px;height:38px;border-radius:50%;object-fit:cover"></sc-if><sc-if value="{{ w.noFace }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex:none;display:inline-flex;width:38px;height:38px;border-radius:50%;background:#FADA01;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0C1B2E">{{ w.initials }}</span></sc-if>
 <div style="flex:1;min-width:0">
-<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:800;font-size:14px;color:#0C1B2E">{{ w.name }}</span><span style="font-size:12px;color:#9DAAB8">{{ w.meta }}</span><sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span style="margin-left:auto;font-weight:900;font-size:15px;color:#0C1B2E">{{ w.num }}</span></sc-if></div>
+<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:800;font-size:14px;color:#0C1B2E">{{ w.name }}</span><span style="font-size:12px;color:#9DAAB8">{{ w.meta }}</span></div>
 <p style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</p>
 <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px">
 <sc-if value="{{ w.canCheer }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ w.onCheer }}" aria-pressed="{{ w.cheered }}" style="{{ w.cheerStyle }}">{{ w.cheerLabel }}</button></sc-if>
@@ -9455,6 +9455,7 @@ Or upload an image
 <sc-if value="{{ sbSheet.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="background:#EAF4FB;border:1px solid #B9D9EE;border-radius:14px;padding:12px 14px;margin-top:14px"><div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5A7A93">{{ sbSheet.goalLabel }}</div><div style="font-weight:700;font-size:15px;line-height:1.4;color:#0C1B2E;margin-top:4px">{{ sbSheet.goal }}</div></div></sc-if>
 <sc-if value="{{ sbSheet.notRate }}" hint-placeholder-val="{{ true }}"><textarea value="{{ sbSheet.text }}" sc-camel-on-change="{{ sbSheet.onText }}" maxlength="{{ sbSheet.maxLen }}" placeholder="{{ sbSheet.placeholder }}" rows="3" style="display:block;box-sizing:border-box;width:100%;margin-top:14px;border:2px solid #0C2647;border-radius:14px;padding:14px;font-family:inherit;font-size:17px;line-height:1.4;color:#0C1B2E;background:#fff;resize:none;min-height:104px"></textarea></sc-if>
 <sc-if value="{{ sbSheet.isCommit }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#37475C;margin:12px 0 0;line-height:1.5">{{ sbSheet.commitNote }}</p></sc-if>
+<sc-if value="{{ sbSheet.isWinForm }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px;color:#5A6B7E;margin:10px 0 0;line-height:1.5">Everyone in the community sees this. Keep it shareable: no dollar figures, pricing, client names or confidential details.</p></sc-if>
 <sc-if value="{{ sbSheet.hasErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;font-weight:700;color:#D5502B;margin:12px 0 0;line-height:1.45">{{ sbSheet.err }}</p></sc-if>
 <button sc-camel-on-click="{{ sbSheet.onSubmit }}" style="{{ sbSheet.submitStyle }}">{{ sbSheet.submitLabel }}</button>
 <sc-if value="{{ sbSheet.canCancel }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ sbSheet.onCancel }}" style="width:100%;margin-top:6px;background:none;color:#7E8D9C;border:none;padding:14px;font-family:inherit;font-weight:700;font-size:14px;min-height:48px;cursor:pointer">{{ sbSheet.cancelLabel }}</button></sc-if>
@@ -22026,7 +22027,7 @@ class Component extends DCLogic {
         canCancel:!s.sbForce||!!s.sbSheetErr||(isCommit&&!(b&&b.mode==='send')), cancelLabel:(s.sbForce&&isCommit)?'Not yet. I\u2019ll set it later':(s.sbForce?'Close for now':'Cancel'), pulseText:me.commit||'',
         onPulseOn:async()=>{ if(await this.sbAct({action:'pulse',value:'on'},'Thanks. Keep going')) this.sbCloseSheet(); else this.setState({sbSheetErr:'That did not save. Try again.'}); },
         onPulseBehind:async()=>{ if(await this.sbAct({action:'pulse',value:'behind'},'Thanks for the honesty. There is still time')) this.sbCloseSheet(); else this.setState({sbSheetErr:'That did not save. Try again.'}); },
-        isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate,
+        isDone:kind==='done', isForm:kind==='win'||kind==='commit'||isRate, isCommit, isRate, notRate:!isRate, isWinForm:kind==='win',
         rateText:(me.toRate||me.last||{}).text||'',
         hasStep:!!s.sbStep&&(isRate||isCommit), stepLabel:'Step '+(s.sbStep||'1')+' of 2',
         hasGoal:isCommit&&!!(mine&&mine.goal), goalLabel:'Your team\u2019s goal'+(mine?' \u00b7 '+this.sbShort(mine.name):''), goal:(mine&&mine.goal)||'',
