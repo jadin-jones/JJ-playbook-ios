@@ -643,7 +643,7 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:#EAF1F8;overflow:hidden}
 .jjsb .jjstrip>*{background:#fff;padding:16px 18px;min-width:0}
 .jjsb .jjstrip-d{background:rgba(255,255,255,.12);border-top:1px solid rgba(255,255,255,.12);border-radius:0 0 16px 16px}
-.jjsb .jjstrip-d>*{background:#0C2647;color:#fff}
+.jjsb .jjstrip-d>*{background:rgba(10,31,58,.92);color:#fff}
 .jjsb .jjstrip-d .jjlab{color:#8FD3F4}
 .jjsb .jjstrip-d .jjsub{color:#C6D4E2}
 .jjsb .jjcell-btn{display:block;margin:0;border:0;border-radius:0;padding:16px 18px;line-height:normal;font-size:inherit;text-align:left;font-family:inherit;color:inherit;cursor:pointer}
@@ -663,6 +663,16 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjgrid>*{border:1px solid #DCE6F0;border-radius:12px;background:#fff}
 .jjsb .jjmeta{display:flex;flex-wrap:wrap;margin-top:7px}
 .jjsb .jjmeta>span+span::before{content:"\00B7";margin:0 7px;color:#9DAAB8;font-weight:400}
+.jjsb .jjloop{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+.jjsb .jjstep{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:16px;min-height:210px}
+.jjsb .jjstep-h{display:flex;align-items:center;gap:9px;font-weight:900;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#0C1B2E}
+.jjsb .jjstep-n{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;background:#FADA01;color:#0C1B2E;font-size:12px;letter-spacing:0}
+.jjsb .jjstep-p{margin:0;font-size:12.5px;line-height:1.5;color:#7E8D9C}
+.jjsb .jjbar{display:block;width:100%;box-sizing:border-box;background:#FADA01;color:#0C1B2E;border:0;border-radius:8px;min-height:46px;padding:0 16px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.jjsb .jjbar-l{background:#FFF4B8}
+.jjsb .jjbar-off{background:#FFF4B8;color:#9A8A3A;cursor:default}
+.jjsb .jjpick{flex:1;min-height:42px;background:#fff;border:1px solid #C6D4E2;border-radius:6px;font-family:inherit;font-weight:700;font-size:12.5px;color:#0C1B2E;cursor:pointer}
+.jjsb .jjpick[aria-pressed="true"]{background:#0C2647;border-color:#0C2647;color:#fff}
 .jjsb .jjtext{background:none;border:0;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#00709C;cursor:pointer}
 
 @keyframes jjSplashOut{to{opacity:0;visibility:hidden}}
@@ -4699,24 +4709,63 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ sb2.on }}" hint-placeholder-val="{{ false }}">
 <div class="jjsb" style="padding-bottom:90px;display:flex;flex-direction:column;gap:22px">
-<section style="background:#0C2647;border-radius:16px;color:#fff;overflow:hidden">
-<div style="padding:22px 24px;display:flex;align-items:center;gap:18px 28px;flex-wrap:wrap">
-<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px">
-<sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div><div class="jjk jjk-d">Team goal &nbsp;|&nbsp; {{ sb2.top.team }}</div><div style="font-weight:600;font-size:15.5px;line-height:1.45;margin-top:8px;color:#DDE7F1;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></div></sc-if>
-<div><div class="jjk jjk-y">{{ sb2.top.label }}</div><p style="{{ sb2.top.textStyle }}">{{ sb2.top.text }}</p></div>
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:16px;color:#fff;padding:24px 26px 22px">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+<div class="jjk jjk-d">Team goal &middot; {{ sb2.top.team }}</div>
+<sc-if value="{{ sb2.call.show }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.call.onToggle }}" aria-expanded="{{ sb2.call.open }}" class="jjbtn jjbtn-o" style="min-height:34px;padding:0 12px;font-size:10.5px">{{ sb2.call.btn }}</button></sc-if>
 </div>
-<div style="flex:none;display:flex;flex-wrap:wrap;gap:10px">
-<sc-if value="{{ sb2.top.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.top.onSet }}" class="jjbtn jjbtn-w">Set my commitment</button></sc-if>
-<button sc-camel-on-click="{{ sb2.onLog }}" class="jjbtn">+ Log a win</button>
-<sc-if value="{{ sb2.call.show }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.call.onToggle }}" aria-expanded="{{ sb2.call.open }}" class="jjbtn jjbtn-o">{{ sb2.call.btn }}</button></sc-if>
-</div>
-</div>
-<sc-if value="{{ sb2.mycard.show }}" hint-placeholder-val="{{ false }}">
-<div class="jjstrip jjstrip-d">
-<sc-for list="{{ sb2.mycard.items }}" as="it" hint-placeholder-count="4"><div><div class="jjnum">{{ it.v }}</div><div class="jjlab">{{ it.l }}</div><sc-if value="{{ it.hasSub }}" hint-placeholder-val="{{ true }}"><div class="jjsub">{{ it.sub }}</div></sc-if></div></sc-for>
-</div>
-</sc-if>
+<sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div style="font-weight:900;font-size:25px;line-height:1.15;text-transform:uppercase;letter-spacing:.01em;margin-top:10px;max-width:760px;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></sc-if>
+<sc-if value="{{ sb2.top.noGoal }}" hint-placeholder-val="{{ false }}"><div style="font-weight:900;font-size:25px;line-height:1.15;text-transform:uppercase;margin-top:10px">Your team goal</div><div style="font-size:13px;color:#C6D4E2;margin-top:6px">Your coach sets it. It will show here.</div></sc-if>
+<p style="font-size:13px;line-height:1.55;color:#C6D4E2;margin:10px 0 16px;max-width:640px">Commit to one thing each month that moves this goal. Score yourself honestly at every session. That is how the team keeps its word.</p>
+<button sc-camel-on-click="{{ sb2.cta.onTap }}" class="jjbar">{{ sb2.cta.label }} &rarr;</button>
 </section>
+<sc-if value="{{ sb2.loop.show }}" hint-placeholder-val="{{ false }}">
+<section>
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-weight:900;font-size:22px;text-transform:uppercase;color:#0C1B2E">My month</div><span style="font-size:12.5px;color:#7E8D9C">Commit, work it, score it. Every session.</span></div>
+<div class="jjloop">
+<div class="jjstep">
+<div class="jjstep-h"><span class="jjstep-n">1</span>{{ sb2.loop.t1 }}</div>
+<sc-if value="{{ sb2.loop.commitHas }}" hint-placeholder-val="{{ true }}"><div style="font-weight:800;font-size:16px;line-height:1.4;color:#0C1B2E;overflow-wrap:anywhere">{{ sb2.loop.commitText }}</div></sc-if>
+<sc-if value="{{ sb2.loop.commitNone }}" hint-placeholder-val="{{ false }}"><div style="font-weight:700;font-size:15px;font-style:italic;color:#9DAAB8">Not set yet</div></sc-if>
+<p class="jjstep-p">{{ sb2.loop.commitNote }}</p>
+<sc-if value="{{ sb2.loop.canCommit }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.loop.onCommit }}" class="jjbar" style="margin-top:auto">Set my commitment &rarr;</button></sc-if>
+</div>
+<div class="jjstep">
+<div class="jjstep-h"><span class="jjstep-n">2</span>Work it</div>
+<div style="display:flex;align-items:center;gap:14px">
+<div style="{{ sb2.loop.ringStyle }}"><div style="width:72px;height:72px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="jjnum" style="font-size:24px;color:#0C1B2E">{{ sb2.loop.daysLeft }}</span><span style="font-weight:800;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">days left</span></div></div>
+<p class="jjstep-p" style="margin:0">{{ sb2.loop.workNote }}</p>
+</div>
+<button sc-camel-on-click="{{ sb2.onLog }}" class="jjbar jjbar-l" style="margin-top:auto">+ Log a win</button>
+</div>
+<div class="jjstep">
+<div class="jjstep-h"><span class="jjstep-n">3</span>{{ sb2.loop.t3 }}</div>
+<sc-if value="{{ sb2.loop.hasLast }}" hint-placeholder-val="{{ true }}"><div style="font-weight:700;font-size:14px;line-height:1.4;color:#37475C;overflow-wrap:anywhere">{{ sb2.loop.lastText }}</div></sc-if>
+<sc-if value="{{ sb2.loop.scored }}" hint-placeholder-val="{{ false }}"><span style="{{ sb2.loop.scoreStyle }}"><span style="{{ sb2.loop.scoreDot.style }}">{{ sb2.loop.scoreDot.mark }}</span>{{ sb2.loop.scoreLabel }}</span></sc-if>
+<p class="jjstep-p">{{ sb2.loop.scoreNote }}</p>
+<sc-if value="{{ sb2.loop.canScore }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:6px;margin-top:auto"><sc-for list="{{ sb2.loop.picks }}" as="pk" hint-placeholder-count="3"><button sc-camel-on-click="{{ pk.onTap }}" aria-pressed="{{ pk.on }}" class="jjpick">{{ pk.label }}</button></sc-for></div><button sc-camel-on-click="{{ sb2.loop.onSave }}" class="jjbar" style="{{ sb2.loop.saveStyle }}">{{ sb2.loop.saveLabel }}</button></sc-if>
+</div>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ sb2.record.show }}" hint-placeholder-val="{{ false }}">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:16px;color:#fff;padding:20px 22px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap"><div class="jjk jjk-d">My track record</div><span style="font-size:12px;color:#C6D4E2">Tap a month to see the commitment</span></div>
+<div style="display:flex;align-items:center;gap:18px 24px;flex-wrap:wrap;margin-top:14px">
+<div style="display:flex;align-items:center;gap:16px;flex:none">
+<div style="{{ sb2.record.ringStyle }}"><div style="width:72px;height:72px;border-radius:50%;background:#0C2647;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="jjnum" style="font-size:22px;color:#fff">{{ sb2.record.pct }}</span><span style="font-weight:800;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#8FD3F4">kept</span></div></div>
+<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#C6D4E2">
+<span><b style="color:#fff">{{ sb2.record.kept }}</b> commitments kept</span>
+<span><b style="color:#fff">{{ sb2.record.streak }}</b> done in a row</span>
+<span><b style="color:#fff">{{ sb2.record.wins }}</b> wins this quarter</span>
+</div>
+</div>
+<div style="flex:1 1 300px;min-width:0;display:flex;gap:4px;overflow-x:auto">
+<sc-for list="{{ sb2.record.months }}" as="rm" hint-placeholder-count="6"><button sc-camel-on-click="{{ rm.onOpen }}" aria-label="{{ rm.aria }}" style="{{ rm.colStyle }};border:0;font-family:inherit;cursor:pointer"><span style="{{ rm.labStyle }}">{{ rm.label }}</span><span style="{{ rm.dot.style }}">{{ rm.dot.mark }}</span></button></sc-for>
+</div>
+</div>
+</section>
+</sc-if>
 <sc-if value="{{ sb2.call.open }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-top:3px solid #FADA01;border-radius:14px;padding:16px 18px">
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#946800">Admin only &middot; the monthly call</div>
@@ -4854,7 +4903,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb2.isWins }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:18px">
-<section style="background:#0C2647;border-radius:16px;color:#fff;overflow:hidden">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:16px;color:#fff;overflow:hidden">
 <div style="padding:24px;display:flex;align-items:center;gap:18px 28px;flex-wrap:wrap">
 <div style="flex:1 1 260px;min-width:0">
 <div class="jjk jjk-y">{{ sb2.bannerKicker }}</div>
@@ -21736,7 +21785,44 @@ class Component extends DCLogic {
         const topCheer=b?b.feed.reduce((a,w)=>(w.cheers||0)>((a&&a.cheers)||1)?w:a,null):null;
         const faceOf2=w=>(w.mine&&s.resp&&s.resp.avatar)||(((this._sbFaces||{}).code===s.code&&((this._sbFaces||{}).map||{})[w.who])||'');
         const whenGroup=w=>{ const d=(b?b.now:Date.now())-w.at; return d<7*864e5?'This week':(this.sbMonthKey(w.at)===(b&&b.month)?'Earlier in '+monthName:'Earlier this quarter'); };
+        /* The monthly loop at the top of the page: the team goal, then 1 commit,
+           2 work it, 3 score it, then the leader's own track record. Commit and
+           Score open the same sheets as the monthly check-in, and only when the
+           check-in allows it (sbOwed); otherwise the card says when it opens. */
+        const owed2=this.sbOwed(b), ci2=(b&&b.checkin)||{state:'none',at:0}, lastMe=me.last||null;
+        const nowD=new Date(this.sbNow()), dim=new Date(nowD.getFullYear(),nowD.getMonth()+1,0).getDate(), dom=nowD.getDate();
+        const ring=(pct,col,bg)=>'flex:none;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient('+col+' 0 '+pct+'%,'+(bg||'#EAF1F8')+' 0)';
+        const sessTxt=ci2.at&&ci2.at>this.sbNow()?new Date(ci2.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+        const RL2={green:['Done','#3E9E6A'],yellow:['Partly done','#B48A00'],red:['Missed','#D5502B']};
+        const monthWinsMine=monthFeed.filter(w=>w.mine).length;
+        const pick=s.sb2Pick||'';
+        const loop={show:!!meRow2, monthName, t1:'Commit to '+monthName, t3:'Score '+lastName,
+          picks:[['green','Done'],['yellow','Partly done'],['red','Missed']].map(x=>({label:x[1], on:pick===x[0], onTap:()=>this.setState({sb2Pick:x[0]})})),
+          saveStyle:pick?'':'background:#FFF4B8;color:#9A8A3A;cursor:default', saveLabel:pick?'Save my score \u2192':'Pick one to score it',
+          onSave:()=>{ if(!pick||s.sbBusy) return; this.sbAct({action:'rate',rating:pick},'Scored: '+({green:'Done',yellow:'Partly done',red:'Missed'})[pick]).then(()=>this.setState({sb2Pick:''})); },
+          commitHas:!!(meRow2&&meRow2.commit), commitNone:!(meRow2&&meRow2.commit), commitText:(meRow2&&meRow2.commit)||'',
+          canCommit:!!meRow2&&!meRow2.commit&&owed2.commit, onCommit:()=>this.sbCheckin(false),
+          commitNote:(meRow2&&meRow2.commit)?'Locked in for '+monthName+'.':(owed2.commit?'One commitment for '+monthName+' that moves the team goal.':('You set it on the '+monthName+' call'+(sessTxt?' ('+sessTxt+')':'')+'.')),
+          ringStyle:ring(Math.round(dom*100/dim),'#00A3E0'), daysLeft:String(daysLeft), monthWins:String(monthWinsMine),
+          workNote:monthWinsMine?('You have logged '+monthWinsMine+(monthWinsMine===1?' win':' wins')+' this month.'):'Log each win as it happens.',
+          scoreMonth:lastName, hasLast:!!lastMe, noLast:!lastMe, lastText:(lastMe&&lastMe.text)||'',
+          scored:!!(lastMe&&lastMe.rating), scoreLabel:lastMe&&RL2[lastMe.rating]?RL2[lastMe.rating][0]:'',
+          scoreStyle:'display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:'+(lastMe&&RL2[lastMe.rating]?RL2[lastMe.rating][1]:'#0C1B2E'),
+          scoreDot:lastMe&&lastMe.rating?dotOf({rating:lastMe.rating,set:true},22):{mark:'',style:''},
+          canScore:!!me.toRate&&owed2.rate, waitScore:!!me.toRate&&!owed2.rate, onScore:()=>this.sbCheckin(false),
+          scoreNote:!lastMe?'No commitment last month. Your first score comes after this one.':(lastMe.rating?'Scored. It counts toward your record and your team\u2019s.':(owed2.rate?'How did it go? Be honest. That is the point.':('Scoring opens on the call'+(sessTxt?' ('+sessTxt+')':'')+'.')))};
+        const record={show:!!meRow2, pct:(myPast.length?Math.round(myKept*100/myPast.length):0)+'%', ringStyle:ring(myPast.length?Math.round(myKept*100/myPast.length):0,'#FADA01','rgba(255,255,255,.14)'),
+          kept:myKept+' of '+myPast.length, streak:String(myStreak), wins:String(myQWins),
+          months:meRow2?(meRow2.months||[]).slice(-monthsAll.length).map(x=>{ const cur=x.m===(b&&b.month);
+            return {label:short(x.m), dot:dotOf(x,30), onOpen:()=>this.setState({sbDotPeek:me.idkey+'|'+x.m}),
+              aria:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not scored yet':'no commitment'),
+              colStyle:'flex:1 0 46px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 12px;border-radius:10px;background:'+(cur?'rgba(255,255,255,.12)':'transparent'),
+              labStyle:'font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:'+(cur?'#FADA01':'#8FD3F4')}; }):[]};
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
+          loop, record,
+          cta:(loop.canCommit?{label:'Set my '+monthName+' commitment',onTap:()=>this.sbCheckin(false)}
+            :loop.canScore?{label:'Score my '+lastName+' commitment',onTap:()=>{ try{ document.querySelector('.jjloop').scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){} }}
+            :{label:'Log a win toward it',onTap:()=>this.sbOpenSheet('win')}),
           mycard, pulse, hl, hasHl:hl.length>0,
           contrib:contrib.slice(0,5).map((c,i)=>({rank:String(i+1), name:c.name, n:String(c.n), initials:initials(c.name==='You'?(me.name||'You'):c.name),
             label:c.n+(c.n===1?' win':' wins'), rankStyle:'flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0C1B2E;background:'+(i?'#EAF1F8':'#FADA01')})),
@@ -21793,7 +21879,7 @@ class Component extends DCLogic {
             barStyle:'display:block;height:100%;border-radius:999px;background:#00A3E0;width:'+(t.raw||0)+'%',
             rankStyle:'flex:none;display:inline-flex;width:32px;height:32px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E;background:'+(['#FADA01','#EAF1F8','#EAF1F8'][i]||'#EAF1F8'),
             rowStyle:'display:flex;align-items:center;gap:16px;padding:14px 0;'+(i?'border-top:1px solid #EAF1F8;':'')})),
-          top:{goal:(mine&&mine.goal)||'', hasGoal:!!(mine&&mine.goal), team:me.team?this.sbShort(me.team):'',
+          top:{goal:(mine&&mine.goal)||'', hasGoal:!!(mine&&mine.goal), noGoal:!(mine&&mine.goal), team:me.team?this.sbShort(me.team):'',
             label:'Your '+monthName+' commitment', has:!!(meRow2&&meRow2.commit), text:(meRow2&&meRow2.commit)||'Not set yet',
             textStyle:'margin:8px 0 0;line-height:1.3;overflow-wrap:anywhere;'+((meRow2&&meRow2.commit)?'font-weight:800;font-size:21px;color:#fff':'font-style:italic;font-size:17px;color:#AFC3D8'),
             canSet:false, onSet:()=>{}},
