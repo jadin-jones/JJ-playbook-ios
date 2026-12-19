@@ -695,6 +695,8 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjstat-l{font-size:13px;line-height:1.25;color:#00709C}
 .jjsb .jjstat-n{font-weight:800;font-size:34px;line-height:1.1;color:#0C2647;margin-top:4px}
 .jjsb .jjstat-u{font-size:12px;color:#7E8D9C}
+.jjsb .jjstats>div:not(.jjring){min-width:84px}
+@media (max-width:640px){.jjsb .jjstats{flex-wrap:nowrap;gap:12px}.jjsb .jjring{width:112px!important;height:112px!important}.jjsb .jjring-in{width:98px!important;height:98px!important}.jjsb .jjstat-n{font-size:28px}}
 .jjsb .jjpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
 .jjsb .jjpcard{display:block;width:100%;text-align:left;font-family:inherit;padding:16px 18px;cursor:pointer}
 .jjsb .jjtop2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 28px;padding-bottom:16px;border-bottom:1px solid #EEF3F8}
@@ -4761,14 +4763,15 @@ sc-if,sc-for{display:none!important}
 </div>
 </div>
 <div class="jjstats">
-<div><div class="jjstat-l">Kept<br>in a row</div><div class="jjstat-n">{{ sb2.record.streak }}</div><div class="jjstat-u">{{ sb2.record.streakUnit }}</div></div>
-<div style="{{ sb2.record.ringStyle }}"><div style="width:124px;height:124px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:12px;color:#00709C">Months kept</span><span style="font-weight:800;font-size:34px;line-height:1.1;color:#00709C">{{ sb2.record.pct }}</span><span style="font-size:11.5px;color:#7E8D9C">{{ sb2.record.kept }}</span></div></div>
-<div><div class="jjstat-l">Best<br>run</div><div class="jjstat-n">{{ sb2.record.best }}</div><div class="jjstat-u">{{ sb2.record.bestUnit }}</div></div>
+<div><div class="jjstat-l">My wins<br>this month</div><div class="jjstat-n">{{ sb2.now.wins }}</div><button sc-camel-on-click="{{ sb2.onLog }}" class="jjtext" style="min-height:26px;padding:0;letter-spacing:0;text-transform:none;font-size:12px">+ Log one</button></div>
+<div class="jjring" style="{{ sb2.now.ringStyle }}"><div class="jjring-in" style="width:124px;height:124px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:12px;color:#00709C">{{ sb2.now.month }}</span><span style="font-weight:800;font-size:34px;line-height:1.1;color:#00709C">{{ sb2.now.days }}</span><span style="font-size:11.5px;color:#7E8D9C">{{ sb2.now.daysLabel }}</span></div></div>
+<div><div class="jjstat-l">Cheers<br>I got</div><div class="jjstat-n">{{ sb2.now.cheers }}</div><div class="jjstat-u">this month</div></div>
 </div>
 <div style="display:flex;gap:2px;justify-content:center;flex-wrap:wrap;border-top:1px solid #EEF3F8;padding-top:12px">
 <sc-for list="{{ sb2.record.months }}" as="rm" hint-placeholder-count="6"><button sc-camel-on-click="{{ rm.onOpen }}" aria-label="{{ rm.aria }}" style="{{ rm.colStyle }};border:0;font-family:inherit;cursor:pointer"><span style="{{ rm.labStyle }}">{{ rm.label }}</span><span style="{{ rm.dot.style }}">{{ rm.dot.mark }}</span><span style="{{ rm.subStyle }}">{{ rm.sub }}</span></button></sc-for>
 </div>
-<div style="text-align:center;font-size:12px;color:#7E8D9C;margin-top:6px">Scored green, yellow or red on each call. Green counts 1, yellow &frac12;. Finish a red or yellow one late and it counts as kept.</div>
+<div style="text-align:center;font-size:12.5px;color:#37475C;margin-top:8px"><b style="color:#0C1B2E">My record:</b> {{ sb2.record.kept }} kept{{ sb2.record.runTxt }}</div>
+<div style="text-align:center;font-size:11.5px;color:#9DAAB8;margin-top:3px">Green counts 1, yellow &frac12;. Finish a red or yellow one late and it counts as kept.</div>
 </section>
 </sc-if>
 <sc-if value="{{ sb2.call.open }}" hint-placeholder-val="{{ false }}">
@@ -21719,7 +21722,7 @@ class Component extends DCLogic {
         const monthWinsMine=monthFeed.filter(w=>w.mine).length;
         const loop={show:!!meRow2, monthName, t1:'My '+monthName+' commitment', t3:'My '+lastName+' score',
           commitHas:!!(meRow2&&meRow2.commit), commitNone:!(meRow2&&meRow2.commit), commitText:(meRow2&&meRow2.commit)||'',
-          commitNote:(meRow2&&meRow2.commit)?(daysLeft+' days left in '+monthName+'. You score it on the next call.'):('You set it on the '+monthName+' call'+(sessTxt?' ('+sessTxt+')':'')+'.'),
+          commitNote:(meRow2&&meRow2.commit)?'You score it green, yellow or red on the next call.':('You set it on the '+monthName+' call'+(sessTxt?' ('+sessTxt+')':'')+'.'),
           ringStyle:ring(Math.round(dom*100/dim),'#00A3E0'), daysLeft:String(daysLeft), monthWins:String(monthWinsMine),
           workNote:monthWinsMine?('You have logged '+monthWinsMine+(monthWinsMine===1?' win':' wins')+' this month.'):'Log each win as it happens.',
           scoreMonth:lastName, hasLast:!!lastMe, noLast:!lastMe, lastText:(lastMe&&lastMe.text)||'',
@@ -21730,7 +21733,7 @@ class Component extends DCLogic {
           scoreNote:!lastMe?'No commitment last month, so nothing to score yet.':(lastMe.rating?'Scored on the call. It counts toward your record and your team\u2019s.':('You will score it on the call'+(sessTxt?' ('+sessTxt+')':'')+'.'))};
         const myBest=meRow2?bestOf(meRow2):0;
         const record={show:!!meRow2, best:String(myBest), bestUnit:myBest===1?'month':'months', streakUnit:myStreak===1?'month':'months', pct:(myPast.length?Math.round(myKept*100/myPast.length):0)+'%', ringStyle:ring(myPast.length?Math.round(myKept*100/myPast.length):0,'#00A3E0').replace(/92px/g,'140px'),
-          kept:myPast.length?(fmtN(myKept)+' of '+myPast.length+(myPast.length===1?' month':' months')):'No months scored yet', streak:String(myStreak), wins:String(myQWins),
+          kept:myPast.length?(fmtN(myKept)+' of '+myPast.length+(myPast.length===1?' month':' months')):'No months scored yet', runTxt:myStreak>=2?' \u00b7 '+myStreak+' in a row':'', streak:String(myStreak), wins:String(myQWins),
           months:meRow2?(meRow2.months||[]).slice(-monthsAll.length).map(x=>{ const cur=x.m===(b&&b.month);
             return {label:short(x.m), dot:dotOf(x,26), onOpen:()=>this.setState({sbDotPeek:me.idkey+'|'+x.m}),
               aria:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not scored yet':'no commitment'),
@@ -21739,6 +21742,10 @@ class Component extends DCLogic {
               sub:cur?(x.set?'In progress':'Not set'):(x.late&&(x.rating==='red'||x.rating==='yellow')?'Won back':x.rating==='green'?'Green':x.rating==='yellow'?'Yellow':x.rating==='red'?'Red':x.set?'To score':'\u2014'),
               subStyle:'font-size:10.5px;font-weight:700;color:'+(cur?'#00709C':(x.late||x.rating==='green')?'#2D7A50':x.rating==='yellow'?'#8A6400':x.rating==='red'?'#A33A1C':'#9DAAB8')}; }):[]};
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
+          now:(()=>{ const mineM=monthFeed.filter(w=>w.mine); const pct=Math.round(dom*100/dim);
+            return {wins:String(mineM.length), cheers:String(mineM.reduce((a2,w)=>a2+(w.cheers||0),0)), month:monthName,
+              days:String(daysLeft), daysLabel:sessTxt?('days \u00b7 next call '+sessTxt):(daysLeft===1?'day left':'days left'),
+              ringStyle:ring(pct,'#00A3E0').replace(/92px/g,'140px')}; })(),
           loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0), sc=lm.filter(x=>x.rating).length;
             return lm.length?('The group kept '+fmtN(lk)+' of '+lm.length+' '+lastName+' commitments'+(sc<lm.length?' ('+(lm.length-sc)+' still to score)':'')):'Follow-through shows here once a month has been scored'; })(),
           mycard, pulse, hl, hasHl:hl.length>0,
