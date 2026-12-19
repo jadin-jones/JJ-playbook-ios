@@ -13426,6 +13426,16 @@ class Component extends DCLogic {
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()){ this.openSb(); this.setState({sbLive:true}); }
       return;
+    } else if(go.indexOf('sbwins:')===0){
+      /* Someone celebrated your win: open Wins on your own. */
+      const c2=go.slice(7);
+      const tryIt=n=>{
+        const g=(this.state.myGroups||[]).find(x=>x.code===c2);
+        if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'sb',sb2Tab:'wins',sbFilter:'mine'}; this.switchGroup(g); }
+        else if(n>0) setTimeout(()=>tryIt(n-1),500);
+      };
+      if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()){ this.openSb(); this.setState({sb2Tab:'wins',sbFilter:'mine'}); }
+      return;
     } else if(go==='sb'||go.indexOf('sb:')===0){
       /* The scoreboard's short link (/scoreboard) and links to it: sb, or
          sb:CODE to open it in that group, switching first if need be. */
@@ -21893,8 +21903,8 @@ class Component extends DCLogic {
               isTop:!!topCheer&&topCheer.id===w.id, hasFund:!!w.fund, fund:w.fund||'',
               cardStyle:'background:#fff;border:1px solid '+(topCheer&&topCheer.id===w.id?'#FADA01':'#DCE6F0')+';border-radius:14px;padding:17px 18px;display:flex;flex-direction:column;gap:11px',
               text:w.text, hasNum:!!numTxt, num:numTxt, name:mineW?'You':w.name, initials:initials(w.name), meta:(w.team?this.sbShort(w.team)+' \u00b7 ':'')+this.sbAgo(w.at,b.now),
-              canCheer:!mineW, isOwn:mineW, ownCheers:n?(n+(n===1?' person celebrated this':' people celebrated this')):'Your win',
-              cheerLabel:(w.cheered?'Celebrated':'Celebrate')+(n?' \u00b7 '+n:''), cheered:w.cheered?'true':'false',
+              canCheer:!mineW, isOwn:mineW, ownCheers:n?((n>3?'\uD83D\uDD25 ':'\uD83C\uDF89 ')+n+(n===1?' person celebrated this':' people celebrated this')):'Your win',
+              cheerLabel:(n>3?'\uD83D\uDD25 ':n>=1?'\uD83C\uDF89 ':'')+(w.cheered?'Celebrated':'Celebrate')+(n?' \u00b7 '+n:''), cheered:w.cheered?'true':'false',
               cheerStyle:'display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;'+(w.cheered?'color:#0C1B2E;border:1px solid #FADA01;background:#FADA01':'color:#5A6B7E;border:1px solid #DCE6F0;background:#fff'),
               onCheer:()=>{ if(this._sbCheer) return; this._sbCheer=true; this.sbAct({action:'cheer',id:w.id}).then(()=>{ this._sbCheer=false; }); },
               canEdit:!!w.canEdit, canHide:!!me.isAdmin&&!w.canEdit, hasActions:!!w.canEdit||!!me.isAdmin,

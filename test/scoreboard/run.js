@@ -495,6 +495,7 @@ const call = async (who, method, body, code) => {
     assert.deepStrictEqual([benM1.rating, benM1.late], ['red', true]);
     sbv.commits[m1][t1].rating = 'green'; delete sbv.commits[m1][a2].late; put('sb:' + N, sbv);
     /* celebrating: someone else's win, once each, tapped again to take back */
+    const cp = []; fn._setCheerPush(async l => { cp.push(l); return l.length; });
     assert.strictEqual((await nc('a1@foth.com', 'POST', { action: 'cheer', id: wid })).b.code, 'own');
     w = await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
     assert.deepStrictEqual([w.s, w.b.feed[0].cheers, w.b.feed[0].cheered], [200, 1, true]);
@@ -506,6 +507,13 @@ const call = async (who, method, body, code) => {
     assert.strictEqual((await nc('a2@foth.com', 'POST', { action: 'cheer', id: 'nope' })).s, 404);
     assert.strictEqual(JSON.stringify(val('sb:' + N).wins[0].cheers), JSON.stringify([t1]));
     assert.strictEqual(JSON.stringify(w.b.feed).indexOf('t1-tanduo-com'), -1);    // who cheered is not sent
+    /* the win's owner hears about each person who celebrates it, once */
+    assert.strictEqual(cp.length, 2);
+    assert.deepStrictEqual([cp[0][0].idkey, cp[0][0].tag, /celebrated your win$/.test(cp[0][0].title), cp[0][0].go], [a1, 'jj-cheer', true, 'sbwins:' + N]);
+    await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });                  // celebrated again after taking it back
+    assert.strictEqual(cp.length, 2);
+    await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
+    fn._setCheerPush(null);
     /* The call link works with the new design alone: no check-in switch, so
        nothing pops up for anyone. The live full report comes on its view key. */
     const pub = async (m, q) => { const ev = { httpMethod: m, headers: {} };

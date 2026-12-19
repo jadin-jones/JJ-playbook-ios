@@ -282,6 +282,21 @@ function keptOf(teams, pastOf) {
   });
 }
 
+/* A celebration reaches the win's owner as a phone notification. Never holds
+   up the celebration: a failure is logged and ignored. Tests swap the sender. */
+let cheerPush = null;
+async function tellCheer(code, c, t) {
+  if (!t) return;
+  try {
+    const send = cheerPush || require('../lib/momentum').pushEach;
+    const site = cheerPush ? 'https://x' : require('../lib/momentum').siteUrl();
+    const go = 'sbwins:' + code, who = oneLine(c.name, 60) || 'Someone';
+    const text = oneLine(t.text, 110);
+    await send([{ idkey: t.idkey, title: who + ' celebrated your win', body: text ? '\u201c' + text + '\u201d' : 'Tap to see it.',
+      link: site + '/?go=' + encodeURIComponent(go), go, tag: 'jj-cheer' }]);
+  } catch (e) { console.error('cheer push failed', code, e && e.message); }
+}
+
 /* ---- the board ---- */
 function board(c, sb, people, now) {
   const names = teamNames(c.org);
@@ -423,6 +438,7 @@ async function post(c, body, now) {
   if (action === 'cheer') {
     if (!(c.org && c.org.sbDesign2)) return reply(404, { error: 'Not available', code: 'off' });
     const id = String(body.id || '');
+    let toTell = null;
     return (await change(code, sb => {
       const w = sb.wins.find(x => x && x.id === id && !x.hidden);
       if (!w) return reply(404, { error: 'That win is no longer on the board' });
@@ -430,7 +446,11 @@ async function post(c, body, now) {
       const list = arr(w.cheers), i = list.indexOf(c.idkey);
       if (i >= 0) list.splice(i, 1); else list.push(c.idkey);
       w.cheers = list;
-    })) || reply(200, { ok: true });
+      /* Tell the person whose win it is, once per person who celebrates it:
+         taking a celebration back and giving it again sends nothing new. */
+      const told = arr(w.cheerTold);
+      if (i < 0 && told.indexOf(c.idkey) < 0 && w.idkey) { told.push(c.idkey); w.cheerTold = told; toTell = { idkey: w.idkey, text: w.text || '' }; }
+    })) || (await tellCheer(code, c, toTell), reply(200, { ok: true }));
   }
 
   if (action === 'commit') {
@@ -798,4 +818,5 @@ exports.nudge = async function (now, pushEach, siteUrl) {
   return out;
 };
 
+exports._setCheerPush = f => { cheerPush = f; };
 exports._test = { checkin, halfDay, sessionCache, teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };
