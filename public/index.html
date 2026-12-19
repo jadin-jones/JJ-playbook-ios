@@ -5637,7 +5637,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <div style="{{ cm.lineStyle }}">
 <sc-if value="{{ cm.showAvatar }}" hint-placeholder-val="{{ false }}">
-<span style="{{ cm.avatarStyle }}">{{ cm.initials }}</span>
+<span style="{{ cm.avatarStyle }}"><sc-if value="{{ cm.hasPhoto }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ cm.photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"></sc-if><sc-if value="{{ cm.noPhoto }}" hint-placeholder-val="{{ true }}">{{ cm.initials }}</sc-if></span>
 </sc-if>
 <div sc-camel-on-double-click="{{ cm.onToggleMenu }}" sc-camel-on-touch-start="{{ cm.onTouchStart }}" sc-camel-on-touch-move="{{ cm.onTouchMove }}" sc-camel-on-touch-end="{{ cm.onTouchEnd }}" style="{{ cm.bubbleStyle }}">
 <sc-if value="{{ cm.isPrompt }}" hint-placeholder-val="{{ false }}">
@@ -22244,6 +22244,11 @@ class Component extends DCLogic {
           year:d.getFullYear()===n.getFullYear()?undefined:'numeric'});
       };
       v.chatSeenAt=(s.chatSeen||[]).reduce((a,x)=>Math.max(a,x||0),0);
+      /* Everyone's own profile photo beside their messages: the same photos the
+         Members list shows, read once for the group (and again if it changes). */
+      if(s.code&&this._membersCode!==s.code&&!this._membersInFlight) setTimeout(()=>this.loadMembers(s.code),0);
+      const faceBy={}; (s.members||[]).forEach(x=>{ if(x&&x.idkey&&x.avatar) faceBy[x.idkey]=x.avatar; });
+      if(s.idkey&&s.resp&&s.resp.avatar) faceBy[s.idkey]=s.resp.avatar;
       v.chatBubbles=all.map((m,mi)=>{
         const mine=m.authorIdkey===s.idkey;
         const isPrompt=!!m.prompt;
@@ -22304,12 +22309,13 @@ class Component extends DCLogic {
             let h=0; for(let k=0;k<nm.length;k++) h=(h*31+nm.charCodeAt(k))>>>0;
             const col=PAL[h%PAL.length];
             const ini=nm.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
+            const face=faceBy[m.authorIdkey]||'';
             return {
-              initials:ini,
+              initials:ini, hasPhoto:!!face, noPhoto:!face, photo:face||BLANK_IMG,
               showAvatar:!mine&&!isPrompt,
               avatarStyle:'flex:none;width:30px;height:30px;border-radius:50%;display:flex;'
                 +'align-items:center;justify-content:center;font-weight:900;font-size:11px;'
-                +'color:#FFFFFF;margin-top:2px;background:'+col,
+                +'color:#FFFFFF;margin-top:2px;overflow:hidden;background:'+(face?'#EAF1F8':col),
               /* With the menu open the reaction bar drops under the bubble
                  when the two do not fit side by side, instead of squashing. */
               lineStyle:'display:flex;align-items:flex-start;gap:8px;max-width:100%;'
