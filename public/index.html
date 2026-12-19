@@ -5666,24 +5666,6 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ cm.showTime }}" hint-placeholder-val="{{ true }}">
 <span style="{{ cm.metaStyle }}"><sc-if value="{{ cm.edited }}" hint-placeholder-val="{{ false }}"><i style="font-style:italic;margin-right:3px">edited</i></sc-if>{{ cm.time }}<sc-if value="{{ cm.showTick }}" hint-placeholder-val="{{ false }}"><i style="{{ cm.tickStyle }}">{{ cm.tick }}</i></sc-if></span>
 </sc-if>
-<sc-if value="{{ cm.hasReacts }}" hint-placeholder-val="{{ false }}">
-<span style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;clear:both">
-<sc-for list="{{ cm.reacts }}" as="rx" hint-placeholder-count="0">
-<button sc-camel-on-click="{{ rx.onTap }}" aria-label="See who reacted" style="{{ rx.style }}">{{ rx.ch }} {{ rx.n }}</button>
-</sc-for>
-</span>
-<sc-if value="{{ cm.whoOpen }}" hint-placeholder-val="{{ false }}">
-<span style="display:block;margin-top:7px;padding-top:6px;border-top:1px solid rgba(12,27,46,.1)">
-<sc-for list="{{ cm.whoList }}" as="wr" hint-placeholder-count="0">
-<span style="display:flex;align-items:flex-start;gap:7px;padding:3px 0;font-size:12.5px;line-height:1.4;color:#37475C">
-<span style="flex:none;font-size:14px;line-height:1.3">{{ wr.ch }}</span>
-<span style="flex:1;min-width:0">{{ wr.names }}</span>
-<sc-if value="{{ wr.meIn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ wr.onRemove }}" style="flex:none;background:none;border:none;padding:0 2px;font-family:inherit;font-size:11px;font-weight:800;color:#00709C;cursor:pointer">Remove</button></sc-if>
-</span>
-</sc-for>
-</span>
-</sc-if>
-</sc-if>
 <button sc-camel-on-click="{{ cm.onToggleMenu }}" title="More" style="{{ cm.dotStyle }}">⋯</button>
 <sc-if value="{{ cm.menuOpen }}" hint-placeholder-val="{{ false }}">
 <div style="{{ cm.menuStyle }}">
@@ -5701,6 +5683,26 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 </div>
+<sc-if value="{{ cm.hasReacts }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;flex:none">
+<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">
+<sc-for list="{{ cm.reacts }}" as="rx" hint-placeholder-count="0">
+<button sc-camel-on-click="{{ rx.onTap }}" aria-label="See who reacted" style="{{ rx.style }}">{{ rx.ch }} {{ rx.n }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ cm.whoOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:100%;right:0;z-index:6;width:230px;margin-top:6px;background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)">
+<sc-for list="{{ cm.whoList }}" as="wr" hint-placeholder-count="0">
+<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:13px;line-height:1.4;color:#0C1B2E">
+<span style="flex:none;font-size:16px;line-height:1.2">{{ wr.ch }}</span>
+<span style="flex:1;min-width:0">{{ wr.names }}</span>
+<sc-if value="{{ wr.meIn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ wr.onRemove }}" style="flex:none;background:none;border:none;padding:0 2px;font-family:inherit;font-size:11px;font-weight:800;color:#00709C;cursor:pointer">Remove</button></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
 <sc-if value="{{ cm.menuOpen }}" hint-placeholder-val="{{ false }}">
 <div style="flex:none;display:flex;flex-wrap:nowrap;gap:4px;margin-top:6px;background:#fff;border:1px solid #DCE6F0;border-radius:999px;padding:5px 8px">
 <sc-for list="{{ cm.quick }}" as="qk" hint-placeholder-count="5">
