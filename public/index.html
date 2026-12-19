@@ -5417,6 +5417,9 @@ sc-if,sc-for{display:none!important}
 <p style="font-size:13px;color:#9DAAB8;font-style:italic;margin:0 0 14px;padding:0 2px">Nothing scheduled here yet.</p>
 </sc-if>
 <sc-for list="{{ sf.cards }}" as="e" hint-placeholder-count="1">
+<sc-if value="{{ e.pastDivider }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:12px;margin:18px 2px 12px"><span style="flex:1;height:1px;background:#C6D4E2"></span><span style="flex:none;font-weight:800;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7E8D9C">Past sessions</span><span style="flex:1;height:1px;background:#C6D4E2"></span></div>
+</sc-if>
 <div data-session-id="{{ e.eid }}" style="{{ e.boxStyle }}">
 <div style="display:flex;gap:14px;align-items:flex-start">
 <div style="{{ e.tileStyle }}"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em">{{ e.mon }}</span><span style="display:block;font-weight:900;font-size:22px;line-height:1.05;margin-top:1px">{{ e.day }}</span></div>
@@ -22171,8 +22174,10 @@ class Component extends DCLogic {
       const upcoming=e=>(e.startsAt+2*3600000)>now;
       /* Upcoming first, soonest at the top; past sessions below, most recent first. */
       const of=k=>{ const mine=v.eventCards.filter(c=>c.fmtKey===k);
-        return mine.filter(c=>!c.isPast).sort((a,b2)=>a.at-b2.at)
-          .concat(mine.filter(c=>c.isPast).sort((a,b2)=>b2.at-a.at)); };
+        const up=mine.filter(c=>!c.isPast).sort((a,b2)=>a.at-b2.at);
+        const gone=mine.filter(c=>c.isPast).sort((a,b2)=>b2.at-a.at);
+        gone.forEach((c,i)=>{ c.pastDivider=i===0; });
+        return up.concat(gone); };
       const open=s.evFolder||'';
       v.sessionFolders=[
         {key:'virtual',label:'Virtual'},
