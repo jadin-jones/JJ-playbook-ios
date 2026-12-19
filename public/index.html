@@ -4764,14 +4764,14 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb2.loop.commitHas }}" hint-placeholder-val="{{ true }}"><div style="font-weight:800;font-size:17px;line-height:1.4;color:#0C1B2E;overflow-wrap:anywhere">{{ sb2.loop.commitText }}</div></sc-if>
 <sc-if value="{{ sb2.loop.commitNone }}" hint-placeholder-val="{{ false }}"><div style="font-weight:600;font-size:16px;font-style:italic;color:#9DAAB8">Not set yet</div></sc-if>
 <p class="jjstep-p">{{ sb2.loop.commitNote }}</p>
-<sc-if value="{{ sb2.loop.canCommit }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.loop.onCommit }}" class="jjbtn" style="align-self:flex-start">Set my commitment</button></sc-if>
 </div>
 <div class="jjme-col">
 <div class="jjstep-h"><span class="jjstep-n">2</span>{{ sb2.loop.t3 }}</div>
 <sc-if value="{{ sb2.loop.hasLast }}" hint-placeholder-val="{{ true }}"><div style="font-weight:700;font-size:14.5px;line-height:1.45;color:#37475C;overflow-wrap:anywhere">{{ sb2.loop.lastText }}</div></sc-if>
+<sc-if value="{{ sb2.loop.waitScore }}" hint-placeholder-val="{{ false }}"><span style="{{ sb2.loop.pendStyle }}"><span style="{{ sb2.loop.pendDot.style }}"></span>Not scored yet</span></sc-if>
 <sc-if value="{{ sb2.loop.scored }}" hint-placeholder-val="{{ false }}"><span style="{{ sb2.loop.scoreStyle }}"><span style="{{ sb2.loop.scoreDot.style }}">{{ sb2.loop.scoreDot.mark }}</span>{{ sb2.loop.scoreLabel }}</span></sc-if>
 <p class="jjstep-p">{{ sb2.loop.scoreNote }}</p>
-<sc-if value="{{ sb2.loop.canScore }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ sb2.loop.picks }}" as="pk" hint-placeholder-count="3"><button sc-camel-on-click="{{ pk.onTap }}" aria-pressed="{{ pk.on }}" class="jjpick">{{ pk.label }}</button></sc-for><button sc-camel-on-click="{{ sb2.loop.onSave }}" class="jjbtn" style="{{ sb2.loop.saveStyle }}">Save</button></div></sc-if>
+
 </div>
 </div>
 <sc-if value="{{ sb2.record.show }}" hint-placeholder-val="{{ false }}">
@@ -21713,22 +21713,17 @@ class Component extends DCLogic {
         const sessTxt=ci2.at&&ci2.at>this.sbNow()?new Date(ci2.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
         const RL2={green:['Done','#3E9E6A'],yellow:['Partly done','#B48A00'],red:['Missed','#D5502B']};
         const monthWinsMine=monthFeed.filter(w=>w.mine).length;
-        const pick=s.sb2Pick||'';
-        const loop={show:!!meRow2, monthName, t1:'Commit to '+monthName, t3:'Score '+lastName,
-          picks:[['green','Done'],['yellow','Partly done'],['red','Missed']].map(x=>({label:x[1], on:pick===x[0], onTap:()=>this.setState({sb2Pick:x[0]})})),
-          saveStyle:pick?'':'background:#FFF4B8;color:#9A8A3A;cursor:default', saveLabel:pick?'Save my score \u2192':'Pick one to score it',
-          onSave:()=>{ if(!pick||s.sbBusy) return; this.sbAct({action:'rate',rating:pick},'Scored: '+({green:'Done',yellow:'Partly done',red:'Missed'})[pick]).then(()=>this.setState({sb2Pick:''})); },
+        const loop={show:!!meRow2, monthName, t1:'My '+monthName+' commitment', t3:'My '+lastName+' score',
           commitHas:!!(meRow2&&meRow2.commit), commitNone:!(meRow2&&meRow2.commit), commitText:(meRow2&&meRow2.commit)||'',
-          canCommit:!!meRow2&&!meRow2.commit&&owed2.commit, onCommit:()=>this.sbCheckin(false),
-          commitNote:(meRow2&&meRow2.commit)?'Locked in for '+monthName+'.':(owed2.commit?'One commitment for '+monthName+' that moves the team goal.':('You set it on the '+monthName+' call'+(sessTxt?' ('+sessTxt+')':'')+'.')),
+          commitNote:(meRow2&&meRow2.commit)?'Set on the '+monthName+' call. One step toward the team goal.':('You will set it on the '+monthName+' call'+(sessTxt?' ('+sessTxt+')':'')+'.'),
           ringStyle:ring(Math.round(dom*100/dim),'#00A3E0'), daysLeft:String(daysLeft), monthWins:String(monthWinsMine),
           workNote:monthWinsMine?('You have logged '+monthWinsMine+(monthWinsMine===1?' win':' wins')+' this month.'):'Log each win as it happens.',
           scoreMonth:lastName, hasLast:!!lastMe, noLast:!lastMe, lastText:(lastMe&&lastMe.text)||'',
           scored:!!(lastMe&&lastMe.rating), scoreLabel:lastMe&&RL2[lastMe.rating]?RL2[lastMe.rating][0]:'',
           scoreStyle:'display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:'+(lastMe&&RL2[lastMe.rating]?RL2[lastMe.rating][1]:'#0C1B2E'),
           scoreDot:lastMe&&lastMe.rating?dotOf({rating:lastMe.rating,set:true},22):{mark:'',style:''},
-          canScore:!!me.toRate&&owed2.rate, waitScore:!!me.toRate&&!owed2.rate, onScore:()=>this.sbCheckin(false),
-          scoreNote:!lastMe?'No commitment last month. Your first score comes after this one.':(lastMe.rating?'Scored. It counts toward your record and your team\u2019s.':(owed2.rate?'How did it go? Be honest. That is the point.':('Scoring opens on the call'+(sessTxt?' ('+sessTxt+')':'')+'.')))};
+          waitScore:!!lastMe&&!lastMe.rating, pendStyle:'display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7E8D9C', pendDot:dotOf({rating:'',set:true},20),
+          scoreNote:!lastMe?'No commitment last month, so nothing to score yet.':(lastMe.rating?'Scored on the call. It counts toward your record and your team\u2019s.':('You will score it on the call'+(sessTxt?' ('+sessTxt+')':'')+'.'))};
         const record={show:!!meRow2, pct:(myPast.length?Math.round(myKept*100/myPast.length):0)+'%', ringStyle:ring(myPast.length?Math.round(myKept*100/myPast.length):0,'#00A3E0').replace(/92px/g,'54px'),
           kept:myKept+' of '+myPast.length, streak:String(myStreak), wins:String(myQWins),
           months:meRow2?(meRow2.months||[]).slice(-monthsAll.length).map(x=>{ const cur=x.m===(b&&b.month);
@@ -21738,9 +21733,6 @@ class Component extends DCLogic {
               labStyle:'font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:'+(cur?'#0C1B2E':'#9DAAB8')}; }):[]};
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
           loop, record,
-          cta:(loop.canCommit?{label:'Set my '+monthName+' commitment',onTap:()=>this.sbCheckin(false)}
-            :loop.canScore?{label:'Score my '+lastName+' commitment',onTap:()=>{ try{ document.querySelector('.jjloop').scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){} }}
-            :{label:'Log a win toward it',onTap:()=>this.sbOpenSheet('win')}),
           mycard, pulse, hl, hasHl:hl.length>0,
           contrib:contrib.slice(0,5).map((c,i)=>({rank:String(i+1), name:c.name, n:String(c.n), initials:initials(c.name==='You'?(me.name||'You'):c.name),
             label:c.n+(c.n===1?' win':' wins'), rankStyle:'flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0C1B2E;background:'+(i?'#EAF1F8':'#FADA01')})),
