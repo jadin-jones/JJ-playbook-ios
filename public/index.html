@@ -630,6 +630,10 @@ sc-if,sc-for{display:none!important}
 /* Scoreboard: the same parts the rest of the app uses (Members, Toolkit,
    Resources): white 14px cards, small-caps section titles, navy segmented
    tabs, bordered rows, yellow initials. */
+.jjsb .jjmine{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.jjsb .jjmine>div{padding:20px 22px}
+.jjsb .jjmine-c{background:#FFFCEB;border-left:4px solid #FADA01}
+@media (max-width:640px){.jjsb .jjmine{grid-template-columns:1fr}.jjsb .jjmine-c{border-left:0;border-top:4px solid #FADA01}}
 .jjsheet{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;font-size:13.5px;color:#0C1B2E}
 .jjsheet th,.jjsheet td{border-bottom:1px solid #EAF1F8;border-left:1px solid #EAF1F8;padding:0;text-align:center;vertical-align:middle;height:44px}
 .jjsheet thead th{height:40px;font-weight:900;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;background:#F3F7FB}
@@ -4758,7 +4762,22 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ sb2.on }}" hint-placeholder-val="{{ false }}">
 <div class="jjsb" style="padding-bottom:90px;display:flex;flex-direction:column;gap:14px">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap">
+<sc-if value="{{ sb2.loop.show }}" hint-placeholder-val="{{ false }}">
+<section class="jjcard jjmine">
+<div>
+<div class="jjk" style="color:#00709C">Team goal &middot; {{ sb2.top.team }}</div>
+<sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div style="margin-top:8px;font-weight:800;font-size:18px;line-height:1.4;color:#0C1B2E;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></sc-if>
+<sc-if value="{{ sb2.top.noGoal }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;font-size:14px;color:#9DAAB8">Your coach sets your team goal. It will show here.</div></sc-if>
+</div>
+<div class="jjmine-c">
+<div class="jjk" style="color:#0C1B2E">{{ sb2.loop.t1 }}</div>
+<sc-if value="{{ sb2.loop.commitHas }}" hint-placeholder-val="{{ true }}"><div style="margin-top:8px;font-weight:900;font-size:21px;line-height:1.35;color:#0C1B2E;overflow-wrap:anywhere">{{ sb2.loop.commitText }}</div></sc-if>
+<sc-if value="{{ sb2.loop.commitNone }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;font-weight:700;font-size:19px;font-style:italic;color:#9DAAB8">Not set yet</div></sc-if>
+<div style="margin-top:6px;font-size:12.5px;color:#5A6B7E">{{ sb2.loop.commitNote }}</div>
+</div>
+</section>
+</sc-if>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-top:6px">
 <div class="jjk" style="font-size:12px">Monthly commitments &middot; {{ sb2.sheet.year }}</div>
 <div style="display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#5A6B7E">
 <span style="display:inline-flex;align-items:center;gap:5px"><span style="{{ sb2.sheet.key.g }}">&#10003;</span>Green</span>
