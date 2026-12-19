@@ -183,7 +183,7 @@ button[disabled]{opacity:.55;cursor:default}
       h+='<h1>Hi '+esc(person.name.split(' ')[0])+'</h1><div class="card"><b>There is no '+esc(last)+' commitment on record for you, so there is nothing to score.</b><p class="hint">You are all set.</p></div>'+backCard()+'<button class="link" data-back="1">Not '+esc(person.name)+'?</button>';
     } else if(person.rating){
       h+='<h1>Thanks, '+esc(person.name.split(' ')[0])+'</h1><div class="card done"><div class="label">Your '+esc(last)+' commitment</div><div class="commit">'+esc(person.last)+'</div>'
-        +'<div class="badge" style="background:'+(RC[person.rating]||'#5A6B7E')+'">'+(RL[person.rating]?('Scored: '+RL[person.rating]):'Already scored')+'</div><p class="hint">It is on the Scoreboard. You can close this page.</p></div>'+backCard();
+        +'<div class="badge" style="background:'+(RC[person.rating]||'#5A6B7E')+'">'+(RL[person.rating]?('Scored: '+RL[person.rating]):'Already scored')+'</div><p class="hint">'+(person.back&&!person.back.late?'It is on the Scoreboard. One more below.':'It is on the Scoreboard. You can close this page.')+'</p></div>'+backCard();
     } else {
       h+='<h1>Hi '+esc(person.name.split(' ')[0])+'. How did it go?</h1><div class="card"><div class="label">Your '+esc(last)+' commitment</div><div class="commit">'+esc(person.last)+'</div><div class="btns">'
         +['green','yellow','red'].map(function(k){return '<button data-rate="'+k+'" style="background:'+RC[k]+'"'+(busy?' disabled':'')+'>'+RL[k]+'</button>';}).join('')+'</div>'
