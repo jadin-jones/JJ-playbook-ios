@@ -21628,12 +21628,13 @@ class Component extends DCLogic {
         const gridCards=teamsMineFirst.map(t=>({name:t.name, isMine:!!mine&&t.name===mine.name, hasGoal:!!t.goal, goal:t.goal||'',
           winsLabel:t.wins+(t.wins===1?' win':' wins')+' \u203a', onWins:()=>this.setState({sb2Tab:'wins',sbFilter:'all'}), empty:!t.leaders.length,
           /* The team's line under its leaders: kept of set, month by month. */
-          hasRows:t.leaders.length>0, hasFoot:t.leaders.length>1, setLine:(t.set||0)+' of '+t.leaders.length+' committed for '+monthName, footKept:t.possible?(t.kept+'/'+t.possible):'\u2014',
+          hasRows:t.leaders.length>0, hasFoot:t.leaders.length>1, setLine:(()=>{ const lm=t.leaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.filter(x=>x.rating==='green').length;
+            return (lm.length?(lastName+': '+lk+' of '+lm.length+' kept'):('Nothing scored for '+lastName))+(t.possible?' \u00b7 '+t.kept+' of '+t.possible+' kept this year ('+t.raw+'%)':''); })(), footKept:t.possible?(t.kept+'/'+t.possible):'\u2014',
           foot:monthsAll.map((m,i)=>{ const ls=t.leaders.map(l=>(l.months||[]).find(x=>x.m===m)).filter(x=>x&&x.set), k=ls.filter(x=>x.rating==='green').length, cur=i===curIdx;
             return {t:!ls.length?'':(cur?ls.length+' set':k+'/'+ls.length), style:'padding:8px 2px;text-align:center;font-size:11px;font-weight:800;color:'+(cur?'#00709C':(ls.length&&k===ls.length?'#2D7A50':'#5A6B7E'))+(cur?';background:#F2F8FD':'')}; }),
           rows:t.leaders.slice().sort((x,y)=>(y.idkey===me.idkey)-(x.idkey===me.idkey)||x.name.localeCompare(y.name)).map(l=>{ const isMe=l.idkey===me.idkey;
             const pp=pastOf(l), kk=keptN(l), bb=bestOf(l);
-            return {name:l.name, isMe, now:l.commit||'Not set yet for '+monthName, initials:initials(l.name),
+            return {name:l.name, isMe, now:l.commit||(monthName+' commitment comes on the call'), initials:initials(l.name),
               meta:(pp.length?(kk+' of '+pp.length+(pp.length===1?' month':' months')+' kept'):'No months scored yet')+((l.streak||0)>=2?' \u00b7 '+l.streak+' in a row':''),
               avStyle:'flex:none;display:inline-flex;width:36px;height:36px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#0C1B2E;background:'+(isMe?'#FADA01':'#EAF1F8'),
               nowStyle:'display:block;margin-top:10px;line-height:1.45;overflow-wrap:anywhere;'+(l.commit?'font-weight:600;font-size:14.5px;color:#0C1B2E':'font-style:italic;font-size:14px;color:#9DAAB8'),
@@ -21734,7 +21735,8 @@ class Component extends DCLogic {
               sub:cur?(x.set?'In progress':'Not set'):(x.rating==='green'?'Done':x.rating==='yellow'?'Partly':x.rating==='red'?'Missed':x.set?'To score':'\u2014'),
               subStyle:'font-size:10.5px;font-weight:700;color:'+(cur?'#00709C':x.rating==='green'?'#2D7A50':x.rating==='yellow'?'#8A6400':x.rating==='red'?'#A33A1C':'#9DAAB8')}; }):[]};
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
-          loop, record, groupLine:setN+' of '+leadersN+' leaders committed for '+monthName,
+          loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.filter(x=>x.rating==='green').length, sc=lm.filter(x=>x.rating).length;
+            return lm.length?('The group kept '+lk+' of '+lm.length+' '+lastName+' commitments'+(sc<lm.length?' ('+(lm.length-sc)+' still to score)':'')):'Follow-through shows here once a month has been scored'; })(),
           mycard, pulse, hl, hasHl:hl.length>0,
           contrib:contrib.slice(0,5).map((c,i)=>({rank:String(i+1), name:c.name, n:String(c.n), initials:initials(c.name==='You'?(me.name||'You'):c.name),
             label:c.n+(c.n===1?' win':' wins'), rankStyle:'flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0C1B2E;background:'+(i?'#EAF1F8':'#FADA01')})),
