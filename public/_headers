@@ -15,6 +15,12 @@
 /index.html
   Cache-Control: no-store
 
+# The public call page: always the newest copy, and never sent on as a referrer.
+/call.html
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+
 # support.js is re-checked on every visit (ETag), so a new deploy is still
 # picked up at once, but an unchanged copy costs a 304 instead of the file.
 /support.js

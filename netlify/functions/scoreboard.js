@@ -49,6 +49,12 @@ const reply = (statusCode, body) => ({ statusCode, headers: HDR, body: JSON.stri
 const WIN_MAX = 140, COMMIT_MAX = 160, EDIT_MS = 24 * 3600 * 1000, WINS_PER_DAY = 20, FEED = 300;
 const UNITS = ['', 'dollars', 'count', 'percent'];
 const RATINGS = ['green', 'yellow', 'red'];
+/* How much a scored month counts toward "kept" (new design): Done 1, Partly
+   done a half, Missed nothing. A Missed or Partly done month that was won
+   back on the next call (finished late, the 'late' action on the scoring
+   link) counts as kept. The rating itself is never rewritten. */
+const LATE_CREDIT = 1;
+const creditOf = x => !x || !x.set ? 0 : x.rating === 'green' ? 1 : x.late ? LATE_CREDIT : x.rating === 'yellow' ? 0.5 : 0;
 
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -163,7 +169,10 @@ async function roster(code, now) {
     const k = parts[2], r = parseVal(d);
     if (!r || !r.name || k === '__preview__' || /^sample-/.test(k)) return;
     if (keys.has(k) || (r.email && emails.has(lower(r.email)))) return;
-    list.push({ idkey: k, name: oneLine(r.name, 80), email: lower(r.email), group: String(r.smallGroup || '') });
+    /* The profile picture they added on My Profile (a small JPEG kept on
+       their own record), for the faces beside wins. */
+    const face = typeof r.avatar === 'string' && /^data:image\//.test(r.avatar) && r.avatar.length < 90000 ? r.avatar : '';
+    list.push({ idkey: k, name: oneLine(r.name, 80), email: lower(r.email), group: String(r.smallGroup || ''), face });
   });
   list.sort((a, b) => a.name.localeCompare(b.name));
   rosterCache[code] = { at: now, list };
@@ -189,7 +198,7 @@ const sbRef = code => db().collection(COLL).doc('sb:' + code);
 const blank = () => ({ v: 1, wins: [], commits: {}, teams: {}, goals: {}, fundamental: '', buffalo: '' });
 function shape(v) {
   const s = Object.assign(blank(), obj(v));
-  s.wins = arr(s.wins); s.commits = obj(s.commits); s.teams = obj(s.teams); s.goals = obj(s.goals);
+  s.wins = arr(s.wins); s.commits = obj(s.commits); s.teams = obj(s.teams); s.goals = obj(s.goals); s.asks = obj(s.asks);
   return s;
 }
 async function readSb(code) { return shape(parseVal(await sbRef(code).get())); }
@@ -232,6 +241,10 @@ function checkin(org, now) {
   /* Off unless the program has the check-in switched on (the Studio's
      "Monthly check-in" switch): then the once-only rules apply, as before. */
   if (!org || !org.checkinOn) return { at: 0, state: 'none' };
+  /* By default nothing opens by itself: an admin sends the score check-in and
+     the new-commitment step when the call reaches them ('ask', below). The
+     Studio's "open automatically" switch brings the timed opening back. */
+  if (!org.checkinAuto) return { at: 0, state: 'none' };
   const set = Number(org && org.checkinAt) || 0, ses = Number(org && org._sessionAt) || 0;
   const at = (set && monthOf(set) === monthOf(now)) ? set : (ses && monthOf(ses) === monthOf(now)) ? ses : set;
   if (!at || monthOf(at) !== monthOf(now)) return { at: at > now ? at : 0, state: 'none' };
@@ -245,15 +258,52 @@ function checkin(org, now) {
    thing: on track, or behind. */
 function halfDay(org, now) {
   const ci = checkin(org, now);
-  return ci.state === 'none' ? 15 : Math.min(centralParts(ci.at).d + 14, 25);
+  /* Sent by hand: two weeks after the new-commitment step went out. */
+  const sent = Number(org && org._askAt) || 0;
+  if (ci.state === 'none') return (sent && monthOf(sent) === monthOf(now)) ? Math.min(centralParts(sent).d + 14, 25) : 15;
+  return Math.min(centralParts(ci.at).d + 14, 25);
 }
+/* What an admin has sent this month: { rate: when, commit: when }. */
+const asksOf = (sb, now) => { const a = obj(obj(sb.asks)[monthOf(now)]); return { rate: Number(a.rate) || 0, commit: Number(a.commit) || 0 }; };
+const withAsk = (org, sb, now) => Object.assign({}, org, { _askAt: asksOf(sb, now).commit });
 const pastHalf = (org, now) => !!(org && org.checkinOn) && centralParts(now).d >= halfDay(org, now);
 const PULSE = ['on', 'behind'];
+
+/* Commitments kept (new design only): of the commitments set in the months
+   before this one, how many were scored Done. A month is scored once, on the
+   call, so the count is a finished record. Teams rank by the plain share,
+   kept / set; nothing is adjusted for team size. */
+function keptOf(teams, pastOf) {
+  teams.forEach(t => {
+    t.kept = 0; t.possible = 0;
+    t.leaders.forEach(l => { const p = pastOf(l).filter(x => x.set); t.possible += p.length; t.kept += p.reduce((a, x) => a + creditOf(x), 0); });
+    t.raw = t.possible ? Math.round(t.kept * 100 / t.possible) : null;
+    t.score = t.raw;
+  });
+}
+
+/* A celebration reaches the win's owner as a phone notification. Never holds
+   up the celebration: a failure is logged and ignored. Tests swap the sender. */
+let cheerPush = null;
+async function tellCheer(code, c, t) {
+  if (!t) return;
+  try {
+    const send = cheerPush || require('../lib/momentum').pushEach;
+    const site = cheerPush ? 'https://x' : require('../lib/momentum').siteUrl();
+    const go = 'sbwins:' + code, who = oneLine(c.name, 60) || 'Someone';
+    const text = oneLine(t.text, 110);
+    await send([{ idkey: t.idkey, title: who + ' celebrated your win', body: text ? '\u201c' + text + '\u201d' : 'Tap to see it.',
+      link: site + '/?go=' + encodeURIComponent(go), go, tag: 'jj-cheer' }]);
+  } catch (e) { console.error('cheer push failed', code, e && e.message); }
+}
 
 /* ---- the board ---- */
 function board(c, sb, people, now) {
   const names = teamNames(c.org);
-  const month = monthOf(now), quarter = quarterOf(now), months = monthsBack(now, 5);   // four past months and this one
+  /* The new design (the Studio's "New Scoreboard design" switch, org.sbDesign2)
+     shows a year of months; the original shows four past months and this one. */
+  const v2 = !!(c.org && c.org.sbDesign2);
+  const month = monthOf(now), quarter = quarterOf(now), months = monthsBack(now, v2 ? 12 : 5);
   const live = sb.wins.filter(w => w && !w.hidden);
   const inQuarter = live.filter(w => quarterOf(w.at) === quarter);
   const byLeader = {}; inQuarter.forEach(w => { byLeader[w.idkey] = (byLeader[w.idkey] || 0) + 1; });
@@ -272,7 +322,7 @@ function board(c, sb, people, now) {
     const row = { idkey: p.idkey, name: p.name, commit: (thisMonth[p.idkey] || {}).text || '', pulse: (thisMonth[p.idkey] || {}).pulse || '',
       last: (lm && lm.rating) || '',
       wins: byLeader[p.idkey] || 0,
-      months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '', text: (e && e.text) || '' }; }) };
+      months: months.map(m => { const e = obj(sb.commits[m])[p.idkey]; return { m, set: !!(e && e.text), rating: (e && e.rating) || '', text: (e && e.text) || '', late: !!(e && e.late) }; }) };
     /* A leader's follow-through: of the commitments they set in the four
        months before this one, the share rated green. Streak: greens in a row,
        counting back from the latest of those commitments. */
@@ -295,6 +345,8 @@ function board(c, sb, people, now) {
   const share = ls => { const n = ls.reduce((a, l) => a + l.set4, 0); return n ? Math.round(ls.reduce((a, l) => a + l.green4, 0) * 100 / n) : null; };
   teams.forEach(t => { t.ft4 = share(t.leaders); });
   const ftAll = share(teams.reduce((a, t) => a.concat(t.leaders), []));
+  /* Commitments kept, by team (new design only): see keptOf. */
+  if (v2) keptOf(teams, l => l.months.slice(0, -1));
   const byFt = teams.filter(t => t.ft != null && t.ft > 0).sort((x, y) => y.ft - x.ft || y.green - x.green || x.name.localeCompare(y.name));
   const ci = checkin(c.org, now);
   const teamByKey = {}; teams.forEach(t => t.leaders.forEach(l => { teamByKey[l.idkey] = t.name; }));
@@ -304,8 +356,13 @@ function board(c, sb, people, now) {
   const feed = inQuarter.slice().sort((a, b) => b.at - a.at).slice(0, FEED).map(w => ({
     id: w.id, text: w.text, num: w.num == null ? null : w.num, unit: w.unit || '', fund: w.fund || '',
     name: w.name || '', team: w.team || '', who: w.idkey || '', at: w.at, mine: w.idkey === c.idkey,
-    canEdit: w.idkey === c.idkey && now - w.at < EDIT_MS }));
-  const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams,
+    canEdit: w.idkey === c.idkey && now - w.at < EDIT_MS,
+    cheers: arr(w.cheers).length, cheered: arr(w.cheers).indexOf(c.idkey) >= 0 }));
+  const on = !!(c.org && c.org.checkinOn), asks = on ? asksOf(sb, now) : { rate: 0, commit: 0 };
+  const out = { ok: true, code: c.code, now, month, months, teamNames: names, teams, v2,
+    /* How the check-in reaches people: 'off', 'auto' (opens at the session),
+       or 'send' (an admin sends each step), and what has been sent. */
+    mode: !on ? 'off' : (c.org.checkinAuto ? 'auto' : 'send'), ask: asks,
     totals: { wins: inQuarter.length, today: live.filter(w => dayOf(w.at) === dayOf(now)).length,
       leaders: teams.reduce((n, t) => n + t.leaders.length, 0),
       committed: teams.reduce((n, t) => n + t.set, 0), ft4: ftAll, onTrack, rated: rated.length, ratedMonth: prev },
@@ -317,12 +374,14 @@ function board(c, sb, people, now) {
       commit: (thisMonth[c.idkey] || {}).text || '',
       /* The halfway check: due once the month is half gone, until answered. */
       pulse: { value: (thisMonth[c.idkey] || {}).pulse || '',
-        due: !!((thisMonth[c.idkey] || {}).text) && !(thisMonth[c.idkey] || {}).pulse && pastHalf(c.org, now) },
+        due: !!((thisMonth[c.idkey] || {}).text) && !(thisMonth[c.idkey] || {}).pulse && pastHalf(withAsk(c.org, sb, now), now) },
       /* Last month's commitment and its rating, for the check-in. */
       last: (lastMonth[c.idkey] && lastMonth[c.idkey].text) ? { month: prev, text: lastMonth[c.idkey].text, rating: lastMonth[c.idkey].rating || '' } : null,
       /* Their commitment from last month, when it still needs its rating. */
       toRate: (lastMonth[c.idkey] && lastMonth[c.idkey].text && !lastMonth[c.idkey].rating) ? { month: prev, text: lastMonth[c.idkey].text } : null } };
   if (c.isAdmin) {
+    const cl = obj(sb.call);
+    out.call = (cl.token && !cl.closedAt && dayOf(cl.openedAt) === dayOf(now)) ? { token: cl.token, view: cl.view || '', set: cl.set || '', openedAt: cl.openedAt } : null;
     out.unassigned = unassigned;
     out.hidden = sb.wins.filter(w => w && w.hidden).map(w => ({ id: w.id, text: w.text, name: w.name, team: w.team, at: w.at }));
   }
@@ -374,6 +433,26 @@ async function post(c, body, now) {
       if (f) Object.assign(w, f, { editedAt: now }); else sb.wins.splice(i, 1);
     })) || reply(200, { ok: true });
   }
+  /* Celebrate a win (new design only): one per person per win, tapped again
+     to take it back. Not your own. */
+  if (action === 'cheer') {
+    if (!(c.org && c.org.sbDesign2)) return reply(404, { error: 'Not available', code: 'off' });
+    const id = String(body.id || '');
+    let toTell = null;
+    return (await change(code, sb => {
+      const w = sb.wins.find(x => x && x.id === id && !x.hidden);
+      if (!w) return reply(404, { error: 'That win is no longer on the board' });
+      if (w.idkey === c.idkey) return reply(400, { error: 'You cannot celebrate your own win', code: 'own' });
+      const list = arr(w.cheers), i = list.indexOf(c.idkey);
+      if (i >= 0) list.splice(i, 1); else list.push(c.idkey);
+      w.cheers = list;
+      /* Tell the person whose win it is, once per person who celebrates it:
+         taking a celebration back and giving it again sends nothing new. */
+      const told = arr(w.cheerTold);
+      if (i < 0 && told.indexOf(c.idkey) < 0 && w.idkey) { told.push(c.idkey); w.cheerTold = told; toTell = { idkey: w.idkey, text: w.text || '' }; }
+    })) || (await tellCheer(code, c, toTell), reply(200, { ok: true }));
+  }
+
   if (action === 'commit') {
     const text = oneLine(body.text, COMMIT_MAX);
     if (!text) return reply(400, { error: 'Write your commitment' });
@@ -384,18 +463,18 @@ async function post(c, body, now) {
       if (!team) return NEED_TEAM;
       const m = sb.commits[month] = obj(sb.commits[month]);
       const had = m[c.idkey] && m[c.idkey].text;
-      if (had && ci.state !== 'open')
-        return reply(409, { error: 'Your commitment for this month is already set', code: 'set' });
-      m[c.idkey] = had ? Object.assign(m[c.idkey], { text, editedAt: now, name: c.name, team })
-        : { text, at: now, name: c.name, team, rating: '' };
+      /* Once it is in, it is in: nobody changes their own commitment, not
+         even on the day of the call. */
+      if (had) return reply(409, { error: 'Your commitment for this month is already set. It can\u2019t be changed.', code: 'set' });
+      m[c.idkey] = { text, at: now, name: c.name, team, rating: '' };
     })) || reply(200, { ok: true });
   }
 
   if (action === 'pulse') {
     const value = String(body.value || ''), month = monthOf(now);
     if (PULSE.indexOf(value) < 0) return reply(400, { error: 'Choose on track or behind' });
-    if (!pastHalf(c.org, now)) return reply(403, { error: 'The halfway check has not opened yet', code: 'not-yet' });
     return (await change(code, sb => {
+      if (!pastHalf(withAsk(c.org, sb, now), now)) return reply(403, { error: 'The halfway check has not opened yet', code: 'not-yet' });
       const e = obj(sb.commits[month])[c.idkey];
       if (!e || !e.text) return reply(404, { error: 'You have no commitment this month' });
       e.pulse = value; e.pulseAt = now;
@@ -416,6 +495,65 @@ async function post(c, body, now) {
   }
 
   if (!c.isAdmin) return reply(403, { error: 'Admins only' });
+  /* Send a step to everyone now: 'rate' (score last month) or 'commit' (set
+     this month's commitment). It is recorded on the board, every open app is
+     told to look (a touch on the program's record, which they all watch), and
+     each person who still owes that step gets a phone notification. */
+  if (action === 'ask') {
+    const what = String(body.what || '');
+    if (what !== 'rate' && what !== 'commit') return reply(400, { error: 'Choose what to send' });
+    if (!c.org.checkinOn) return reply(400, { error: 'Turn on the monthly check-in for this organization first', code: 'off' });
+    /* The new design sends nothing to anyone's screen or phone. */
+    if (c.org.sbDesign2) return reply(400, { error: 'The new Scoreboard design does not send pop-ups. Share the call link instead.', code: 'no-popups' });
+    const month = monthOf(now), prev = monthsBack(now, 2)[0];
+    let owing = [];
+    await change(code, sb => {
+      const a = sb.asks[month] = obj(sb.asks[month]); a[what] = now; a[what + 'By'] = c.email;
+      const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]);
+      owing = what === 'rate'
+        ? Object.keys(lm).filter(k => lm[k] && lm[k].text && !lm[k].rating).map(k => ({ idkey: k, text: lm[k].text }))
+        : people.filter(p => !(tm[p.idkey] && tm[p.idkey].text)).map(p => ({ idkey: p.idkey, text: '' }));
+    });
+    try {
+      const ref = db().collection(COLL).doc('org:' + code);
+      await db().runTransaction(async tx => {
+        const o = parseVal(await tx.get(ref)); if (!o) return;
+        o.sbPing = now; tx.set(ref, { value: JSON.stringify(o) });
+      });
+    } catch (e) { console.error('scoreboard ask ping failed', code, e && e.message); }
+    let pushed = 0;
+    if (owing.length && body.push !== false) {
+      try {
+        const M = require('../lib/momentum');
+        const link = M.siteUrl() + '/?go=' + encodeURIComponent('call:' + code);
+        pushed = await M.pushEach(owing.map(o => what === 'rate'
+          ? { idkey: o.idkey, title: 'How did last month go?', body: '\u201c' + o.text + '\u201d Tap to score it: done, partly done or missed.', link, go: 'call:' + code, tag: 'jj-ask' }
+          : { idkey: o.idkey, title: 'Set your commitment for this month', body: 'Tap to add the one thing you will do this month.', link, go: 'call:' + code, tag: 'jj-ask' }));
+      } catch (e) { console.error('scoreboard ask push failed', code, e && e.message); }
+    }
+    c.sent = { what, owing: owing.length, pushed };
+    return reply(200, { ok: true });
+  }
+  /* The public call link: a long random key an admin makes for today's call.
+     With it, and nothing else, anyone who types a member's full name can see
+     that member's commitment from last month and score it. It stops
+     working at the end of the day, or when an admin turns it off. */
+  if (action === 'call-link') {
+    const off = body.off === true;
+    return (await change(code, sb => {
+      const cur = obj(sb.call);
+      if (off) { if (cur.token) sb.call = Object.assign(cur, { closedAt: now }); return; }
+      const key = () => require('crypto').randomBytes(18).toString('base64url');
+      if (cur.token && !cur.closedAt && dayOf(cur.openedAt) === dayOf(now)) {            // today's is still good
+        if (!cur.set) { cur.set = key(); sb.call = cur; return; }                        // made before there was a commitments link
+        return;
+      }
+      /* Three keys: one for the page where people score last month, one for
+         the page where they set this month's commitment, and one for the
+         results page shown on the call. None opens another. */
+      sb.call = { token: key(), view: key(), set: key(), openedAt: now, by: c.email };
+    })) || reply(200, { ok: true });
+  }
   if (action === 'rate-fix') {
     const idkey = String(body.idkey || ''), rating = String(body.rating || ''), prev = monthsBack(now, 2)[0];
     if (rating && RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
@@ -435,7 +573,10 @@ async function post(c, body, now) {
     })) || reply(200, { ok: true });
   }
   if (action === 'commit-fix') {
-    const idkey = String(body.idkey || ''), text = oneLine(body.text, COMMIT_MAX), month = monthOf(now);
+    /* month:'last' puts it on last month instead, so a leader who joined
+       the Scoreboard this month has something to rate at their first call. */
+    const idkey = String(body.idkey || ''), text = oneLine(body.text, COMMIT_MAX);
+    const month = body.month === 'last' ? monthsBack(now, 2)[0] : monthOf(now);
     const who = people.find(p => p.idkey === idkey);
     if (!who) return reply(404, { error: 'No such leader in this program' });
     return (await change(code, sb => {
@@ -494,6 +635,101 @@ async function post(c, body, now) {
   return reply(400, { error: 'Unknown action' });
 }
 
+/* ---- the public call page (no sign-in) ----
+   GET  ?code=&t=&name=           that one person's commitment from last month
+   POST { code, t, who, name, action:'rate', rating }    score it
+   `who` is a per-link id for a person (never their email); `name` is what
+   they typed and must be that person's name. An entry is taken once: it
+   never replaces what is already there. */
+const nameKey = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
+const pidOf = (token, idkey) => require('crypto').createHash('sha256').update(token + ':' + idkey).digest('hex').slice(0, 16);
+const hits = {};
+async function publicCall(event, now, body) {
+  const q = body || event.queryStringParameters || {};
+  const viewing = !body && !!q.v;
+  const code = cleanCode(q.code), t = String(viewing ? q.v : (q.t || ''));
+  const ip = String((event.headers || {})['x-nf-client-connection-ip'] || (event.headers || {})['client-ip'] || 'x');
+  const h = hits[ip] = (hits[ip] || []).filter(x => now - x < 60000); h.push(now);
+  if (h.length > 90) return reply(429, { error: 'Too many requests. Wait a minute.' });
+  const gone = reply(404, { error: 'This link is not active. Ask for today\u2019s link.', code: 'no-link' });
+  if (!code || t.length < 16) return gone;
+  const org = parseVal(await db().collection(COLL).doc('org:' + code).get());
+  if (!org || !org.scoreboardEnabled || !(org.checkinOn || org.sbDesign2)) return gone;
+  const sb0 = await readSb(code), cl = obj(sb0.call);
+  const eq = k => { k = String(k || ''); return k.length >= 16 && k.length === t.length && require('crypto').timingSafeEqual(Buffer.from(k), Buffer.from(t)); };
+  /* The scoring key scores last month; the commitments key sets this
+     month's. Each does only its own job. */
+  const mode = viewing ? (eq(cl.view) ? 'view' : '') : (eq(cl.token) ? 'rate' : (eq(cl.set) ? 'set' : ''));
+  const tok = mode === 'set' ? String(cl.set) : String((viewing ? cl.view : cl.token) || '');
+  if (!mode || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
+  const people = await roster(code, now), names = teamNames(org);
+  const month = monthOf(now), prev = monthsBack(now, 2)[0], prev2 = monthsBack(now, 3)[0];
+  /* The results page: every organization with its goal, and each leader's
+     commitment from last month with how it went. Read-only. */
+  if (viewing) {
+    const lm = obj(sb0.commits[prev]);
+    const logos = {}; if (q.logos) arr(org.orgsList).forEach(o => { if (o && o.name && typeof o.logo === 'string' && o.logo && o.logo.length < 400000) logos[o.name] = o.logo; });
+    const teams = names.map(n => ({ name: n, goal: oneLine(sb0.goals[n], 200), rows: [] }));
+    people.forEach(p => { const t = teams.find(x => x.name === teamOf(sb0, names, p.idkey, p.email)); if (!t || !p.name) return;
+      t.rows.push({ name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '' }); });
+    teams.forEach(t => t.rows.sort((a, b) => a.name.localeCompare(b.name)));
+    // Best completion rate first, so the board re-sorts live as scores come
+    // in. A raw percentage would let a team of one leader who went 1-for-1
+    // outrank a team of ten who went 9-for-10, so rank by a Wilson-score
+    // lower bound instead -- a percentage weighted down for a small sample.
+    const wilsonLB = (done, n) => { if (!n) return -1; const z = 1.959963985, phat = done / n;
+      return (phat + z * z / (2 * n) - z * Math.sqrt((phat * (1 - phat) + z * z / (4 * n)) / n)) / (1 + z * z / n); };
+    const rankOf = t => { const had = t.rows.filter(r => r.last); return wilsonLB(had.filter(r => r.rating === 'green').length, had.length); };
+    teams.sort((a, b) => rankOf(b) - rankOf(a));
+    return reply(200, Object.assign({ ok: true, view: true, org: oneLine(org.name, 80), month, prev, teams, now }, q.logos ? { logos } : {}));
+  }
+  if (body) {
+    const p = people.find(x => pidOf(tok, x.idkey) === String(body.who || ''));
+    if (!p) return reply(404, { error: 'That name is not on this call' });
+    if (!nameKey(body.name) || nameKey(body.name) !== nameKey(p.name)) return reply(403, { error: 'Type your first and last name as it is shown', code: 'name' });
+    const action = String(body.action || '');
+    const refused = await change(code, sb => {
+      if (mode === 'set') {
+        if (action !== 'commit') return reply(400, { error: 'This link only sets commitments' });
+        const text = oneLine(body.text, COMMIT_MAX);
+        if (!text) return reply(400, { error: 'Write your commitment' });
+        const m = sb.commits[month] = obj(sb.commits[month]);
+        /* Once it is in, it is in, as in the app. An admin can fix it. */
+        if (m[p.idkey] && m[p.idkey].text) return reply(409, { error: 'Your commitment for this month is already set', code: 'set' });
+        m[p.idkey] = { text, at: now, name: p.name, team: teamOf(sb, names, p.idkey, p.email) || '', rating: '', via: 'link' };
+      } else if (action === 'rate') {
+        const rating = String(body.rating || '');
+        if (RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
+        const e = obj(sb.commits[prev])[p.idkey];
+        if (!e || !e.text) return reply(404, { error: 'There is no commitment from last month to score' });
+        if (e.rating) return reply(409, { error: 'That one is already scored', code: 'rated' });
+        e.rating = rating; e.ratedAt = now; e.ratedVia = 'link';
+      } else if (action === 'late') {
+        /* Winning back the month before last: it was Missed or Partly done,
+           and they have finished it since. Once, and only on the next call. */
+        const e = obj(sb.commits[prev2])[p.idkey];
+        if (!e || !e.text || ['red', 'yellow'].indexOf(e.rating) < 0) return reply(404, { error: 'There is nothing to win back' });
+        if (e.late) return reply(409, { error: 'That one is already won back', code: 'late' });
+        e.late = true; e.lateAt = now;
+      } else return reply(400, { error: 'Unknown action' });
+    });
+    if (refused) return refused;
+  }
+  /* The page gets one person at a time: the one whose name was typed in
+     full. It never lists who is in the program. */
+  const sb = body ? await readSb(code) : sb0;
+  const lm = obj(sb.commits[prev]), tm = obj(sb.commits[month]), l2 = obj(sb.commits[prev2]);
+  const want = nameKey(body ? body.name : q.name);
+  const hit = want ? people.filter(p => nameKey(p.name) === want) : [];
+  const p = hit.length === 1 ? hit[0] : null;
+  const person = !p ? null : mode === 'set'
+    ? { who: pidOf(tok, p.idkey), name: p.name, commit: (tm[p.idkey] && tm[p.idkey].text) || '' }
+    : { who: pidOf(tok, p.idkey), name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '',
+        /* The month before last, when it can still be won back (or just was). */
+        back: (l2[p.idkey] && l2[p.idkey].text && ['red', 'yellow'].indexOf(l2[p.idkey].rating) >= 0) ? { text: l2[p.idkey].text, rating: l2[p.idkey].rating, late: !!l2[p.idkey].late } : null };
+  return reply(200, { ok: true, mode, org: oneLine(org.name, 80), month, prev, prev2, asked: !!want, person, now });
+}
+
 exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', async function (event) {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: HDR, body: '' };
   const missing = missingEnv();
@@ -508,15 +744,24 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       if (asOf > 0) now = asOf;
     }
     if (event.httpMethod === 'GET') {
+      if ((event.queryStringParameters || {}).t || (event.queryStringParameters || {}).v) return await publicCall(event, now, null);
       const code = cleanCode((event.queryStringParameters || {}).code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
       c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
       const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
+      /* Faces are asked for on their own, and rarely, so the board the app
+         re-reads every few seconds stays small. */
+      if ((event.queryStringParameters || {}).faces) {
+        const faces = {}, by = {}; people.forEach(p => { if (p.face) by[p.idkey] = p.face; });
+        board(c, sb, people, now).feed.forEach(w => { if (w.who && by[w.who]) faces[w.who] = by[w.who]; });
+        return reply(200, { ok: true, code, faces });
+      }
       return reply(200, board(c, sb, people, now));
     }
     if (event.httpMethod === 'POST') {
       let body = {};
       try { body = JSON.parse(event.body || '{}') || {}; } catch (e) { return reply(400, { error: 'Bad request' }); }
+      if (body.t) return await publicCall(event, now, body);
       const code = cleanCode(body.code);
       const c = await caller(event, code); if (c.refuse) return c.refuse;
       c.code = code; c.org = Object.assign({}, c.org, { _sessionAt: await sessionAt(code, now, c.group) });
@@ -524,7 +769,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
       if (r.statusCode !== 200) return r;
       // Answer with the fresh board so the screen updates in one round trip.
       const [sb, people] = await Promise.all([readSb(code), roster(code, now)]);
-      return reply(200, Object.assign(board(c, sb, people, now), c.imported ? { imported: c.imported } : {}));
+      return reply(200, Object.assign(board(c, sb, people, now), c.imported ? { imported: c.imported } : {}, c.sent ? { sent: c.sent } : {}));
     }
     return reply(405, { error: 'GET or POST only' });
   } catch (e) {
@@ -543,14 +788,15 @@ exports.nudge = async function (now, pushEach, siteUrl) {
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hour12: false }).format(new Date(now))) % 24;
   if (hour < 9 || hour > 18) return out;
   const orgs = (await prefix('org:')).map(d => { const o = parseVal(d); return o && Object.assign({}, o, { code: o.code || d.id.slice(4) }); })
-    .filter(o => o && o.code && o.scoreboardEnabled && o.checkinOn);
+    .filter(o => o && o.code && o.scoreboardEnabled && o.checkinOn && !o.sbDesign2);
   const day = centralParts(now).d;
   for (const o of orgs) {
     const code = String(o.code), month = monthOf(now);
     const people = await roster(code, now);
+    const sentAt = asksOf(await readSb(code), now).commit;
     const due = {};
     for (const p of people) {
-      const target = halfDay(Object.assign({}, o, { _sessionAt: await sessionAt(code, now, p.group) }), now);
+      const target = halfDay(Object.assign({}, o, { _sessionAt: await sessionAt(code, now, p.group), _askAt: sentAt }), now);
       if (day >= target && day <= target + 3) due[p.idkey] = true;
     }
     if (!Object.keys(due).length) continue;
@@ -572,4 +818,5 @@ exports.nudge = async function (now, pushEach, siteUrl) {
   return out;
 };
 
+exports._setCheerPush = f => { cheerPush = f; };
 exports._test = { checkin, halfDay, sessionCache, teamFromEmail, teamNames, monthOf, quarterOf, monthsBack, dayOf, numOf, board, shape, rosterCache };

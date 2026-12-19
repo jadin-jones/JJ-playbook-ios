@@ -252,7 +252,7 @@ async function run(now) {
       const p = parseVal(doc);
       const idkey = doc.id.split(':').slice(2).join(':');
       const to = lower(p && p.email);
-      if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey)) continue;
+      if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) continue;   // noNotify: emergency logins get no mail
       const name = String(p.name || '').slice(0, 80);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
         log.skipped.push({ name: name || idkey, why: to ? 'Email address is not valid: ' + to.slice(0, 80) : 'No email address on record' });

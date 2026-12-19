@@ -390,7 +390,7 @@ function newItems(beforeSnap, afterSnap) {
 /* One read of the whole collection, filtered in code. The Admin SDK rejects
    inequality queries on documentId(), and this collection is small enough that
    a full read costs nothing. */
-async function tokensFor(code, group, exclude) {
+async function tokensFor(code, group, exclude, byPerson) {
   const snap = await db.collection(COLL).get();
 
   // Who belongs to this org, and which monthly group they are in.
@@ -437,7 +437,13 @@ async function tokensFor(code, group, exclude) {
     ' roster=' + Object.keys(groupOf).length + ' matched=' + regs.length);
 
   // De-dupe: one person can have several devices, but not the same token twice.
-  return Array.from(new Set(regs.map((p) => p.token)));
+  const tokens = Array.from(new Set(regs.map((p) => p.token)));
+  if (!byPerson) return tokens;
+  /* Also each person's own devices, for a notification meant for them alone
+     (a reply or an @mention in chat). */
+  const mine = {};
+  regs.forEach((p) => { if (p.idkey) (mine[p.idkey] = mine[p.idkey] || new Set()).add(p.token); });
+  return {tokens, byIdkey: mine};
 }
 
 /** Push tokens belonging to the coaches — used for the join alert. */
@@ -631,8 +637,33 @@ exports.onChatMessage = onDocumentWritten(COLL + '/{docId}', async (event) => {
   const last = fresh[fresh.length - 1];
   const authors = Array.from(new Set(fresh.map((m) => m.authorName).filter(Boolean)));
 
-  const tokens = await tokensFor(code, 'all',
-    {idkey: last.authorIdkey, name: last.authorName});
+  const aud = await tokensFor(code, 'all',
+    {idkey: last.authorIdkey, name: last.authorName}, true);
+
+  /* Someone replied to you or @mentioned you: a notification of your own that
+     says so, in place of the general one. A mention wins over a reply. */
+  const byId = {};
+  after.forEach((m) => { if (m && m.id) byId[m.id] = m; });
+  const direct = {};
+  fresh.forEach((m) => {
+    const from = m.authorName || 'Teammate';
+    const body = (m.body || 'Sent a photo').slice(0, 160);
+    const orig = m.replyTo && m.replyTo.id ? byId[m.replyTo.id] : null;
+    if (orig && orig.authorIdkey && orig.authorIdkey !== m.authorIdkey) {
+      direct[orig.authorIdkey] = {title: from + ' replied to you', body};
+    }
+    (m.mentions || []).forEach((k) => {
+      if (k && k !== m.authorIdkey) direct[k] = {title: from + ' mentioned you', body};
+    });
+  });
+  const told = new Set();
+  for (const k of Object.keys(direct)) {
+    const mineT = Array.from(aud.byIdkey[k] || []);
+    if (!mineT.length) continue;
+    mineT.forEach((t) => told.add(t));
+    await push(mineT, {title: direct[k].title, body: direct[k].body, url: '/?go=chat', go: 'chat'});
+  }
+  const tokens = aud.tokens.filter((t) => !told.has(t));
 
   await push(tokens, {
     title: authors.length > 1 ? 'Group chat' : ((last.authorName || 'Teammate') + ' — group chat'),

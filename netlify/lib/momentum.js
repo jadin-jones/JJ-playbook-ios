@@ -48,7 +48,7 @@ async function audience(code) {
   const seen = new Set(), out = [];
   people.forEach(doc => {
     const p = parseVal(doc), idkey = doc.id.split(':').slice(2).join(':'), to = lower(p && p.email);
-    if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey)) return;
+    if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) return;   // noNotify: emergency logins get no mail
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || seen.has(to)) return;
     seen.add(to); out.push({ idkey, email: to, name: String(p.name || '') });
   });

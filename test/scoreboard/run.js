@@ -51,7 +51,7 @@ assert.strictEqual(T.numOf('$1,200'), 1200); assert.strictEqual(T.numOf(''), nul
 
 /* ---- a program ---- */
 const C = 'COMM26';
-put('org:' + C, { name: 'Community', scoreboardEnabled: true, checkinOn: true, orgsList: NAMES.map(name => ({ name })) });
+put('org:' + C, { name: 'Community', scoreboardEnabled: true, checkinOn: true, checkinAuto: true, orgsList: NAMES.map(name => ({ name })) });
 put('org:OFF1', { name: 'Other', orgsList: [{ name: 'Foth' }] });
 const add = (email, name, code) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   put('resp:' + (code || C) + ':' + k, { name, email }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(code || C) }; return k; };
@@ -183,7 +183,7 @@ const call = async (who, method, body, code) => {
   assert.deepStrictEqual([r.b.totals.wins, r.b.feed.length, r.b.top], [0, 0, '']);
   assert.strictEqual(val('sb:' + C).wins.length > 20, true);                       // nothing is deleted
 
-  /* ---- the monthly check-in: opens at the call, edits that day only ---- */
+  /* ---- the monthly check-in: opens at the call; a commitment is set once ---- */
   const setOrg = patch => put('org:' + C, Object.assign(val('org:' + C), patch));
   clock = Date.parse('2027-05-04T16:00:00Z');                                      // May: the once-only rules (nothing scheduled)
   r = await call('bill@foth.com', 'GET'); assert.strictEqual(r.b.checkin.state, 'none');
@@ -208,9 +208,11 @@ const call = async (who, method, body, code) => {
   r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June first try' });
   assert.strictEqual(r.b.me.commit, 'June first try');
   clock = Date.parse('2027-06-09T04:30:00Z');                                      // 11:30pm Central, still the call day
-  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June final' });
-  assert.deepStrictEqual([r.s, r.b.me.commit, r.b.checkin.state], [200, 'June final', 'open']);
-  assert.ok(val('sb:' + C).commits['2027-06'][bill].at < val('sb:' + C).commits['2027-06'][bill].editedAt);
+  r = await call('bill@foth.com', 'POST', { action: 'commit', text: 'June final' }); // once it is in, it is in: no change, even on the call day
+  assert.deepStrictEqual([r.s, r.b.code], [409, 'set']);
+  r = await call('bill@foth.com', 'GET');
+  assert.deepStrictEqual([r.b.me.commit, r.b.checkin.state], ['June first try', 'open']);
+  assert.strictEqual(val('sb:' + C).commits['2027-06'][bill].editedAt, undefined);
   /* follow-through: Foth has Bill green; Gina unrated and a third with no commitment count against it */
   const foth = r.b.teams.find(t => t.name === 'Foth');
   assert.deepStrictEqual([foth.ft, foth.green, foth.leaders.length, r.b.topFt], [33, 1, 3, 'Foth']);
@@ -267,11 +269,11 @@ const call = async (who, method, body, code) => {
   assert.ok(/Gina October/.test(pushes[0][0].body) && pushes[0][0].link === 'https://x/?go=sb%3A' + C);
   n = await fn.nudge(clock + 3600000, pushEach, () => 'https://x'); assert.deepStrictEqual([n.programs, pushes.length], [0, 1]);   // once a month
   assert.strictEqual(T.halfDay({ checkinAt: 0 }, Date.parse('2027-11-02T16:00:00Z')), 15);                                    // no session: the 15th
-  assert.strictEqual(T.halfDay({ checkinOn: true, _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
+  assert.strictEqual(T.halfDay({ checkinOn: true, checkinAuto: true, _sessionAt: Date.parse('2027-11-20T17:00:00Z') }, Date.parse('2027-11-21T17:00:00Z')), 25);   // never later than the 25th
 
   /* ---- small groups: each member follows their own group's session ---- */
   const G = 'CIRC26';
-  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, checkinOn: true, orgsList: [{ name: 'Foth' }] });
+  put('org:' + G, { name: 'Circle', scoreboardEnabled: true, checkinOn: true, checkinAuto: true, orgsList: [{ name: 'Foth' }] });
   const mk = (email, name, smallGroup) => { const k = email.toLowerCase().replace(/[^a-z0-9]+/g, '-'); put('resp:' + G + ':' + k, { name, email, smallGroup }); members[email] = { orgs: (members[email] ? members[email].orgs : []).concat(G) }; return k; };
   const one = mk('one@foth.com', 'One', 'g1'), two = mk('two@foth.com', 'Two', 'g2'); mk('both@foth.com', 'Both', 'both'); mk('none@foth.com', 'None', '');
   const g2At = Date.parse('2027-12-09T16:00:00Z'), g1At = Date.parse('2027-12-16T17:00:00Z');
@@ -331,6 +333,235 @@ const call = async (who, method, body, code) => {
   assert.strictEqual(await asOf(), T.monthOf(clock));                              // the live site ignores it
   process.env.FIREBASE_PROJECT_ID = 'jj-playbook-dev';
 
+  /* Faces: the profile picture of each person in the wins feed, asked for on
+     its own; nobody else's, and not on the ordinary board. */
+  {
+    const facesOf = async who => JSON.parse((await fn.handler({ httpMethod: 'GET', headers: { authorization: 'Bearer ' + who }, queryStringParameters: { code: C, faces: '1' } })).body);
+    await call('gina@foth.com', 'POST', { action: 'win', text: 'A win with a face' });
+    const feed = (await call('bill@foth.com', 'GET')).b.feed;
+    assert.ok(feed.length > 0);
+    const author = feed[0].who, PIC = 'data:image/jpeg;base64,AAAA';
+    const quiet = [bill, gina, jen, solo].find(k => !feed.some(w => w.who === k));
+    const setPic = (k, v) => { const d = JSON.parse(store['resp:' + C + ':' + k].value); d.avatar = v; put('resp:' + C + ':' + k, d); };
+    setPic(author, PIC); if (quiet) setPic(quiet, PIC);
+    Object.keys(T.rosterCache).forEach(k => delete T.rosterCache[k]);
+    const f = await facesOf('bill@foth.com');
+    assert.strictEqual(f.ok, true); assert.strictEqual(f.faces[author], PIC);
+    if (quiet) assert.strictEqual(f.faces[quiet], undefined);
+    assert.strictEqual(JSON.stringify((await call('bill@foth.com', 'GET')).b).indexOf(PIC), -1);
+    setPic(author, 'javascript:alert(1)'); Object.keys(T.rosterCache).forEach(k => delete T.rosterCache[k]);
+    assert.strictEqual((await facesOf('bill@foth.com')).faces[author], undefined);
+  }
+  /* An admin can put a commitment on last month, so there is something to
+     rate; a leader cannot, and this month's is left alone. */
+  {
+    const before = (await call('gina@foth.com', 'GET')).b;
+    assert.strictEqual((await call('gina@foth.com', 'POST', { action: 'commit-fix', idkey: gina, text: 'Sneaky', month: 'last' })).s, 403);
+    const r2 = await call('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: gina, text: 'Last month thing', month: 'last' });
+    assert.strictEqual(r2.s, 200);
+    const g = (await call('gina@foth.com', 'GET')).b;
+    assert.deepStrictEqual([g.me.last.text, g.me.last.rating, g.me.toRate.text, g.me.commit], ['Last month thing', '', 'Last month thing', before.me.commit]);
+  }
+  /* Sent by hand: a program with the check-in on and automatic opening off.
+     Nothing opens by itself; an admin sends each step; a leader cannot. */
+  {
+    const H = 'HAND26';
+    put('org:' + H, { name: 'Hand', scoreboardEnabled: true, checkinOn: true, orgsList: [{ name: 'Foth' }] });
+    put('resp:' + H + ':' + bill, { name: 'Bill', email: 'bill@foth.com' });
+    put('resp:' + H + ':' + gina, { name: 'Gina', email: 'gina@foth.com' });
+    members['bill@foth.com'].orgs.push(H); members['gina@foth.com'].orgs.push(H);
+    Object.keys(T.rosterCache).forEach(k => delete T.rosterCache[k]);
+    const hc = async (who, m, body) => { const ev = { httpMethod: m, headers: { authorization: 'Bearer ' + who } };
+      if (m === 'GET') ev.queryStringParameters = { code: H }; else ev.body = JSON.stringify(Object.assign({ code: H }, body));
+      const o = await fn.handler(ev); return { s: o.statusCode, b: JSON.parse(o.body) }; };
+    clock = Date.parse('2027-09-08T16:00:00Z');
+    let h = await hc('bill@foth.com', 'GET');
+    assert.deepStrictEqual([h.s, h.b.mode, h.b.checkin.state, h.b.ask.rate, h.b.ask.commit], [200, 'send', 'none', 0, 0]);
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'ask', what: 'rate' })).s, 403);
+    assert.strictEqual((await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'everything' })).s, 400);
+    await hc('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: bill, text: 'August thing', month: 'last' });
+    h = await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'rate', push: false });
+    assert.deepStrictEqual([h.s, h.b.sent.what, h.b.sent.owing, h.b.ask.rate, h.b.ask.commit], [200, 'rate', 1, clock, 0]);
+    assert.strictEqual(val('org:' + H).sbPing, clock);                       // every open app is told to look
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'rate', rating: 'yellow' })).s, 200);
+    clock += 3600000;
+    h = await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'commit', push: false });
+    assert.deepStrictEqual([h.b.sent.owing, h.b.ask.rate > 0, h.b.ask.commit], [2, true, clock]);
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'commit', text: 'September thing' })).s, 200);
+    assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'commit', text: 'Again' })).b.code, 'set');
+    /* the halfway check follows the send: the 8th + 14 = the 22nd */
+    assert.strictEqual((await hc('bill@foth.com', 'GET')).b.me.pulse.due, false);
+    clock = Date.parse('2027-09-22T16:00:00Z');
+    assert.strictEqual((await hc('bill@foth.com', 'GET')).b.me.pulse.due, true);
+    /* The public call link: made by an admin, good for the day, no sign-in.
+       A typed name must be that person's; an entry is taken once. */
+    {
+      const pub = async (m, q) => { const ev = { httpMethod: m, headers: {} };
+        if (m === 'GET') ev.queryStringParameters = q; else ev.body = JSON.stringify(q);
+        const o = await fn.handler(ev); return { s: o.statusCode, b: JSON.parse(o.body) }; };
+      clock = Date.parse('2027-10-12T16:00:00Z');
+      assert.strictEqual((await pub('GET', { code: H, t: 'x'.repeat(24) })).s, 404);            // no link yet
+      assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'call-link' })).s, 403);   // admins only
+      let a = await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' });
+      const tok = a.b.call.token; assert.ok(tok.length >= 20);
+      assert.strictEqual((await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' })).b.call.token, tok);   // same one all day
+      assert.strictEqual((await hc('bill@foth.com', 'GET')).b.call, undefined);                  // leaders never see the key
+      assert.strictEqual((await pub('GET', { code: H, t: tok.slice(0, -1) + (tok.slice(-1) === 'a' ? 'b' : 'a') })).s, 404);
+      await hc('charlie@jadin-jones.com', 'POST', { action: 'commit-fix', idkey: gina, text: 'Gina September', month: 'last' });
+      let p = await pub('GET', { code: H, t: tok });
+      assert.deepStrictEqual([p.s, p.b.org, p.b.person, p.b.asked, p.b.rows], [200, 'Hand', null, false, undefined]);   // nobody is listed
+      assert.strictEqual((await pub('GET', { code: H, t: tok, name: 'Gin' })).b.person, null);    // the full name, not a guess
+      p = await pub('GET', { code: H, t: tok, name: ' GINA ' });
+      const g = p.b.person; assert.deepStrictEqual([g.name, g.last, g.rating], ['Gina', 'Gina September', '']);
+      assert.strictEqual(JSON.stringify(p.b).indexOf('foth'), -1);                               // no emails, no email-based ids
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Bill', action: 'rate', rating: 'green' })).b.code, 'name');
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: 'nope', name: 'Gina', action: 'rate', rating: 'green' })).s, 404);
+      p = await pub('POST', { code: H, t: tok, who: g.who, name: '  gina ', action: 'rate', rating: 'green' });
+      assert.deepStrictEqual([p.s, p.b.person.rating], [200, 'green']);
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).b.code, 'rated');
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'commit', text: 'Nope' })).s, 400);   // scoring only
+      assert.strictEqual((await hc('gina@foth.com', 'GET')).b.me.last.rating, 'green');          // it is on the real board
+      /* winning back the month before last: only a Missed or Partly done one, once */
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'late' })).s, 404);   // nothing to win back
+      { const sbh = val('sb:' + H); sbh.commits['2027-08'] = Object.assign({}, sbh.commits['2027-08'], { [gina]: { text: 'Gina August', rating: 'red' } }); put('sb:' + H, sbh); }
+      p = await pub('GET', { code: H, t: tok, name: 'Gina' });
+      assert.deepStrictEqual(p.b.person.back, { text: 'Gina August', rating: 'red', late: false });
+      p = await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'late' });
+      assert.deepStrictEqual([p.s, p.b.person.back.late], [200, true]);
+      assert.strictEqual((await pub('POST', { code: H, t: tok, who: g.who, name: 'Gina', action: 'late' })).b.code, 'late');
+      assert.deepStrictEqual([val('sb:' + H).commits['2027-08'][gina].rating, val('sb:' + H).commits['2027-08'][gina].late], ['red', true]);
+      /* the results page has its own key; the scoring key does not open it, and it cannot score */
+      const vk = a.b.call.view; assert.ok(vk.length >= 20 && vk !== tok);
+      assert.strictEqual((await pub('GET', { code: H, v: tok })).s, 404);
+      assert.strictEqual((await pub('GET', { code: H, t: vk })).s, 404);
+      p = await pub('GET', { code: H, v: vk });
+      assert.deepStrictEqual([p.s, p.b.view, p.b.teams.length, p.b.teams[0].name], [200, true, 1, 'Foth']);
+      assert.deepStrictEqual(p.b.teams[0].rows.map(r => [r.name, r.last, r.rating]), [['Bill', 'September thing', ''], ['Gina', 'Gina September', 'green']]);
+      assert.strictEqual(JSON.stringify(p.b).indexOf('foth.com'), -1);
+      assert.strictEqual((await pub('POST', { code: H, t: vk, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).s, 404);
+      await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link', off: true });
+      assert.strictEqual((await pub('GET', { code: H, t: tok })).s, 404);                         // turned off
+      a = await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link' });
+      assert.notStrictEqual(a.b.call.token, tok);
+      const t2 = a.b.call.token; clock += 86400000;
+      assert.strictEqual((await pub('GET', { code: H, t: t2 })).s, 404);                          // the next day
+      clock = Date.parse('2027-09-22T16:00:00Z');
+    }
+    /* a program with the check-in off has nothing to send */
+    put('org:' + H, { name: 'Hand', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }] });
+    h = await hc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'rate', push: false });
+    assert.deepStrictEqual([h.s, h.b.code], [400, 'off']);
+    assert.strictEqual((await hc('bill@foth.com', 'GET')).b.mode, 'off');
+  }
+  /* ---- the new design (org.sbDesign2) ---- */
+  {
+    const N = 'NEW26';
+    put('org:' + N, { name: 'New', scoreboardEnabled: true, orgsList: [{ name: 'Foth' }, { name: 'Tanduo' }] });
+    const a1 = add('a1@foth.com', 'Ann', N), a2 = add('a2@foth.com', 'Ben', N), a3 = add('a3@foth.com', 'Cal', N);
+    const t1 = add('t1@tanduo.com', 'Tia', N);
+    const nc = (who, m, body) => call(who, m, body, N);
+    /* switched off: four past months and this one, no Team Score, no cheering */
+    let b = (await nc('a1@foth.com', 'GET')).b;
+    assert.deepStrictEqual([b.v2, b.months.length, b.teams[0].score], [false, 5, undefined]);
+    let w = await nc('a1@foth.com', 'POST', { action: 'win', text: 'Ann win' });
+    const wid = w.b.feed[0].id;
+    assert.deepStrictEqual([w.b.feed[0].cheers, w.b.feed[0].cheered], [0, false]);
+    assert.strictEqual((await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid })).b.code, 'off');
+    /* switched on */
+    const org = val('org:' + N); org.sbDesign2 = true; put('org:' + N, org);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    assert.deepStrictEqual([b.v2, b.months.length, b.months[11], b.teams[0].score], [true, 12, b.month, null]);   // nothing to score yet
+    /* Foth: three leaders, two past months with commitments; Ann kept both,
+       Ben kept one, Cal set none. Tanduo: Tia kept both. */
+    const months = b.months, sbv = val('sb:' + N);
+    const m1 = months[9], m2 = months[10];
+    sbv.commits[m1] = { [a1]: { text: 'x', rating: 'green' }, [a2]: { text: 'x', rating: 'red' }, [t1]: { text: 'x', rating: 'green' } };
+    sbv.commits[m2] = { [a1]: { text: 'x', rating: 'green' }, [a2]: { text: 'x', rating: 'green' }, [t1]: { text: 'x', rating: 'green' } };
+    put('sb:' + N, sbv);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    const foth = b.teams.find(t => t.name === 'Foth'), tan = b.teams.find(t => t.name === 'Tanduo');
+    /* kept of the commitments set: Foth 3 of 4 (Cal set none, so he is not
+       counted against them), Tanduo 2 of 2. No adjustment for team size. */
+    assert.deepStrictEqual([foth.kept, foth.possible, foth.raw, foth.score], [3, 4, 75, 75]);
+    assert.deepStrictEqual([tan.kept, tan.possible, tan.raw, tan.score], [2, 2, 100, 100]);
+    /* Partly done counts a half; a missed month won back on the next call
+       counts as kept, and its rating stays Missed. */
+    sbv.commits[m1][t1].rating = 'yellow'; sbv.commits[m1][a2].late = true; put('sb:' + N, sbv);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    const foth2 = b.teams.find(t => t.name === 'Foth'), tan2 = b.teams.find(t => t.name === 'Tanduo');
+    assert.deepStrictEqual([foth2.kept, foth2.possible, foth2.raw], [4, 4, 100]);
+    assert.deepStrictEqual([tan2.kept, tan2.possible, tan2.raw], [1.5, 2, 75]);
+    const ben = foth2.leaders.find(l => l.idkey === a2), benM1 = ben.months.find(x => x.m === m1);
+    assert.deepStrictEqual([benM1.rating, benM1.late], ['red', true]);
+    sbv.commits[m1][t1].rating = 'green'; delete sbv.commits[m1][a2].late; put('sb:' + N, sbv);
+    /* celebrating: someone else's win, once each, tapped again to take back */
+    const cp = []; fn._setCheerPush(async l => { cp.push(l); return l.length; });
+    assert.strictEqual((await nc('a1@foth.com', 'POST', { action: 'cheer', id: wid })).b.code, 'own');
+    w = await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
+    assert.deepStrictEqual([w.s, w.b.feed[0].cheers, w.b.feed[0].cheered], [200, 1, true]);
+    w = await nc('t1@tanduo.com', 'POST', { action: 'cheer', id: wid });
+    assert.deepStrictEqual([w.b.feed[0].cheers, w.b.feed[0].cheered], [2, true]);
+    assert.strictEqual((await nc('a1@foth.com', 'GET')).b.feed[0].cheered, false);   // Ann sees the count, not a cheer of her own
+    w = await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
+    assert.deepStrictEqual([w.b.feed[0].cheers, w.b.feed[0].cheered], [1, false]);
+    assert.strictEqual((await nc('a2@foth.com', 'POST', { action: 'cheer', id: 'nope' })).s, 404);
+    assert.strictEqual(JSON.stringify(val('sb:' + N).wins[0].cheers), JSON.stringify([t1]));
+    assert.strictEqual(JSON.stringify(w.b.feed).indexOf('t1-tanduo-com'), -1);    // who cheered is not sent
+    /* the win's owner hears about each person who celebrates it, once */
+    assert.strictEqual(cp.length, 2);
+    assert.deepStrictEqual([cp[0][0].idkey, cp[0][0].tag, /celebrated your win$/.test(cp[0][0].title), cp[0][0].go], [a1, 'jj-cheer', true, 'sbwins:' + N]);
+    await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });                  // celebrated again after taking it back
+    assert.strictEqual(cp.length, 2);
+    await nc('a2@foth.com', 'POST', { action: 'cheer', id: wid });
+    fn._setCheerPush(null);
+    /* The call link works with the new design alone: no check-in switch, so
+       nothing pops up for anyone. The live full report comes on its view key. */
+    const pub = async (m, q) => { const ev = { httpMethod: m, headers: {} };
+      if (m === 'GET') ev.queryStringParameters = q; else ev.body = JSON.stringify(q);
+      const o = await fn.handler(ev); return { s: o.statusCode, b: JSON.parse(o.body) }; };
+    const lk = (await nc('charlie@jadin-jones.com', 'POST', { action: 'call-link' })).b.call;
+    assert.ok(lk && lk.token && lk.view);
+    assert.strictEqual(val('org:' + N).checkinOn, undefined);
+    b = (await nc('a1@foth.com', 'GET')).b;
+    assert.deepStrictEqual([b.mode, b.me.pulse.due, b.me.toRate === null || !!b.me.toRate], ['off', false, true]);
+    /* last month's commitment scored through the link */
+    const s2 = val('sb:' + N); s2.commits[m2][a1].rating = ''; put('sb:' + N, s2);
+    let p = await pub('GET', { code: N, t: lk.token, name: 'Ann' });
+    assert.strictEqual(p.b.person.last, 'x');
+    p = await pub('POST', { code: N, t: lk.token, who: p.b.person.who, name: 'Ann', action: 'rate', rating: 'yellow' });
+    assert.deepStrictEqual([p.s, p.b.person.rating], [200, 'yellow']);
+    /* the scoring key opens nothing else */
+    assert.strictEqual((await pub('GET', { code: N, v: lk.token })).s, 404);
+    /* the commitments key sets this month's commitment, and only that */
+    assert.ok(lk.set && lk.set.length >= 20 && lk.set !== lk.token && lk.set !== lk.view);
+    const s4 = val('sb:' + N); if (s4.commits[b.month]) delete s4.commits[b.month][a1]; put('sb:' + N, s4);
+    p = await pub('GET', { code: N, t: lk.set, name: 'Ann' });
+    assert.deepStrictEqual([p.s, p.b.mode, p.b.person.commit, p.b.person.last], [200, 'set', '', undefined]);
+    const aw = p.b.person.who;
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ann', action: 'rate', rating: 'green' })).s, 400);     // cannot score
+    assert.strictEqual((await pub('POST', { code: N, t: lk.token, who: aw, name: 'Ann', action: 'commit', text: 'x' })).s, 404);       // its who is for its own key
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ann', action: 'commit', text: '  ' })).s, 400);
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ben', action: 'commit', text: 'x' })).b.code, 'name');
+    p = await pub('POST', { code: N, t: lk.set, who: aw, name: 'ann', action: 'commit', text: '  Call every  customer back same day ' });
+    assert.deepStrictEqual([p.s, p.b.person.commit], [200, 'Call every customer back same day']);
+    assert.strictEqual((await pub('POST', { code: N, t: lk.set, who: aw, name: 'Ann', action: 'commit', text: 'Again' })).b.code, 'set');   // once
+    assert.strictEqual((await nc('a1@foth.com', 'GET')).b.me.commit, 'Call every customer back same day');                                  // on the real board
+    assert.strictEqual((await pub('GET', { code: N, v: lk.set })).s, 404);
+    assert.strictEqual((await nc('charlie@jadin-jones.com', 'POST', { action: 'call-link' })).b.call.set, lk.set);                        // same all day
+    assert.strictEqual((await nc('a1@foth.com', 'GET')).b.call, undefined);                                                                  // leaders never see it
+    /* the halfway nudge never goes to a program on the new design */
+    const o2 = val('org:' + N); o2.checkinOn = true; put('org:' + N, o2);
+    const s3 = val('sb:' + N); s3.commits[b.month] = { [a2]: { text: 'Ben now' } }; put('sb:' + N, s3);
+    const sent = []; const due = Date.parse(b.month + '-16T16:00:00Z');
+    await fn.nudge(due, async list => { list.forEach(x => sent.push(x.idkey)); return list.length; }, () => 'https://x');
+    assert.strictEqual(sent.indexOf(a2), -1);
+    o2.sbDesign2 = false; put('org:' + N, o2);
+    await fn.nudge(due, async list => { list.forEach(x => sent.push(x.idkey)); return list.length; }, () => 'https://x');
+    assert.ok(sent.indexOf(a2) >= 0);                                                                 // it would have, without the new design
+    o2.sbDesign2 = true; put('org:' + N, o2);
+    assert.strictEqual((await nc('charlie@jadin-jones.com', 'POST', { action: 'ask', what: 'rate' })).b.code, 'no-popups');
+    delete o2.checkinOn; put('org:' + N, o2);
+  }
   assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'nope' })).s, 403);
   Date.now = real;
   console.log('scoreboard: all checks passed');
