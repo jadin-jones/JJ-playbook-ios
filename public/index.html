@@ -637,7 +637,8 @@ sc-if,sc-for{display:none!important}
 .jjsheet{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;font-size:13.5px;color:#0C1B2E}
 .jjsheet th,.jjsheet td{border-bottom:1px solid #EAF1F8;border-left:1px solid #EAF1F8;padding:0;text-align:center;vertical-align:middle;height:44px}
 .jjsheet thead th{height:40px;font-weight:900;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;background:#F3F7FB}
-.jjsheet .jjsheet-lead{position:sticky;left:0;z-index:1;text-align:left;padding:0 14px 0 16px;border-left:0;background:#fff;width:210px;min-width:150px}
+.jjsheet .jjsheet-lead{position:sticky;left:0;z-index:1;text-align:left;padding:0 14px 0 16px;border-left:0;background:#fff;width:250px;min-width:150px}
+.jjsheet .jjsheet-name{padding-top:9px;padding-bottom:9px}
 .jjsheet thead .jjsheet-lead{background:#F3F7FB}
 .jjsheet-team th,.jjsheet-team td{background:#0C2647!important;color:#fff;border-left-color:#0C2647;height:38px}
 .jjsheet-team .jjsheet-lead{font-weight:900;font-size:12px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
@@ -645,7 +646,7 @@ sc-if,sc-for{display:none!important}
 .jjsheet-who{background:none;border:0;padding:0;font-family:inherit;font-size:13.5px;font-weight:700;color:#0C1B2E;cursor:pointer;text-align:left}
 .jjsheet-dot{background:none;border:0;padding:0;width:100%;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .jjsheet tbody tr:last-child th,.jjsheet tbody tr:last-child td{border-bottom:0}
-@media (max-width:640px){.jjsheet{min-width:640px}.jjsheet .jjsheet-lead{width:128px;min-width:128px;padding:0 8px 0 12px}.jjsheet-who{font-size:12.5px}.jjsheet-team .jjsheet-lead{font-size:11px}}
+@media (max-width:640px){.jjsheet{min-width:660px}.jjsheet .jjsheet-lead{width:150px;min-width:150px;padding:0 8px 0 12px}.jjsheet .jjsheet-name{padding-top:8px;padding-bottom:8px}.jjsheet-who{font-size:12.5px}.jjsheet-team .jjsheet-lead{font-size:11px}}
 .jjsb .jjk{font-weight:900;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;line-height:1.3}
 .jjsb .jjk-d{color:#8FD3F4}
 .jjsb .jjk-y{color:#FADA01}
@@ -4819,7 +4820,7 @@ sc-if,sc-for{display:none!important}
 <tr class="jjsheet-team"><th scope="rowgroup" class="jjsheet-lead">{{ r.name }}<sc-if value="{{ r.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag">Your team</span></sc-if><span class="jjsheet-score">{{ r.score }}</span></th><sc-for list="{{ r.blank }}" as="c" hint-placeholder-count="12"><td style="{{ c.style }}"></td></sc-for></tr>
 </sc-if>
 <sc-if value="{{ r.isLeader }}" hint-placeholder-val="{{ true }}">
-<tr><th scope="row" class="jjsheet-lead jjsheet-name"><button sc-camel-on-click="{{ r.onOpen }}" class="jjsheet-who">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span class="jjtag">You</span></sc-if></button></th><sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="12"><td style="{{ c.style }}"><button sc-camel-on-click="{{ c.onOpen }}" aria-label="{{ c.label }}" class="jjsheet-dot"><span style="{{ c.dot.style }}">{{ c.dot.mark }}</span></button></td></sc-for></tr>
+<tr><th scope="row" class="jjsheet-lead jjsheet-name"><button sc-camel-on-click="{{ r.onOpen }}" class="jjsheet-who"><span style="display:block">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span class="jjtag">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></button></th><sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="12"><td style="{{ c.style }}"><button sc-camel-on-click="{{ c.onOpen }}" aria-label="{{ c.label }}" class="jjsheet-dot"><span style="{{ c.dot.style }}">{{ c.dot.mark }}</span></button></td></sc-for></tr>
 </sc-if>
 </sc-for>
 </tbody>
@@ -21738,6 +21739,7 @@ class Component extends DCLogic {
             const rows=[]; byScore.forEach(t=>{
               rows.push({isTeam:true, isLeader:false, name:t.name, isMine:!!mine&&t.name===mine.name, score:t.raw!=null?t.raw+'% kept':'', blank:ms.map(m=>({style:''}))});
               t.leaders.slice().sort((x,y)=>x.name.localeCompare(y.name)).forEach(l=>rows.push({isTeam:false, isLeader:true, name:l.name, isMe:l.idkey===me.idkey,
+                commit:l.commit||'Set on the '+monthName+' call', commitStyle:'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:3px;margin-top:2px;font-size:12px;font-weight:500;line-height:1.35;'+(l.commit?'color:#37475C':'color:#9DAAB8;font-style:italic'),
                 onOpen:()=>this.setState({sbWho:l.idkey}), cells:ms.map(m=>cell(l,m))})); });
             return {year:yr, key, rows, head:ms.map(m=>({label:short(m), style:m===cur?'color:#0C1B2E;background:#E3F1FA':''}))}; })(),
           loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0), sc=lm.filter(x=>x.rating).length;
