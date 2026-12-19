@@ -4671,6 +4671,15 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ sb2.onLog }}" style="background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 22px;min-height:48px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap">+ Log a win</button>
 <sc-if value="{{ sb2.call.show }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.call.onToggle }}" aria-expanded="{{ sb2.call.open }}" style="background:none;color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:0 18px;min-height:48px;font-family:inherit;font-weight:800;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;white-space:nowrap">{{ sb2.call.btn }}</button></sc-if>
 </div>
+<sc-if value="{{ sb2.mycard.show }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1 1 100%;min-width:0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8FD3F4">My scorecard</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+<sc-for list="{{ sb2.mycard.items }}" as="it" hint-placeholder-count="4"><div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px"><div style="font-weight:900;font-size:24px;line-height:1.1;color:#fff">{{ it.v }}</div><div style="font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#FADA01;margin-top:4px">{{ it.l }}</div><sc-if value="{{ it.hasSub }}" hint-placeholder-val="{{ true }}"><div style="font-size:11.5px;color:#C6D4E2;margin-top:2px">{{ it.sub }}</div></sc-if></div></sc-for>
+</div>
+<p style="margin:0;font-size:13.5px;line-height:1.45;color:#E4ECF4">{{ sb2.mycard.nudge }}</p>
+</div>
+</sc-if>
 </section>
 <sc-if value="{{ sb2.call.open }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1.5px solid #FADA01;border-radius:16px;padding:16px 18px">
@@ -4721,6 +4730,11 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb2.isThis }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-direction:column;gap:14px">
 <div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin-bottom:16px">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 16px"><div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5A6B7E">Leaders committed</div><div style="font-weight:900;font-size:26px;color:#0C1B2E;margin-top:4px">{{ sb2.pulse.setLabel }}</div><span style="display:block;margin-top:8px;height:8px;border-radius:999px;background:#EAF1F8;overflow:hidden"><span style="{{ sb2.pulse.setBar }}"></span></span></div>
+<button sc-camel-on-click="{{ sb2.onTabWins }}" style="display:block;margin:0;line-height:normal;text-align:left;font-family:inherit;cursor:pointer;background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 16px"><div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5A6B7E">Wins in {{ sb2.pulse.month }}</div><div style="font-weight:900;font-size:26px;color:#0C1B2E;margin-top:4px">{{ sb2.pulse.wins }} <span style="font-size:13px;font-weight:800;color:#00709C">See them &rsaquo;</span></div><div style="font-size:12px;color:#5A6B7E;margin-top:4px">{{ sb2.pulse.cheers }} celebrations so far</div></button>
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 16px"><div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5A6B7E">Days left</div><div style="font-weight:900;font-size:26px;color:#0C1B2E;margin-top:4px">{{ sb2.pulse.days }}</div><div style="font-size:12px;color:#5A6B7E;margin-top:4px">to keep {{ sb2.pulse.month }}&rsquo;s commitment</div></div>
+</div>
 <div style="font-weight:900;font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">{{ sb2.monthHead }}</div>
 <p style="font-size:13px;color:#5A6B7E;margin:4px 0 10px;line-height:1.45">What every leader has committed to this month. Tap a team to open or close it, or a name for their track record.</p>
 <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
@@ -4742,7 +4756,7 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ tc.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:4px;font-size:13px;color:#7E8D9C;font-style:italic">{{ tc.emptyText }}</p></sc-if>
 <sc-for list="{{ tc.rows }}" as="r" hint-placeholder-count="3">
 <div style="{{ r.boxStyle }}">
-<button sc-camel-on-click="{{ r.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;color:#0C1B2E;cursor:pointer;min-height:44px"><span style="display:block;font-weight:800;font-size:14px">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:7px;vertical-align:1px;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.textStyle }}">{{ r.text }}</span></button>
+<button sc-camel-on-click="{{ r.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;color:#0C1B2E;cursor:pointer;min-height:44px"><span style="display:block;font-weight:800;font-size:14px">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:7px;vertical-align:1px;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.textStyle }}">{{ r.text }}</span><sc-if value="{{ r.hasBadges }}" hint-placeholder-val="{{ false }}"><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><sc-for list="{{ r.badges }}" as="bd" hint-placeholder-count="2"><span style="{{ bd.style }}">{{ bd.t }}</span></sc-for></span></sc-if></button>
 <sc-if value="{{ r.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ r.onSet }}" style="flex:none;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 16px;min-height:44px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">Set it</button></sc-if>
 </div>
 </sc-for>
@@ -4754,6 +4768,14 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb2.isAll }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ sb2.hasHl }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="font-weight:900;font-size:18px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E;margin-bottom:10px">Highlights</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+<sc-for list="{{ sb2.hl }}" as="h" hint-placeholder-count="3"><div style="background:#fff;border:1px solid #DCE6F0;border-left:5px solid #FADA01;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center"><span aria-hidden="true" style="flex:none;font-size:26px">{{ h.icon }}</span><div style="min-width:0"><div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5A6B7E">{{ h.l }}</div><div style="font-weight:900;font-size:16px;color:#0C1B2E;margin-top:2px">{{ h.name }}</div><div style="font-size:12.5px;color:#37475C;margin-top:1px">{{ h.sub }}</div></div></div></sc-for>
+</div>
+</div>
+</sc-if>
 <div style="display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap">
 <div style="font-weight:900;font-size:18px;letter-spacing:.04em;text-transform:uppercase;color:#0C1B2E">By leader</div>
 <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:#37475C">
@@ -4777,9 +4799,10 @@ sc-if,sc-for{display:none!important}
 <sc-for list="{{ gc.rows }}" as="r" hint-placeholder-count="2">
 <tr><th scope="row" class="sb2lead" style="text-align:left"><button sc-camel-on-click="{{ r.onOpen }}" style="background:none;border:none;padding:0;text-align:left;font-family:inherit;color:#0C1B2E;cursor:pointer;width:100%;min-height:44px"><span style="display:block;font-weight:800;font-size:13.5px">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-left:6px;vertical-align:1px;background:#00A3E0;color:#fff;border-radius:999px;padding:2px 7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></button></th>
 <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="12"><td style="{{ c.style }}"><button sc-camel-on-click="{{ c.onOpen }}" aria-label="{{ c.label }}" style="background:none;border:none;padding:0;cursor:pointer;min-width:30px;min-height:36px;display:inline-flex;align-items:center;justify-content:center"><span style="{{ c.dot.style }}">{{ c.dot.mark }}</span></button></td></sc-for>
-<td style="text-align:right;padding-right:14px;font-size:12.5px;color:#5A6B7E;white-space:nowrap"><b style="color:#0C1B2E;font-size:14px">{{ r.kept }}</b></td></tr>
+<td style="text-align:right;padding-right:14px;font-size:12.5px;color:#5A6B7E;white-space:nowrap"><b style="color:#0C1B2E;font-size:14px">{{ r.kept }}</b><div style="font-size:11px;color:#5A6B7E">{{ r.keptPct }}</div><sc-if value="{{ r.hasStreak }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;font-weight:800;color:#7A5A00">{{ r.streak }}</div></sc-if></td></tr>
 </sc-for>
 </tbody>
+<sc-if value="{{ gc.hasFoot }}" hint-placeholder-val="{{ false }}"><tfoot><tr><th scope="row" class="sb2lead" style="text-align:left;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A6B7E;border-top:1.5px solid #DCE6F0">Team &middot; kept</th><sc-for list="{{ gc.foot }}" as="f" hint-placeholder-count="12"><td style="{{ f.style }};border-top:1.5px solid #DCE6F0">{{ f.t }}</td></sc-for><td style="text-align:right;padding-right:14px;font-weight:900;font-size:13px;color:#0C1B2E;border-top:1.5px solid #DCE6F0">{{ gc.footKept }}</td></tr></tfoot></sc-if>
 </table>
 </div>
 </section>
@@ -4809,9 +4832,18 @@ sc-if,sc-for{display:none!important}
 <div style="font-weight:900;font-size:60px;line-height:1;color:#FADA01">{{ sb2.monthWins }}</div>
 <div style="font-weight:900;font-size:22px;letter-spacing:.03em;text-transform:uppercase">{{ sb2.bannerTitle }}</div>
 <p style="margin:0;font-size:14px;color:#C6D4E2">Every one of these started as a commitment.</p>
+<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-top:4px;font-size:13px;color:#E4ECF4"><span><b style="color:#fff;font-size:16px">{{ sb2.quarterWins }}</b> this quarter</span><span><b style="color:#fff;font-size:16px">{{ sb2.cheersAll }}</b> celebrations</span><span><b style="color:#fff;font-size:16px">{{ sb2.people }}</b> leaders logging</span></div>
 <button sc-camel-on-click="{{ sb2.onLog }}" style="margin-top:8px;background:#FADA01;color:#0C1B2E;border:none;border-radius:999px;padding:0 26px;min-height:50px;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer">+ Log a win</button>
 </div>
 </section>
+<sc-if value="{{ sb2.hasContrib }}" hint-placeholder-val="{{ false }}">
+<section style="width:100%;max-width:720px;margin:0 auto;box-sizing:border-box;background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:14px 16px">
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5A6B7E;margin-bottom:10px">Win leaders this quarter</div>
+<div style="display:flex;gap:14px;overflow-x:auto">
+<sc-for list="{{ sb2.contrib }}" as="cb" hint-placeholder-count="3"><div style="flex:none;display:flex;align-items:center;gap:10px;min-width:150px"><span style="{{ cb.rankStyle }}">{{ cb.initials }}</span><div><div style="font-weight:800;font-size:14px;color:#0C1B2E;white-space:nowrap">{{ cb.name }}</div><div style="font-size:12px;color:#5A6B7E">{{ cb.label }}</div></div></div></sc-for>
+</div>
+</section>
+</sc-if>
 <div role="tablist" aria-label="Whose wins" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
 <sc-for list="{{ sb2.filters }}" as="f" hint-placeholder-count="3"><button role="tab" sc-camel-on-click="{{ f.onTap }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
 </div>
@@ -4824,8 +4856,10 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 <sc-for list="{{ sb2.wins }}" as="w" hint-placeholder-count="3">
-<article style="background:#fff;border-radius:18px;padding:18px 20px;box-shadow:0 2px 0 #E3E9F1;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="flex:none;display:inline-flex;width:42px;height:42px;border-radius:50%;background:#FADA01;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E">{{ w.initials }}</span><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ w.name }}</div><div style="font-size:12.5px;color:#5A6B7E;margin-top:2px">{{ w.meta }}</div></div><sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#EAF6EE;color:#2D7A50;border-radius:999px;padding:5px 11px;font-weight:900;font-size:13px">{{ w.num }}</span></sc-if></div>
+<sc-if value="{{ w.hasHead }}" hint-placeholder-val="{{ false }}"><div style="font-weight:800;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;margin:8px 2px 0">{{ w.head }}</div></sc-if>
+<article style="{{ w.cardStyle }}">
+<sc-if value="{{ w.isTop }}" hint-placeholder-val="{{ false }}"><div style="align-self:flex-start;background:#FADA01;color:#0C1B2E;border-radius:999px;padding:4px 11px;font-weight:900;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase">&#127881; Most celebrated</div></sc-if>
+<div style="display:flex;align-items:center;gap:12px"><sc-if value="{{ w.hasFace }}" hint-placeholder-val="{{ false }}"><img src="{{ w.face }}" alt="" style="flex:none;width:42px;height:42px;border-radius:50%;object-fit:cover"></sc-if><sc-if value="{{ w.noFace }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex:none;display:inline-flex;width:42px;height:42px;border-radius:50%;background:#FADA01;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E">{{ w.initials }}</span></sc-if><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ w.name }}</div><div style="font-size:12.5px;color:#5A6B7E;margin-top:2px">{{ w.meta }}</div></div><sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#EAF6EE;color:#2D7A50;border-radius:999px;padding:5px 11px;font-weight:900;font-size:13px">{{ w.num }}</span></sc-if></div>
 <p style="margin:0;font-size:17px;font-weight:600;line-height:1.5;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</p>
 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
 <sc-if value="{{ w.canCheer }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ w.onCheer }}" aria-pressed="{{ w.cheered }}" style="{{ w.cheerStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0C1B2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11l4-7 1 1-1 5h6l-2 9H7z"></path><path d="M3 11h4v9H3z"></path></svg>{{ w.cheerLabel }}</button></sc-if>
@@ -21575,7 +21609,7 @@ class Component extends DCLogic {
             onToggle:()=>this.setState({sb2Open:Object.assign({},s.sb2Open,{[t.name]:!open})}),
             empty:!rows.length, emptyText:filt2==='-unset'?'Everyone on this team has set one.':'No leaders on this team yet.',
             rows:rows.map(l=>{ const isMe=l.idkey===me.idkey, has=!!l.commit;
-              return {name:l.name, isMe, text:has?l.commit:'Not set yet', canSet:false, onSet:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.sbCheckin(false); },
+              return {_l:l, name:l.name, isMe, text:has?l.commit:'Not set yet', canSet:false, onSet:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.sbCheckin(false); },
                 onOpen:()=>this.setState({sbWho:l.idkey}),
                 boxStyle:'width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;text-align:left;font-family:inherit;cursor:pointer;border-radius:12px;padding:12px 14px;min-height:64px;color:#0C1B2E;'+(has?'background:#fff;border:1px solid #DCE6F0':'background:#F8FAFC;border:1.5px dashed #C6D4E2'),
                 textStyle:'display:block;margin-top:3px;line-height:1.4;overflow-wrap:anywhere;'+(has?'font-weight:600;font-size:14px;color:#0C1B2E':'font-style:italic;font-size:13.5px;color:#7E8D9C')}; })}; });
@@ -21590,14 +21624,25 @@ class Component extends DCLogic {
           rankStyle:'display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E;background:'+(['#FADA01','#D5DCE6','#E8C9A6'][i]||'#EAF1F8'),
           rowStyle:'background:'+(!!mine&&t.name===mine.name?'#F2F8FD':'transparent')}));
         /* A computer shows the year; a phone the last five months, ending on this one. */
-        const monthsAll=b?b.months.slice(W?0:-5):[], curIdx=monthsAll.length-1;
+        /* Columns start at the program's first commitment (at least three
+           months), so a new program is not a row of empty Jan-Oct rings. A
+           phone shows at most five. */
+        const firstSet=(()=>{ if(!b) return 0; let f=b.months.length-1; allLeaders.forEach(l=>(l.months||[]).forEach((x,i)=>{ if(x&&x.set&&i<f) f=i; })); return f; })();
+        const spanN=b?Math.min(W?12:5,Math.max(3,b.months.length-firstSet)):0;
+        const monthsAll=b?b.months.slice(-spanN):[], curIdx=monthsAll.length-1;
         const head=monthsAll.map((m,i)=>({label:short(m), style:'padding:10px 2px;font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:'+(i===curIdx?'#0C1B2E':'#7E8D9C')+(i===curIdx?';background:#EAF4FB;border-radius:8px 8px 0 0':'')}));
         const gridCards=teamsMineFirst.map(t=>({name:t.name, isMine:!!mine&&t.name===mine.name, hasGoal:!!t.goal, goal:t.goal||'',
           winsLabel:t.wins+(t.wins===1?' win':' wins')+' \u203a', onWins:()=>this.setState({sb2Tab:'wins',sbFilter:'all'}), empty:!t.leaders.length,
+          /* The team's line under its leaders: kept of set, month by month. */
+          hasFoot:t.leaders.length>1, footKept:t.possible?(t.kept+'/'+t.possible):'\u2014',
+          foot:monthsAll.map((m,i)=>{ const ls=t.leaders.map(l=>(l.months||[]).find(x=>x.m===m)).filter(x=>x&&x.set), k=ls.filter(x=>x.rating==='green').length, cur=i===curIdx;
+            return {t:!ls.length?'':(cur?ls.length+' set':k+'/'+ls.length), style:'padding:8px 2px;text-align:center;font-size:11px;font-weight:800;color:'+(cur?'#00709C':(ls.length&&k===ls.length?'#2D7A50':'#5A6B7E'))+(cur?';background:#EAF4FB':'')}; }),
           rows:t.leaders.slice().sort((x,y)=>(y.idkey===me.idkey)-(x.idkey===me.idkey)||x.name.localeCompare(y.name)).map(l=>{ const isMe=l.idkey===me.idkey;
             return {name:l.name, isMe, commit:l.commit||'Not set yet', commitStyle:'display:block;margin-top:2px;font-size:12px;line-height:1.35;font-style:italic;color:'+(l.commit?'#37475C':'#9DAAB8')+';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden',
               onOpen:()=>this.setState({sbWho:l.idkey}),
               kept:(()=>{ const p=(l.months||[]).slice(0,-1).filter(x=>x.set); return p.length?(p.filter(x=>x.rating==='green').length+'/'+p.length):'\u2014'; })(),
+              keptPct:(()=>{ const p=(l.months||[]).slice(0,-1).filter(x=>x.set); return p.length?Math.round(p.filter(x=>x.rating==='green').length*100/p.length)+'%':''; })(),
+              hasStreak:(l.streak||0)>=2, streak:'\uD83D\uDD25 '+(l.streak||0),
               cells:(l.months||[]).slice(-monthsAll.length).map((x,i)=>({dot:dotOf(x,22), style:'padding:9px 2px;text-align:center'+(i===curIdx?';background:#EAF4FB':''),
                 onOpen:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.setState({sbDotPeek:l.idkey+'|'+x.m}); },
                 label:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not rated yet':'no commitment')}))}; })}));
@@ -21610,7 +21655,60 @@ class Component extends DCLogic {
         const statsThis=b?[{l:'Commitments set',v:(b.totals.committed||0)+' of '+(b.totals.leaders||0)},{l:'Days left in '+monthName,v:String(daysLeft)},{l:'Wins logged',v:String(monthWins)+' \u203a',go:'wins'}]:[];
         const statsAll=b?[{l:'Kept this year',v:b.totals.ft4==null?'\u2014':b.totals.ft4+'%'},{l:'Longest streak',v:yearN?yearN+' mo':'\u2014'},{l:'On track',v:b.totals.onTrack==null?'\u2014':b.totals.onTrack+'%'},{l:'Quarter wins',v:String(b.totals.wins),go:'wins'}]:[];
         const meRow2=mine?mine.leaders.find(l=>l.idkey===me.idkey):null;
+        /* Motivation layer (Dec 18, 2026): a personal scorecard, the month's
+           pulse, badges on every leader, the year's highlights and a richer
+           wins feed. Read-only: all of it comes from the board the server
+           already sends, so nothing about saving or scoring changes. */
+        const pastOf=l=>(l.months||[]).slice(0,-1).filter(x=>x.set);
+        const keptN=l=>pastOf(l).filter(x=>x.rating==='green').length;
+        const RS={green:['Done','#E7F5EC','#2D7A50','\u2713'],yellow:['Partly done','#FDF2DA','#8A6400','~'],red:['Missed','#FBE7E1','#A33A1C','\u2715']};
+        const lastShort=b&&b.months.length>1?short(b.months[b.months.length-2]):'';
+        const pill2=(bg,fg)=>'display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 9px;font-weight:800;font-size:11px;line-height:1.4;white-space:nowrap;background:'+bg+';color:'+fg;
+        const badgesOf=l=>{ const out=[], r=RS[l.last];
+          if(r) out.push({t:lastShort+' '+r[3]+' '+r[0],style:pill2(r[1],r[2])});
+          if((l.streak||0)>=2) out.push({t:'\uD83D\uDD25 '+l.streak+' in a row',style:pill2('#FFF4CC','#7A5A00')});
+          if(l.wins) out.push({t:l.wins+(l.wins===1?' win':' wins')+' this quarter',style:pill2('#EAF4FB','#00557A')});
+          return out; };
+        const monthFeed=b?b.feed.filter(w=>this.sbMonthKey(w.at)===b.month):[];
+        const myQWins=b?b.feed.filter(w=>w.mine).length:0;
+        const myPast=meRow2?pastOf(meRow2):[], myKept=meRow2?keptN(meRow2):0, myStreak=(meRow2&&meRow2.streak)||0;
+        const leadersN=(b&&b.totals.leaders)||0, setN=(b&&b.totals.committed)||0;
+        const nudge=!meRow2?''
+          :!meRow2.commit?(setN+' of '+leadersN+' leaders have set their '+monthName+' commitment. Yours goes on the board at the call.')
+          :myStreak>=2?('You have kept '+myStreak+' in a row. '+daysLeft+' days to make it '+(myStreak+1)+'.')
+          :myStreak===1?('You kept '+lastName+'\u2019s commitment. '+daysLeft+' days to start a streak.')
+          :!myQWins?'No wins logged yet this quarter. Small counts \u2014 log the first one.'
+          :(daysLeft+' days left to keep this one. You have logged '+myQWins+(myQWins===1?' win':' wins')+' this quarter.');
+        const tile=(v,l,sub)=>({v:String(v),l,sub:sub||'',hasSub:!!sub});
+        const mycard={show:!!meRow2, nudge, items:meRow2?[
+          tile(myPast.length?myKept+'/'+myPast.length:'\u2014','Commitments kept',myPast.length?Math.round(myKept*100/myPast.length)+'% this year':'Scored on the call'),
+          tile(myStreak?'\uD83D\uDD25 '+myStreak:'0','Done in a row',myStreak?(myStreak===1?'month':'months'):'Start one this month'),
+          tile(myQWins,'My wins','this quarter'),
+          tile(daysLeft,'Days left','in '+monthName)]:[]};
+        const cheersMonth=monthFeed.reduce((a,w)=>a+(w.cheers||0),0);
+        const setPct=leadersN?Math.round(setN*100/leadersN):0;
+        const pulse={setLabel:setN+' of '+leadersN, setPct:setPct+'%', setBar:'display:block;height:100%;border-radius:999px;background:#FADA01;width:'+setPct+'%',
+          wins:String(monthFeed.length), cheers:String(cheersMonth), days:String(daysLeft), month:monthName};
+        /* The year's highlights: whoever leads on streak, commitments kept and wins. */
+        const hl=(()=>{ if(!b) return []; const out=[], who=l=>l.idkey===me.idkey?'You':l.name;
+          const byStreak=allLeaders.slice().sort((x,y)=>(y.streak||0)-(x.streak||0))[0];
+          if(byStreak&&byStreak.streak) out.push({icon:'\uD83D\uDD25',l:'Longest streak',name:who(byStreak),sub:byStreak.streak+(byStreak.streak===1?' month':' months')+' done in a row'});
+          const byKept=allLeaders.slice().sort((x,y)=>keptN(y)-keptN(x)||pastOf(x).length-pastOf(y).length)[0];
+          if(byKept&&keptN(byKept)) out.push({icon:'\u2705',l:'Most kept',name:who(byKept),sub:keptN(byKept)+' of '+pastOf(byKept).length+' commitments done'});
+          const byWins=allLeaders.slice().sort((x,y)=>(y.wins||0)-(x.wins||0))[0];
+          if(byWins&&byWins.wins) out.push({icon:'\uD83C\uDFC6',l:'Most wins',name:who(byWins),sub:byWins.wins+(byWins.wins===1?' win':' wins')+' this quarter'});
+          return out; })();
+        /* Wins: who is logging them, and which got the most celebration. */
+        const contrib=(()=>{ const m={}; (b?b.feed:[]).forEach(w=>{ const k=w.who||w.name; if(!m[k]) m[k]={name:w.mine?'You':w.name,n:0,who:w.who}; m[k].n++; });
+          return Object.keys(m).map(k=>m[k]).sort((x,y)=>y.n-x.n||x.name.localeCompare(y.name)); })();
+        const topCheer=b?b.feed.reduce((a,w)=>(w.cheers||0)>((a&&a.cheers)||1)?w:a,null):null;
+        const faceOf2=w=>(w.mine&&s.resp&&s.resp.avatar)||(((this._sbFaces||{}).code===s.code&&((this._sbFaces||{}).map||{})[w.who])||'');
+        const whenGroup=w=>{ const d=(b?b.now:Date.now())-w.at; return d<7*864e5?'This week':(this.sbMonthKey(w.at)===(b&&b.month)?'Earlier in '+monthName:'Earlier this quarter'); };
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
+          mycard, pulse, hl, hasHl:hl.length>0,
+          contrib:contrib.slice(0,5).map((c,i)=>({name:c.name, n:String(c.n), initials:initials(c.name==='You'?(me.name||'You'):c.name),
+            label:c.n+(c.n===1?' win':' wins'), rankStyle:'flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0C1B2E;background:'+(['#FADA01','#D5DCE6','#E8C9A6'][i]||'#EAF1F8')})),
+          hasContrib:contrib.length>0, quarterWins:String(b?b.totals.wins:0), cheersAll:String(b?b.feed.reduce((a,w)=>a+(w.cheers||0),0):0), people:String(contrib.length),
           classicBack:v2&&!!s.sb2Classic, onBack:()=>this.setState({sb2Classic:false}),
           canClassic:!!me.isAdmin, onClassic:()=>this.setState({sb2Classic:true}),
           isCommit:tab==='commit', isWins:tab==='wins', isThis:tab==='commit'&&range==='this', isAll:tab==='commit'&&range==='all',
@@ -21628,7 +21726,7 @@ class Component extends DCLogic {
             canSet:!!meRow2&&!meRow2.commit, onSet:()=>this.sbCheckin(false), onRecord:()=>this.setState({sbWho:me.idkey,sbMonthView:'all'})},
           chips:[{k:'',l:'All teams'}].concat(teamsMineFirst.map(t=>({k:t.name,l:this.sbShort(t.name)}))).map(x=>({label:x.l,style:chip2(filt2===x.k),onTap:()=>this.setState({sb2Filter:x.k})}))
             .concat(unsetN?[{label:'Not set yet \u00b7 '+unsetN,style:chip2(filt2==='-unset'),onTap:()=>this.setState({sb2Filter:filt2==='-unset'?'':'-unset'})}]:[]),
-          cards:thisCards,
+          cards:thisCards.map(c=>Object.assign(c,{rows:c.rows.map(r=>{ const bg=badgesOf(r._l); return Object.assign(r,{badges:bg,hasBadges:bg.length>0}); })})),
           /* All months */
           hasScore, noScore:!!b&&!hasScore, lb, howOpen:!!s.sb2How, howLabel:s.sb2How?'Hide how Team Score works':'How is Team Score worked out? \u203a', onHow:()=>this.setState({sb2How:!s.sb2How}),
           head, gridCards, 
@@ -21640,9 +21738,12 @@ class Component extends DCLogic {
           emptyTitle:wf==='mine'?'Your first win of the quarter is waiting':(wf==='team'?((me.team?this.sbShort(me.team):'Your team')+' has no wins logged yet this quarter'):'No wins yet this quarter'),
           monthWins:String(monthWins), bannerKicker:(monthName+' '+(b?b.month.slice(0,4):'')).toUpperCase(),
           bannerTitle:monthWins===1?'Win worth celebrating':'Wins worth celebrating',
-          wins:wlist.map(w=>{ const n=w.cheers||0, mineW=!!w.mine;
+          wins:wlist.map((w,wi)=>{ const n=w.cheers||0, mineW=!!w.mine, grp=whenGroup(w), face=faceOf2(w);
             const numTxt=w.num==null?'':(w.unit==='dollars'?'$'+Number(w.num).toLocaleString():(w.unit==='percent'?w.num+'%':Number(w.num).toLocaleString()));
-            return {text:w.text, hasNum:!!numTxt, num:numTxt, name:mineW?'You':w.name, initials:initials(w.name), meta:(w.team?this.sbShort(w.team)+' \u00b7 ':'')+this.sbAgo(w.at,b.now),
+            return {hasHead:!wi||whenGroup(wlist[wi-1])!==grp, head:grp, hasFace:!!face, noFace:!face, face:face||'',
+              isTop:!!topCheer&&topCheer.id===w.id, hasFund:!!w.fund, fund:w.fund||'',
+              cardStyle:'background:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;'+(topCheer&&topCheer.id===w.id?'box-shadow:0 0 0 2px #FADA01,0 6px 18px rgba(12,27,46,.08)':(mineW?'box-shadow:0 0 0 1.5px #8FD3F4':'box-shadow:0 2px 0 #E3E9F1')),
+              text:w.text, hasNum:!!numTxt, num:numTxt, name:mineW?'You':w.name, initials:initials(w.name), meta:(w.team?this.sbShort(w.team)+' \u00b7 ':'')+this.sbAgo(w.at,b.now),
               canCheer:!mineW, isOwn:mineW, ownCheers:n?(n+(n===1?' person celebrated this':' people celebrated this')):'Your win',
               cheerLabel:'Celebrate'+(n?' \u00b7 '+n:''), cheered:w.cheered?'true':'false',
               cheerStyle:'display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;color:#0C1B2E;border:1.5px solid #FADA01;background:'+(w.cheered?'#FADA01':'#FFFBEA'),
