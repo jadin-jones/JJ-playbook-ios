@@ -6134,23 +6134,6 @@ sc-if,sc-for{display:none!important}
 </span>
 <span style="flex:none;width:26px;height:26px;border-radius:50%;background:#F6F9FC;border:1px solid #DCE6F0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#37475C">&rsaquo;</span>
 </button>
-<sc-if value="{{ meShowAssess }}" hint-placeholder-val="{{ false }}">
-<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:18px 18px 16px;margin-bottom:16px;color:#FFFFFF">
-<div style="font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#6FC0EA">Optional</div>
-<div style="font-weight:900;font-size:18px;line-height:1.15;text-transform:uppercase;margin-top:6px">The Playbook Signature Assessment</div>
-<p style="font-size:13px;line-height:1.5;color:#C6D4E2;margin:7px 0 0">Score yourself on ten statements, and see your results any time.</p>
-<button sc-camel-on-click="{{ onMeAssess }}" style="width:100%;margin-top:14px;background:#FADA01;color:#0C2647;border:none;border-radius:12px;padding:14px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;min-height:48px;cursor:pointer">Open the assessment &rarr;</button>
-</section>
-</sc-if>
-<sc-if value="{{ isOrgLead }}" hint-placeholder-val="{{ false }}">
-<button sc-camel-on-click="{{ onOpenOrgDash }}" style="display:flex;align-items:center;gap:12px;width:100%;background:#E4F2E7;border:1px solid #A9D4B6;border-left:4px solid #3E9E6A;border-radius:14px;padding:15px 16px;margin-bottom:12px;cursor:pointer;text-align:left">
-<span style="flex:1;min-width:0">
-<span style="display:block;font-weight:800;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#2F7A52">Organization lead</span>
-<span style="display:block;font-weight:900;font-size:16px;color:#12402A;margin-top:4px">See how your people are doing</span>
-</span>
-<span style="flex:none;color:#3E9E6A;font-weight:900;font-size:17px">→</span>
-</button>
-</sc-if>
 <sc-if value="{{ hasOrgLogo }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 16px;margin-bottom:12px">
 <img sc-camel-src="{{ orgLogo }}" alt="{{ orgName }}" style="flex:none;max-width:220px;max-height:74px;object-fit:contain;object-position:left;background:#fff;border-radius:8px;padding:6px 8px">
@@ -6178,6 +6161,23 @@ sc-if,sc-for{display:none!important}
 </span>
 </span>
 </div>
+<sc-if value="{{ meShowAssess }}" hint-placeholder-val="{{ false }}">
+<section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:18px;padding:18px 18px 16px;margin-bottom:16px;color:#FFFFFF">
+<div style="font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#6FC0EA">Optional</div>
+<div style="font-weight:900;font-size:18px;line-height:1.15;text-transform:uppercase;margin-top:6px">The Playbook Signature Assessment</div>
+<p style="font-size:13px;line-height:1.5;color:#C6D4E2;margin:7px 0 0">Score yourself on ten statements, and see your results any time.</p>
+<button sc-camel-on-click="{{ onMeAssess }}" style="width:100%;margin-top:14px;background:#FADA01;color:#0C2647;border:none;border-radius:12px;padding:14px;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;min-height:48px;cursor:pointer">Open the assessment &rarr;</button>
+</section>
+</sc-if>
+<sc-if value="{{ isOrgLead }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ onOpenOrgDash }}" style="display:flex;align-items:center;gap:12px;width:100%;background:#E4F2E7;border:1px solid #A9D4B6;border-left:4px solid #3E9E6A;border-radius:14px;padding:15px 16px;margin-bottom:12px;cursor:pointer;text-align:left">
+<span style="flex:1;min-width:0">
+<span style="display:block;font-weight:800;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#2F7A52">Organization lead</span>
+<span style="display:block;font-weight:900;font-size:16px;color:#12402A;margin-top:4px">See how your people are doing</span>
+</span>
+<span style="flex:none;color:#3E9E6A;font-weight:900;font-size:17px">→</span>
+</button>
+</sc-if>
 <sc-if value="{{ hasWeek }}" hint-placeholder-val="{{ false }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:17px 16px;margin-bottom:12px">
 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
@@ -6510,15 +6510,15 @@ sc-if,sc-for{display:none!important}
 <div style="padding:18px 14px 8px;animation:jjIn .28s ease both">
 <p style="margin:0;font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#00A3E0">{{ ttKicker }}</p>
 <h1 style="font-weight:900;font-size:clamp(26px,6vw,34px);line-height:1.05;letter-spacing:-.3px;text-transform:uppercase;color:#0C1B2E;margin:6px 0 12px">My profile</h1>
+<button sc-camel-on-click="{{ onTTMyGroups }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;margin-bottom:12px;background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 16px;cursor:pointer;font-family:inherit">
+<span><span style="display:block;font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#7E8D9C">My groups</span><span style="display:block;font-weight:700;font-size:14px;color:#0C1B2E;margin-top:3px">{{ ttMeGroups }}</span></span>
+<span style="color:#9DAAB8;font-size:18px">›</span>
+</button>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:16px">
 <p style="margin:0;font-weight:900;font-size:17px;color:#0C1B2E">{{ ttMeName }}</p>
 <p style="margin:4px 0 0;font-size:13px;color:#37475C">{{ ttMeEmail }}</p>
 <p style="margin:10px 0 0;font-weight:800;font-size:13px;color:#0C1B2E">{{ ttProgressText }}</p>
 </div>
-<button sc-camel-on-click="{{ onTTMyGroups }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;margin-top:12px;background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px 16px;cursor:pointer;font-family:inherit">
-<span><span style="display:block;font-weight:800;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#7E8D9C">My groups</span><span style="display:block;font-weight:700;font-size:14px;color:#0C1B2E;margin-top:3px">{{ ttMeGroups }}</span></span>
-<span style="color:#9DAAB8;font-size:18px">›</span>
-</button>
 <p style="margin:14px 4px 0;font-size:12px;line-height:1.55;color:#7E8D9C">Twin Thieves Leadership keeps only your name, your email and which lessons you've completed. Nobody else in the program can see you or your progress.</p>
 </div>
 </sc-if>
