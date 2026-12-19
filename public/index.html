@@ -5349,6 +5349,22 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ hubIsEvents }}" hint-placeholder-val="{{ false }}">
 <div>
 <p style="color:#37475C;font-size:13px;line-height:1.6;margin:0 0 14px">Live Session — join right from here.</p>
+<sc-if value="{{ cd.show }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:16px;background:#0C2647;border-radius:16px;padding:16px 18px;margin-bottom:14px;color:#FFFFFF;box-shadow:0 6px 20px rgba(12,38,71,.18)">
+<div style="flex:none;min-width:74px;text-align:center;background:#FADA01;color:#0C2647;border-radius:12px;padding:10px 8px 9px">
+<div style="font-weight:900;font-size:32px;line-height:1">{{ cd.n }}</div>
+<div style="font-weight:800;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;margin-top:4px">{{ cd.u }}</div>
+</div>
+<div style="flex:1;min-width:0">
+<div style="font-weight:800;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#FADA01">{{ cd.label }}</div>
+<div style="font-weight:800;font-size:16px;line-height:1.3;margin-top:4px">{{ cd.title }}</div>
+<div style="font-size:12.5px;color:#B9C9DB;margin-top:2px">{{ cd.when }}</div>
+<sc-if value="{{ cd.hasJoin }}" hint-placeholder-val="{{ false }}">
+<a href="{{ cd.zoom }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:9px;background:#FADA01;color:#0C2647;border-radius:8px;padding:9px 14px;font-weight:800;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none">Join now</a>
+</sc-if>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{ calShow }}" hint-placeholder-val="{{ true }}">
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:14px;margin-bottom:14px">
 <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
@@ -5401,16 +5417,21 @@ sc-if,sc-for{display:none!important}
 <p style="font-size:13px;color:#9DAAB8;font-style:italic;margin:0 0 14px;padding:0 2px">Nothing scheduled here yet.</p>
 </sc-if>
 <sc-for list="{{ sf.cards }}" as="e" hint-placeholder-count="1">
-<div data-session-id="{{ e.eid }}" style="{{ e.cardStyle }}{{ e.pickStyle }}">
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px">
-<span style="{{ e.tagStyle }}">{{ e.tag }}</span>
-<span style="{{ e.formatStyle }}">{{ e.formatLabel }}</span>
-<sc-if value="{{ e.showGroup }}" hint-placeholder-val="{{ false }}">
-<span style="{{ e.groupStyle }}">{{ e.groupLabel }}</span>
-</sc-if>
+<div data-session-id="{{ e.eid }}" style="{{ e.boxStyle }}">
+<div style="display:flex;gap:14px;align-items:flex-start">
+<div style="{{ e.tileStyle }}"><span style="display:block;font-weight:800;font-size:10px;letter-spacing:.12em">{{ e.mon }}</span><span style="display:block;font-weight:900;font-size:22px;line-height:1.05;margin-top:1px">{{ e.day }}</span></div>
+<div style="flex:1;min-width:0">
+<sc-if value="{{ e.hasTags }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+<sc-if value="{{ e.hasTag }}" hint-placeholder-val="{{ false }}"><span style="{{ e.tagStyle }}">{{ e.tag }}</span></sc-if>
+<sc-if value="{{ e.showGroup }}" hint-placeholder-val="{{ false }}"><span style="{{ e.groupStyle }}">{{ e.groupLabel }}</span></sc-if>
 </div>
+</sc-if>
 <div style="{{ e.titleStyle }}">{{ e.title }}</div>
-<div style="font-size:12.5px;color:#7E8D9C;letter-spacing:.03em;text-transform:uppercase;margin-bottom:10px">{{ e.when }}</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:13px;color:#6B7A8C;margin-bottom:2px"><span style="{{ e.fmtDot }}"></span>{{ e.when2 }}</div>
+</div>
+</div>
+<div style="padding-left:0">
 <sc-if value="{{ e.hasAddress }}" hint-placeholder-val="{{ false }}">
 <div style="font-size:13.5px;color:#37475C;line-height:1.5;margin-bottom:10px">{{ e.address }}</div>
 </sc-if>
@@ -5428,6 +5449,7 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ e.onIcs }}" style="background:transparent;border:1.5px solid #C6D4E2;color:#0C1B2E;border-radius:8px;padding:11px 16px;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;min-height:44px">📅 Add to calendar</button>
 </div>
 </sc-if>
+</div>
 </div>
 </sc-for>
 </sc-if>
@@ -22099,10 +22121,19 @@ class Component extends DCLogic {
       const d=new Date(e.startsAt);
       return {title:e.title, description:e.description||'', showDesc:!!(e.description&&!past),
         when:d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),
-        cardStyle:'background:#fff;border:1px solid '+(isNext?'#D4B400':'#DCE6F0')+';border-left:4px solid '+(past?'#C6D4E2':(live?'#D5502B':'#FADA01'))+';border-radius:12px;padding:17px 16px 18px;margin-bottom:14px;opacity:'+(past?'.55':(isNext?'1':'.8')),
-        titleStyle:'font-weight:800;font-size:17px;color:#0C1B2E;margin-bottom:4px;'+(past?'text-decoration:line-through;color:#7E8D9C':''),
-        tag:live?'🔴 Happening now':(soon?'Starting soon':(past?'Past':'')),
-        tagStyle:(live||soon||past)?'display:inline-block;font-weight:800;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:5px;background:'+(live?'#D5502B':(soon?'#FADA01':'#EAF1F8'))+';color:'+(live?'#FFFFFF':(soon?'#0C2647':'#7E8D9C')):'display:none',
+        cardStyle:'background:'+(past?'#F8FAFC':'#FFFFFF')+';border:1px solid '+(isNext?'#E9D25A':'#E3EAF2')+';border-radius:14px;padding:14px 14px 14px 12px;margin-bottom:10px;'
+          +(past?'':'box-shadow:0 1px 2px rgba(12,27,46,.04),0 4px 14px rgba(12,27,46,.05);'),
+        titleStyle:'font-weight:800;font-size:16px;line-height:1.3;margin-bottom:4px;color:'+(past?'#6B7A8C':'#0C1B2E'),
+        mon:d.toLocaleDateString(undefined,{month:'short'}).toUpperCase(), day:String(d.getDate()),
+        when2:d.toLocaleDateString(undefined,{weekday:'long'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' · '+sessionFormatLabel(e.format||'virtual'),
+        fmtDot:'flex:none;width:8px;height:8px;border-radius:2px;background:'+(past?'#B7C3D0':((e.format||'virtual')==='place'?'#3E7F4E':'#2E6A99')),
+        tileStyle:'flex:none;width:54px;text-align:center;border-radius:10px;padding:8px 0 9px;'
+          +(past?'background:#EEF2F6;color:#8A97A6':(isNext||live?'background:#FADA01;color:#0C2647':'background:#0C2647;color:#FFFFFF')),
+        hasTag:!!(live||soon||isNext), hasTags:!!(live||soon||isNext)||(ccOrg&&(e.group||'all')!=='all'),
+        tag:live?'🔴 Happening now':(isNext?('Next session · '+(()=>{ const ms=e.startsAt-now, h=Math.floor(ms/3600000), z=t=>{ const x=new Date(t); x.setHours(0,0,0,0); return x.getTime(); }, dd=Math.round((z(e.startsAt)-z(now))/86400000), mm=Math.max(1,Math.floor(ms/60000));
+          return dd>=2?('in '+dd+' days'):(dd===1?'tomorrow':(h>=1?('in '+h+' hr '+(Math.floor(ms/60000)%60)+' min'):('in '+mm+' min'))); })()):''),
+        tagStyle:'display:inline-block;font-weight:800;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:5px;'
+          +(live?'background:#D5502B;color:#FFFFFF':'background:#FFF7D1;color:#7A6500'),
         groupLabel:sessionGroupLabel(e.group),
         showGroup:ccOrg&&(e.group||'all')!=='all',
         formatLabel:sessionFormatLabel(e.format||'virtual'),
@@ -22113,10 +22144,26 @@ class Component extends DCLogic {
         eid:e.id,
         picked:s.calPick===e.id,
         pickStyle:s.calPick===e.id?';box-shadow:0 0 0 3px #FADA01':'',
+        get boxStyle(){ return this.cardStyle+this.pickStyle; },
         showActions:!past, zoomLink:e.zoomLink||'', hasZoom:!!e.zoomLink&&(e.format||'virtual')!=='place',
         onIcs:()=>this.downloadIcs(e)};
     });
     v.eventsEmpty=!v.eventCards.length;
+    { /* Countdown to the next session, at the top of Session Dates. */
+      const nx=(s.events||[]).filter(e=>{ const g=e.group||'all'; return (g==='all'||myGroup==='both'||g===myGroup)&&(e.startsAt+2*3600000)>now; })
+        .sort((a,b)=>a.startsAt-b.startsAt)[0];
+      if(nx){ const ms=Math.max(0,nx.startsAt-now), live=ms===0, d=new Date(nx.startsAt);
+        const day0=t=>{ const x=new Date(t); x.setHours(0,0,0,0); return x.getTime(); };
+        const D=Math.round((day0(nx.startsAt)-day0(now))/86400000), M=Math.floor(ms/60000)%60;
+        if(!this._cdTick){ this._cdTick=setInterval(()=>{ if(this.state.hubTab==='events') this.setState({cdNow:Date.now()}); },30000); }
+        v.cd={show:true, label:live?'🔴 Happening now':'Next session', title:nx.title,
+          when:d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),
+          /* Whole days to go; on the day itself, hours (or minutes). */
+          n:live?'Now':(D>=1?String(D):(ms>=3600000?String(Math.floor(ms/3600000)):String(Math.max(1,M)))),
+          u:live?'live':(D>=1?(D===1?'day to go':'days to go'):(ms>=3600000?(Math.floor(ms/3600000)===1?'hour to go':'hours to go'):'min to go')),
+          hasJoin:live&&!!nx.zoomLink, zoom:nx.zoomLink||''};
+      } else v.cd={show:false};
+    }
     {
       const raw=(s.events||[]).filter(e=>{ const g=e.group||'all';
         return g==='all'||myGroup==='both'||g===myGroup; });
