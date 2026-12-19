@@ -663,8 +663,8 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjgrid>*{border:1px solid #DCE6F0;border-radius:12px;background:#fff}
 .jjsb .jjmeta{display:flex;flex-wrap:wrap;margin-top:7px}
 .jjsb .jjmeta>span+span::before{content:"\00B7";margin:0 7px;color:#9DAAB8;font-weight:400}
-.jjsb .jjloop{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
-.jjsb .jjstep{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:16px;min-height:210px}
+.jjsb .jjloop{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}
+.jjsb .jjstep{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:16px;min-height:150px}
 .jjsb .jjstep-h{display:flex;align-items:center;gap:9px;font-weight:900;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#0C1B2E}
 .jjsb .jjstep-n{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;background:#FADA01;color:#0C1B2E;font-size:12px;letter-spacing:0}
 .jjsb .jjstep-p{margin:0;font-size:12.5px;line-height:1.5;color:#7E8D9C}
@@ -4712,16 +4712,14 @@ sc-if,sc-for{display:none!important}
 <section style="background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);border-radius:16px;color:#fff;padding:24px 26px 22px">
 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
 <div class="jjk jjk-d">Team goal &middot; {{ sb2.top.team }}</div>
-<sc-if value="{{ sb2.call.show }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.call.onToggle }}" aria-expanded="{{ sb2.call.open }}" class="jjbtn jjbtn-o" style="min-height:34px;padding:0 12px;font-size:10.5px">{{ sb2.call.btn }}</button></sc-if>
+<span style="display:flex;gap:8px"><sc-if value="{{ sb2.call.show }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.call.onToggle }}" aria-expanded="{{ sb2.call.open }}" class="jjbtn jjbtn-o" style="min-height:38px;padding:0 14px;font-size:11px">{{ sb2.call.btn }}</button></sc-if><button sc-camel-on-click="{{ sb2.onLog }}" class="jjbtn" style="min-height:38px;padding:0 14px;font-size:11px">+ Log a win</button></span>
 </div>
 <sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div style="font-weight:900;font-size:25px;line-height:1.15;text-transform:uppercase;letter-spacing:.01em;margin-top:10px;max-width:760px;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></sc-if>
 <sc-if value="{{ sb2.top.noGoal }}" hint-placeholder-val="{{ false }}"><div style="font-weight:900;font-size:25px;line-height:1.15;text-transform:uppercase;margin-top:10px">Your team goal</div><div style="font-size:13px;color:#C6D4E2;margin-top:6px">Your coach sets it. It will show here.</div></sc-if>
-<p style="font-size:13px;line-height:1.55;color:#C6D4E2;margin:10px 0 16px;max-width:640px">Commit to one thing each month that moves this goal. Score yourself honestly at every session. That is how the team keeps its word.</p>
-<button sc-camel-on-click="{{ sb2.cta.onTap }}" class="jjbar">{{ sb2.cta.label }} &rarr;</button>
 </section>
 <sc-if value="{{ sb2.loop.show }}" hint-placeholder-val="{{ false }}">
 <section>
-<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-weight:900;font-size:22px;text-transform:uppercase;color:#0C1B2E">My month</div><span style="font-size:12.5px;color:#7E8D9C">Commit, work it, score it. Every session.</span></div>
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-weight:900;font-size:22px;text-transform:uppercase;color:#0C1B2E">My month</div></div>
 <div class="jjloop">
 <div class="jjstep">
 <div class="jjstep-h"><span class="jjstep-n">1</span>{{ sb2.loop.t1 }}</div>
@@ -4731,15 +4729,7 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb2.loop.canCommit }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.loop.onCommit }}" class="jjbar" style="margin-top:auto">Set my commitment &rarr;</button></sc-if>
 </div>
 <div class="jjstep">
-<div class="jjstep-h"><span class="jjstep-n">2</span>Work it</div>
-<div style="display:flex;align-items:center;gap:14px">
-<div style="{{ sb2.loop.ringStyle }}"><div style="width:72px;height:72px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="jjnum" style="font-size:24px;color:#0C1B2E">{{ sb2.loop.daysLeft }}</span><span style="font-weight:800;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C">days left</span></div></div>
-<p class="jjstep-p" style="margin:0">{{ sb2.loop.workNote }}</p>
-</div>
-<button sc-camel-on-click="{{ sb2.onLog }}" class="jjbar jjbar-l" style="margin-top:auto">+ Log a win</button>
-</div>
-<div class="jjstep">
-<div class="jjstep-h"><span class="jjstep-n">3</span>{{ sb2.loop.t3 }}</div>
+<div class="jjstep-h"><span class="jjstep-n">2</span>{{ sb2.loop.t3 }}</div>
 <sc-if value="{{ sb2.loop.hasLast }}" hint-placeholder-val="{{ true }}"><div style="font-weight:700;font-size:14px;line-height:1.4;color:#37475C;overflow-wrap:anywhere">{{ sb2.loop.lastText }}</div></sc-if>
 <sc-if value="{{ sb2.loop.scored }}" hint-placeholder-val="{{ false }}"><span style="{{ sb2.loop.scoreStyle }}"><span style="{{ sb2.loop.scoreDot.style }}">{{ sb2.loop.scoreDot.mark }}</span>{{ sb2.loop.scoreLabel }}</span></sc-if>
 <p class="jjstep-p">{{ sb2.loop.scoreNote }}</p>
@@ -4754,11 +4744,6 @@ sc-if,sc-for{display:none!important}
 <div style="display:flex;align-items:center;gap:18px 24px;flex-wrap:wrap;margin-top:14px">
 <div style="display:flex;align-items:center;gap:16px;flex:none">
 <div style="{{ sb2.record.ringStyle }}"><div style="width:72px;height:72px;border-radius:50%;background:#0C2647;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="jjnum" style="font-size:22px;color:#fff">{{ sb2.record.pct }}</span><span style="font-weight:800;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#8FD3F4">kept</span></div></div>
-<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#C6D4E2">
-<span><b style="color:#fff">{{ sb2.record.kept }}</b> commitments kept</span>
-<span><b style="color:#fff">{{ sb2.record.streak }}</b> done in a row</span>
-<span><b style="color:#fff">{{ sb2.record.wins }}</b> wins this quarter</span>
-</div>
 </div>
 <div style="flex:1 1 300px;min-width:0;display:flex;gap:4px;overflow-x:auto">
 <sc-for list="{{ sb2.record.months }}" as="rm" hint-placeholder-count="6"><button sc-camel-on-click="{{ rm.onOpen }}" aria-label="{{ rm.aria }}" style="{{ rm.colStyle }};border:0;font-family:inherit;cursor:pointer"><span style="{{ rm.labStyle }}">{{ rm.label }}</span><span style="{{ rm.dot.style }}">{{ rm.dot.mark }}</span></button></sc-for>
@@ -4787,7 +4772,7 @@ sc-if,sc-for{display:none!important}
 </section>
 </sc-if>
 <div role="tablist" aria-label="Scoreboard" class="jjtabs">
-<button role="tab" aria-selected="{{ sb2.isCommit }}" sc-camel-on-click="{{ sb2.onTabCommit }}" class="jjtab">Commitments</button>
+<button role="tab" aria-selected="{{ sb2.isCommit }}" sc-camel-on-click="{{ sb2.onTabCommit }}" class="jjtab">Team</button>
 <button role="tab" aria-selected="{{ sb2.isWins }}" sc-camel-on-click="{{ sb2.onTabWins }}" class="jjtab">Wins <span class="jjcount">{{ sb2.winsBadge }}</span></button>
 </div>
 <sc-if value="{{ sb2.isBoard }}" hint-placeholder-val="{{ true }}">
@@ -4796,71 +4781,8 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}"><div class="jjcard" style="padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ sb.err }}</p><button sc-camel-on-click="{{ sb.onRetry }}" class="jjbtn jjbtn-n">Try again</button></div></sc-if>
 <sc-if value="{{ sb.ready }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:22px">
-<section class="jjcard" style="padding:20px 22px 8px">
-<div class="jjk">Org leaderboard</div>
-<p style="margin:8px 0 6px;font-size:12.5px;color:#5A6B7E;line-height:1.45">Share of this year&rsquo;s commitments kept (scored Done on the call). Partly done and missed don&rsquo;t count.</p>
-<sc-for list="{{ sb2.lbRows }}" as="t" hint-placeholder-count="3">
-<div style="{{ t.rowStyle }}">
-<span style="{{ t.rankStyle }}">{{ t.rank }}</span>
-<div style="flex:1 1 160px;min-width:0"><div style="font-weight:800;font-size:15.5px;color:#0C1B2E">{{ t.name }}<sc-if value="{{ t.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag">Your team</span></sc-if></div><div style="font-size:12.5px;color:#5A6B7E;margin-top:3px">{{ t.line }}</div></div>
-<span class="sb2x" style="flex:0 1 220px;height:8px;border-radius:999px;background:#EAF1F8;overflow:hidden"><span style="{{ t.barStyle }}"></span></span>
-<span class="jjnum" style="flex:none;min-width:64px;text-align:right;font-size:24px;color:#0C1B2E">{{ t.pct }}</span>
-</div>
-</sc-for>
-</section>
-<div class="jjseg">
-<button sc-camel-on-click="{{ sb2.onThis }}" aria-pressed="{{ sb2.isThis }}">This month</button>
-<button sc-camel-on-click="{{ sb2.onAll }}" aria-pressed="{{ sb2.isAll }}">Full report</button>
-</div>
-<sc-if value="{{ sb2.isThis }}" hint-placeholder-val="{{ true }}">
-<div style="display:flex;flex-direction:column;gap:16px">
-<div class="jjstrip jjcard">
-<div><div class="jjnum">{{ sb2.pulse.setLabel }}</div><div class="jjlab">Leaders committed</div><span style="display:block;margin-top:10px;height:4px;background:#EAF1F8"><span style="{{ sb2.pulse.setBar }}"></span></span></div>
-<button sc-camel-on-click="{{ sb2.onTabWins }}" class="jjcell-btn"><div class="jjnum">{{ sb2.pulse.wins }}</div><div class="jjlab">Wins in {{ sb2.pulse.month }} &rarr;</div><div class="jjsub">{{ sb2.pulse.cheers }} celebrations</div></button>
-<div><div class="jjnum">{{ sb2.pulse.days }}</div><div class="jjlab">Days left</div><div class="jjsub">in {{ sb2.pulse.month }}</div></div>
-</div>
-<div>
-<div class="jjk">{{ sb2.monthHead }}</div>
-<p style="font-size:13px;color:#5A6B7E;margin:8px 0 12px;line-height:1.45">What every leader has committed to this month. Tap a team to open or close it, or a name for their track record.</p>
-<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
-<sc-for list="{{ sb2.chips }}" as="ch" hint-placeholder-count="3"><button sc-camel-on-click="{{ ch.onTap }}" style="{{ ch.style }}">{{ ch.label }}</button></sc-for>
-</div>
-</div>
-<sc-for list="{{ sb2.cards }}" as="tc" hint-placeholder-count="3">
-<section class="jjcard" style="overflow:hidden">
-<div style="background:#0C2647;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 18px">
-<button sc-camel-on-click="{{ tc.onToggle }}" aria-expanded="{{ tc.open }}" style="flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;min-height:44px;text-align:left;font-family:inherit;color:#fff;cursor:pointer">
-<span style="flex:1;min-width:0"><span style="display:block;font-weight:900;font-size:17px">{{ tc.name }}<sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag jjtag-d">Your team</span></sc-if></span><sc-if value="{{ tc.hasGoal }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:12px;font-style:italic;color:#C6D4E2;margin-top:3px;line-height:1.4">{{ tc.goal }}</span></sc-if></span>
-<svg style="{{ tc.chevStyle }}" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M5 8l5 5 5-5"></path></svg>
-</button>
-<span style="flex:none;display:flex;align-items:center;gap:10px"><span style="display:block;width:64px;height:4px;background:#2A4166;overflow:hidden"><span style="{{ tc.barStyle }}"></span></span><span style="color:#fff;font-weight:700;font-size:12px;letter-spacing:.06em;white-space:nowrap">{{ tc.setLabel }}</span></span>
-<button sc-camel-on-click="{{ tc.onWins }}" class="jjlink-d">{{ tc.winsLabel }}</button>
-</div>
-<sc-if value="{{ tc.open }}" hint-placeholder-val="{{ true }}">
-<div class="jjgrid">
-<sc-if value="{{ tc.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:14px 18px;font-size:13px;color:#7E8D9C;font-style:italic">{{ tc.emptyText }}</p></sc-if>
-<sc-for list="{{ tc.rows }}" as="r" hint-placeholder-count="3">
-<div style="{{ r.boxStyle }}">
-<button sc-camel-on-click="{{ r.onOpen }}" style="flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;color:#0C1B2E;cursor:pointer;min-height:44px"><span style="display:block;font-weight:800;font-size:14px">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span class="jjtag">You</span></sc-if></span><span style="{{ r.textStyle }}">{{ r.text }}</span><sc-if value="{{ r.hasBadges }}" hint-placeholder-val="{{ false }}"><span class="jjmeta"><sc-for list="{{ r.badges }}" as="bd" hint-placeholder-count="2"><span style="{{ bd.style }}">{{ bd.t }}</span></sc-for></span></sc-if></button>
-<sc-if value="{{ r.canSet }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ r.onSet }}" class="jjbtn">Set it</button></sc-if>
-</div>
-</sc-for>
-</div>
-</sc-if>
-</section>
-</sc-for>
-</div>
-</sc-if>
-<sc-if value="{{ sb2.isAll }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ sb2.isBoard }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:18px">
-<sc-if value="{{ sb2.hasHl }}" hint-placeholder-val="{{ false }}">
-<div>
-<div class="jjk" style="margin-bottom:12px">Highlights</div>
-<div class="jjstrip jjcard">
-<sc-for list="{{ sb2.hl }}" as="h" hint-placeholder-count="3"><div><div class="jjlab" style="margin-top:0">{{ h.l }}</div><div style="font-weight:800;font-size:17px;color:#0C1B2E;margin-top:8px">{{ h.name }}</div><div class="jjsub">{{ h.sub }}</div></div></sc-for>
-</div>
-</div>
-</sc-if>
 <div style="display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap">
 <div class="jjk">By leader</div>
 <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12px;color:#37475C">
@@ -4912,20 +4834,7 @@ sc-if,sc-for{display:none!important}
 </div>
 <button sc-camel-on-click="{{ sb2.onLog }}" class="jjbtn">+ Log a win</button>
 </div>
-<div class="jjstrip jjstrip-d">
-<div><div class="jjnum">{{ sb2.quarterWins }}</div><div class="jjlab">Wins this quarter</div></div>
-<div><div class="jjnum">{{ sb2.cheersAll }}</div><div class="jjlab">Celebrations</div></div>
-<div><div class="jjnum">{{ sb2.people }}</div><div class="jjlab">Leaders logging</div></div>
-</div>
 </section>
-<sc-if value="{{ sb2.hasContrib }}" hint-placeholder-val="{{ false }}">
-<section class="jjcard" style="padding:16px 20px">
-<div class="jjk" style="margin-bottom:12px">Win leaders this quarter</div>
-<div style="display:flex;flex-wrap:wrap;gap:12px 28px">
-<sc-for list="{{ sb2.contrib }}" as="cb" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px"><span style="{{ cb.rankStyle }}">{{ cb.initials }}</span><div><div style="font-weight:800;font-size:14px;color:#0C1B2E;white-space:nowrap">{{ cb.name }}</div><div style="font-size:12px;color:#7E8D9C">{{ cb.label }}</div></div></div></sc-for>
-</div>
-</section>
-</sc-if>
 <div role="tablist" aria-label="Whose wins" class="jjtabs" style="border-bottom:0">
 <sc-for list="{{ sb2.filters }}" as="f" hint-placeholder-count="3"><button role="tab" aria-selected="{{ f.on }}" sc-camel-on-click="{{ f.onTap }}" class="jjtab jjtab-s">{{ f.label }}</button></sc-for>
 </div>
