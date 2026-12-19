@@ -5684,10 +5684,23 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 </div>
 <sc-if value="{{ cm.hasReacts }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;flex:none">
 <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">
 <sc-for list="{{ cm.reacts }}" as="rx" hint-placeholder-count="0">
-<button sc-camel-on-click="{{ rx.onTap }}" style="{{ rx.style }}">{{ rx.ch }} {{ rx.n }}</button>
+<button sc-camel-on-click="{{ rx.onTap }}" aria-label="See who reacted" style="{{ rx.style }}">{{ rx.ch }} {{ rx.n }}</button>
 </sc-for>
+</div>
+<sc-if value="{{ cm.whoOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:100%;right:0;z-index:6;width:230px;margin-top:6px;background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)">
+<sc-for list="{{ cm.whoList }}" as="wr" hint-placeholder-count="0">
+<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:13px;line-height:1.4;color:#0C1B2E">
+<span style="flex:none;font-size:16px;line-height:1.2">{{ wr.ch }}</span>
+<span style="flex:1;min-width:0">{{ wr.names }}</span>
+<sc-if value="{{ wr.meIn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ wr.onRemove }}" style="flex:none;background:none;border:none;padding:0 2px;font-family:inherit;font-size:11px;font-weight:800;color:#00709C;cursor:pointer">Remove</button></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ cm.menuOpen }}" hint-placeholder-val="{{ false }}">
@@ -11957,7 +11970,7 @@ class Component extends DCLogic {
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'this', sbRosterFull:false, sbDotPeek:'',
-      chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null,
+      chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null, chatWho:"",
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
       schEvTitle:'', schEvGroup:'all', schEvDate:'', schEvTime:'08:00', schEvZoom:'', schEvDesc:'', schBusy:false,
@@ -22250,6 +22263,8 @@ class Component extends DCLogic {
       if(s.code&&this._membersCode!==s.code&&!this._membersInFlight) setTimeout(()=>this.loadMembers(s.code),0);
       const faceBy={}; (s.members||[]).forEach(x=>{ if(x&&x.idkey&&x.avatar) faceBy[x.idkey]=x.avatar; });
       if(s.idkey&&s.resp&&s.resp.avatar) faceBy[s.idkey]=s.resp.avatar;
+      const nameBy={}; (s.members||[]).forEach(x=>{ if(x&&x.idkey&&x.name) nameBy[x.idkey]=x.name; });
+      all.forEach(x=>{ if(x&&x.authorIdkey&&x.authorName&&!nameBy[x.authorIdkey]) nameBy[x.authorIdkey]=x.authorName; });
       v.chatBubbles=all.map((m,mi)=>{
         const mine=m.authorIdkey===s.idkey;
         const isPrompt=!!m.prompt;
@@ -22266,10 +22281,14 @@ class Component extends DCLogic {
         const reacts=Object.keys(m.reactions||{}).filter(k=>(m.reactions[k]||[]).length)
           .map(k=>{ const who=(m.reactions[k]||[]);
             const meIn=who.indexOf(s.idkey)>=0;
+            const names=who.map(k=>k===s.idkey?'You':(nameBy[k]||'Someone'));
             return {ch:k, n:String(who.length),
               style:'flex:none;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:12px;line-height:1.2;cursor:pointer;font-family:inherit;border:1px solid '
                 +(meIn?'#00A3E0':'#DCE6F0')+';background:'+(meIn?'#E6F5FC':'#FFFFFF')+';color:#0C1B2E',
-              onTap:()=>this.toggleChatReaction(m.id,k)}; });
+              names:names.join(', '), meIn,
+              onRemove:()=>this.toggleChatReaction(m.id,k),
+              /* Tapping a reaction shows who left it; reacting is from the hold menu. */
+              onTap:()=>this.setState({chatWho:s.chatWho===m.id?'':m.id})}; });
         return {
           body:m.body, who:mine?'':(m.authorName||'Teammate'),
           isUnreadMark:!!(firstUnread&&firstUnread.id===m.id),
@@ -22300,7 +22319,7 @@ class Component extends DCLogic {
             +(mine?'#A6D9EE':'#DCE6F0')+';background:'+(mine?'rgba(255,255,255,.6)':'#F7FAFD'),
           linkTitleStyle:'display:block;font-weight:800;font-size:12.5px;line-height:1.35;color:#0C1B2E',
           linkHostStyle:'display:block;font-size:10.5px;margin-top:2px;color:'+(mine?'#4D6274':'#7E8D9C'),
-          reacts, hasReacts:reacts.length>0,
+          reacts, hasReacts:reacts.length>0, whoOpen:reacts.length>0&&s.chatWho===m.id, whoList:reacts.map(r=>({ch:r.ch,names:r.names,meIn:r.meIn,onRemove:r.onRemove})),
           quick:QUICK.map(ch=>({ch,onTap:()=>this.toggleChatReaction(m.id,ch)})),
           /* A colour per person, picked from their name so it is stable and
              nobody has to choose one. */
