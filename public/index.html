@@ -4795,7 +4795,8 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb2.stand.show }}" hint-placeholder-val="{{ false }}">
 <section class="jjsoft" style="padding:16px 20px 14px">
-<div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap"><div style="font-weight:700;font-size:18px;color:#0C1B2E">Team standings</div><span style="font-size:12.5px;color:#7E8D9C">Ranked by commitments kept</span></div>
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap"><div style="font-weight:700;font-size:18px;color:#0C1B2E">Team standings</div><span style="font-size:12.5px;color:#7E8D9C">Ranked by follow-through rate</span></div>
+<div style="margin-top:2px;font-size:12px;color:#9DAAB8">Follow-through rate: how many monthly commitments were done. Green counts 1, yellow &frac12;, red 0.</div>
 <div style="margin-top:8px">
 <sc-for list="{{ sb2.stand.rows }}" as="st" hint-placeholder-count="4">
 <div style="{{ st.rowStyle }}"><span style="{{ st.rankStyle }}">{{ st.rank }}</span><span style="flex:0 1 180px;min-width:0;font-weight:800;font-size:14.5px;color:#0C1B2E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ st.name }}</span><span style="flex:1 1 120px;height:8px;border-radius:999px;background:#EAF1F8;overflow:hidden"><span style="{{ st.barStyle }}"></span></span><span style="flex:none;min-width:52px;text-align:right;font-weight:800;font-size:16px;color:#0C2647">{{ st.pct }}</span></div>
@@ -21819,8 +21820,8 @@ class Component extends DCLogic {
               const g=Math.round((K+1)*100/(P+1)), r=Math.round(K*100/(P+1));
               const above=myIdx>0?sc[myIdx-1]:null, passed=sc.filter(t=>t.name!==mine.name&&t.raw<g&&t.raw>=(mine.raw||0));
               const has=!!(meRow2&&meRow2.commit);
-              if(myIdx===0) msg=tn+' leads the group. '+(has?'Keep your '+monthName+' commitment and the team holds first.':'Your '+monthName+' commitment helps the team hold first.');
-              else if(myIdx>0) msg=tn+' is '+ordN(myIdx+1)+'. '+(has?('Keep your '+monthName+' commitment and the team moves to '+g+'%'+(above&&g>=above.raw?(g===above.raw?', tied with '+this.sbShort(above.name):', past '+this.sbShort(above.name)):'')+'. Miss it and it drops to '+r+'%.'):('Your team is counting on your '+monthName+' commitment.'));
+              if(myIdx===0) msg=tn+' leads the group. '+(has?'Follow through on your '+monthName+' commitment and the team holds first.':'Your '+monthName+' commitment helps the team hold first.');
+              else if(myIdx>0) msg=tn+' is '+ordN(myIdx+1)+'. '+(has?('Follow through on your '+monthName+' commitment and the team\u2019s rate moves to '+g+'%'+(above&&g>=above.raw?(g===above.raw?', tied with '+this.sbShort(above.name):', past '+this.sbShort(above.name)):'')+'. Miss it and it drops to '+r+'%.'):('Your team is counting on your '+monthName+' commitment.'));
               else msg='Your team gets on the board once its first commitments are scored.'; }
             return {show:true, rows, hasMsg:!!msg, msg}; })(),
           sheet:(()=>{ const yr=b?b.month.slice(0,4):'', cur=b?b.month:'';
@@ -21833,7 +21834,7 @@ class Component extends DCLogic {
               return {dot, style:colBg(m), onOpen:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); if(x.set) this.setState({sbDotPeek:l.idkey+'|'+m}); },
                 label:mName(m)+': '+(x.late&&(x.rating==='red'||x.rating==='yellow')?'won back':x.rating==='green'?'green':x.rating==='yellow'?'yellow':x.rating==='red'?'red':x.set?'set, not scored yet':'no commitment')}; };
             const rows=[]; byScore.forEach(t=>{
-              rows.push({isTeam:true, isLeader:false, name:t.name, isMine:!!mine&&t.name===mine.name, score:t.raw!=null?t.raw+'% kept':'', hasGoal:!!t.goal, goal:t.goal||'', blank:ms.map(m=>({style:''}))});
+              rows.push({isTeam:true, isLeader:false, name:t.name, isMine:!!mine&&t.name===mine.name, score:t.raw!=null?t.raw+'% follow-through':'', hasGoal:!!t.goal, goal:t.goal||'', blank:ms.map(m=>({style:''}))});
               t.leaders.slice().sort((x,y)=>x.name.localeCompare(y.name)).forEach(l=>rows.push({isTeam:false, isLeader:true, name:l.name, isMe:l.idkey===me.idkey,
                 commit:l.commit||'Set on the '+monthName+' call', commitStyle:'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:3px;margin-top:2px;font-size:12px;font-weight:500;line-height:1.35;'+(l.commit?'color:#37475C':'color:#9DAAB8;font-style:italic'),
                 onOpen:()=>this.setState({sbWho:l.idkey}), cells:ms.map(m=>cell(l,m))})); });
