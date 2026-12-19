@@ -697,6 +697,9 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjstat-u{font-size:12px;color:#7E8D9C}
 .jjsb .jjpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
 .jjsb .jjpcard{display:block;width:100%;text-align:left;font-family:inherit;padding:16px 18px;cursor:pointer}
+.jjsb .jjtop2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 28px;padding-bottom:16px;border-bottom:1px solid #EEF3F8}
+.jjsb .jjtop2>div+div{border-left:1px solid #EEF3F8;padding-left:28px}
+@media (max-width:640px){.jjsb .jjtop2>div+div{border-left:0;padding-left:0;border-top:1px solid #EEF3F8;padding-top:14px}}
 .jjsb .jjtext{background:none;border:0;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#00709C;cursor:pointer}
 
 @keyframes jjSplashOut{to{opacity:0;visibility:hidden}}
@@ -4736,8 +4739,6 @@ sc-if,sc-for{display:none!important}
 <header style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:0 2px">
 <div style="flex:1 1 260px;min-width:0">
 <div style="font-weight:900;font-size:28px;line-height:1.1;color:#0C1B2E">{{ sb2.pulse.month }}</div>
-<div style="margin-top:6px;font-size:13px;font-weight:700;color:#00709C">Team goal &middot; {{ sb2.top.team }}</div>
-<sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div style="margin-top:2px;font-size:14.5px;line-height:1.45;color:#37475C;max-width:640px;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></sc-if>
 </div>
 <div style="flex:none;display:flex;gap:8px;align-items:center">
 <sc-if value="{{ sb2.call.show }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sb2.call.onToggle }}" aria-expanded="{{ sb2.call.open }}" class="jjghost" style="min-height:38px;border-radius:999px">{{ sb2.call.btn }}</button></sc-if>
@@ -4746,18 +4747,28 @@ sc-if,sc-for{display:none!important}
 </header>
 <sc-if value="{{ sb2.loop.show }}" hint-placeholder-val="{{ false }}">
 <section class="jjsoft" style="padding:20px 22px">
+<div class="jjtop2">
+<div>
+<div class="jjk" style="color:#7E8D9C">Team goal &middot; {{ sb2.top.team }}</div>
+<sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div style="margin-top:6px;font-weight:800;font-size:17px;line-height:1.4;color:#0C1B2E;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></sc-if>
+<sc-if value="{{ sb2.top.noGoal }}" hint-placeholder-val="{{ false }}"><div style="margin-top:6px;font-size:14px;color:#9DAAB8">Your coach sets your team goal.</div></sc-if>
+</div>
+<div>
 <div class="jjk" style="color:#7E8D9C">{{ sb2.loop.t1 }}</div>
 <sc-if value="{{ sb2.loop.commitHas }}" hint-placeholder-val="{{ true }}"><div style="margin-top:6px;font-weight:800;font-size:21px;line-height:1.35;color:#00709C;overflow-wrap:anywhere">{{ sb2.loop.commitText }}</div></sc-if>
 <sc-if value="{{ sb2.loop.commitNone }}" hint-placeholder-val="{{ false }}"><div style="margin-top:6px;font-weight:700;font-size:19px;font-style:italic;color:#9DAAB8">Not set yet</div></sc-if>
 <div style="margin-top:4px;font-size:12.5px;color:#7E8D9C">{{ sb2.loop.commitNote }}</div>
+</div>
+</div>
 <div class="jjstats">
-<div><div class="jjstat-l">Current<br>streak</div><div class="jjstat-n">{{ sb2.record.streak }}</div><div class="jjstat-u">{{ sb2.record.streakUnit }}</div></div>
-<div style="{{ sb2.record.ringStyle }}"><div style="width:124px;height:124px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:12.5px;color:#00709C">Kept</span><span style="font-weight:800;font-size:34px;line-height:1.1;color:#00709C">{{ sb2.record.pct }}</span><span style="font-size:11.5px;color:#7E8D9C">{{ sb2.record.kept }} months</span></div></div>
-<div><div class="jjstat-l">Best<br>streak</div><div class="jjstat-n">{{ sb2.record.best }}</div><div class="jjstat-u">{{ sb2.record.bestUnit }}</div></div>
+<div><div class="jjstat-l">Kept<br>in a row</div><div class="jjstat-n">{{ sb2.record.streak }}</div><div class="jjstat-u">{{ sb2.record.streakUnit }}</div></div>
+<div style="{{ sb2.record.ringStyle }}"><div style="width:124px;height:124px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:12px;color:#00709C">Months kept</span><span style="font-weight:800;font-size:34px;line-height:1.1;color:#00709C">{{ sb2.record.pct }}</span><span style="font-size:11.5px;color:#7E8D9C">{{ sb2.record.kept }}</span></div></div>
+<div><div class="jjstat-l">Best<br>run</div><div class="jjstat-n">{{ sb2.record.best }}</div><div class="jjstat-u">{{ sb2.record.bestUnit }}</div></div>
 </div>
 <div style="display:flex;gap:2px;justify-content:center;flex-wrap:wrap;border-top:1px solid #EEF3F8;padding-top:12px">
-<sc-for list="{{ sb2.record.months }}" as="rm" hint-placeholder-count="6"><button sc-camel-on-click="{{ rm.onOpen }}" aria-label="{{ rm.aria }}" style="{{ rm.colStyle }};border:0;font-family:inherit;cursor:pointer"><span style="{{ rm.labStyle }}">{{ rm.label }}</span><span style="{{ rm.dot.style }}">{{ rm.dot.mark }}</span></button></sc-for>
+<sc-for list="{{ sb2.record.months }}" as="rm" hint-placeholder-count="6"><button sc-camel-on-click="{{ rm.onOpen }}" aria-label="{{ rm.aria }}" style="{{ rm.colStyle }};border:0;font-family:inherit;cursor:pointer"><span style="{{ rm.labStyle }}">{{ rm.label }}</span><span style="{{ rm.dot.style }}">{{ rm.dot.mark }}</span><span style="{{ rm.subStyle }}">{{ rm.sub }}</span></button></sc-for>
 </div>
+<div style="text-align:center;font-size:12px;color:#7E8D9C;margin-top:6px">One commitment a month, scored on the next call. Tap a month to see it.</div>
 </section>
 </sc-if>
 <sc-if value="{{ sb2.call.open }}" hint-placeholder-val="{{ false }}">
@@ -21623,7 +21634,7 @@ class Component extends DCLogic {
           rows:t.leaders.slice().sort((x,y)=>(y.idkey===me.idkey)-(x.idkey===me.idkey)||x.name.localeCompare(y.name)).map(l=>{ const isMe=l.idkey===me.idkey;
             const pp=pastOf(l), kk=keptN(l), bb=bestOf(l);
             return {name:l.name, isMe, now:l.commit||'Not set yet for '+monthName, initials:initials(l.name),
-              meta:'Streak: '+(l.streak||0)+' \u00b7 Best: '+bb+' \u00b7 Kept: '+(pp.length?Math.round(kk*100/pp.length)+'%':'\u2014'),
+              meta:(pp.length?(kk+' of '+pp.length+(pp.length===1?' month':' months')+' kept'):'No months scored yet')+((l.streak||0)>=2?' \u00b7 '+l.streak+' in a row':''),
               avStyle:'flex:none;display:inline-flex;width:36px;height:36px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#0C1B2E;background:'+(isMe?'#FADA01':'#EAF1F8'),
               nowStyle:'display:block;margin-top:10px;line-height:1.45;overflow-wrap:anywhere;'+(l.commit?'font-weight:600;font-size:14.5px;color:#0C1B2E':'font-style:italic;font-size:14px;color:#9DAAB8'),
               mini:(l.months||[]).slice(-4,-1).map(x=>({dot:dotOf(x,18), label:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not scored yet':'no commitment'), onOpen:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.setState({sbDotPeek:l.idkey+'|'+x.m}); }})),
@@ -21703,7 +21714,7 @@ class Component extends DCLogic {
         const monthWinsMine=monthFeed.filter(w=>w.mine).length;
         const loop={show:!!meRow2, monthName, t1:'My '+monthName+' commitment', t3:'My '+lastName+' score',
           commitHas:!!(meRow2&&meRow2.commit), commitNone:!(meRow2&&meRow2.commit), commitText:(meRow2&&meRow2.commit)||'',
-          commitNote:(meRow2&&meRow2.commit)?'Set on the '+monthName+' call. One step toward the team goal.':('You will set it on the '+monthName+' call'+(sessTxt?' ('+sessTxt+')':'')+'.'),
+          commitNote:(meRow2&&meRow2.commit)?(daysLeft+' days left in '+monthName+'. You score it on the next call.'):('You set it on the '+monthName+' call'+(sessTxt?' ('+sessTxt+')':'')+'.'),
           ringStyle:ring(Math.round(dom*100/dim),'#00A3E0'), daysLeft:String(daysLeft), monthWins:String(monthWinsMine),
           workNote:monthWinsMine?('You have logged '+monthWinsMine+(monthWinsMine===1?' win':' wins')+' this month.'):'Log each win as it happens.',
           scoreMonth:lastName, hasLast:!!lastMe, noLast:!lastMe, lastText:(lastMe&&lastMe.text)||'',
@@ -21714,12 +21725,14 @@ class Component extends DCLogic {
           scoreNote:!lastMe?'No commitment last month, so nothing to score yet.':(lastMe.rating?'Scored on the call. It counts toward your record and your team\u2019s.':('You will score it on the call'+(sessTxt?' ('+sessTxt+')':'')+'.'))};
         const myBest=meRow2?bestOf(meRow2):0;
         const record={show:!!meRow2, best:String(myBest), bestUnit:myBest===1?'month':'months', streakUnit:myStreak===1?'month':'months', pct:(myPast.length?Math.round(myKept*100/myPast.length):0)+'%', ringStyle:ring(myPast.length?Math.round(myKept*100/myPast.length):0,'#00A3E0').replace(/92px/g,'140px'),
-          kept:myKept+'/'+myPast.length, streak:String(myStreak), wins:String(myQWins),
+          kept:myPast.length?(myKept+' of '+myPast.length+(myPast.length===1?' month':' months')):'No months scored yet', streak:String(myStreak), wins:String(myQWins),
           months:meRow2?(meRow2.months||[]).slice(-monthsAll.length).map(x=>{ const cur=x.m===(b&&b.month);
             return {label:short(x.m), dot:dotOf(x,26), onOpen:()=>this.setState({sbDotPeek:me.idkey+'|'+x.m}),
               aria:mName(x.m)+': '+(x.rating==='green'?'done':x.rating==='yellow'?'partly done':x.rating==='red'?'missed':x.set?'not scored yet':'no commitment'),
               colStyle:'flex:1 0 40px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 8px;border-radius:8px;background:'+(cur?'#EAF4FB':'transparent'),
-              labStyle:'font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:'+(cur?'#0C1B2E':'#9DAAB8')}; }):[]};
+              labStyle:'font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:'+(cur?'#0C1B2E':'#9DAAB8'),
+              sub:cur?(x.set?'In progress':'Not set'):(x.rating==='green'?'Done':x.rating==='yellow'?'Partly':x.rating==='red'?'Missed':x.set?'To score':'\u2014'),
+              subStyle:'font-size:10.5px;font-weight:700;color:'+(cur?'#00709C':x.rating==='green'?'#2D7A50':x.rating==='yellow'?'#8A6400':x.rating==='red'?'#A33A1C':'#9DAAB8')}; }):[]};
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
           loop, record, groupLine:setN+' of '+leadersN+' leaders committed for '+monthName,
           mycard, pulse, hl, hasHl:hl.length>0,
