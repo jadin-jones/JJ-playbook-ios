@@ -630,30 +630,30 @@ sc-if,sc-for{display:none!important}
 /* Scoreboard: the same parts the rest of the app uses (Members, Toolkit,
    Resources): white 14px cards, small-caps section titles, navy segmented
    tabs, bordered rows, yellow initials. */
-.ctc{display:flex;flex-direction:column;gap:20px;font-family:Montserrat,system-ui,sans-serif;color:#0B1F3A}
-.ctc-hd{background:#0B1F3A;color:#fff;border-radius:14px;padding:24px 26px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
-.ctc-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#F2B705;color:#0B1F3A;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
-.ctc-ghost{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:transparent;color:#fff;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
-.ctc-card{background:#fff;border:1px solid #E3E8F0;border-radius:14px}
+.ctc{display:flex;flex-direction:column;gap:20px;font-family:Montserrat,system-ui,sans-serif;color:#0C1B2E}
+.ctc-hd{background:linear-gradient(150deg,#123663,#0C2647 62%,#0A1F3A);color:#fff;border-radius:16px;padding:24px 26px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.ctc-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#FADA01;color:#0C1B2E;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.ctc-ghost{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:transparent;color:#fff;font-family:inherit;font-weight:800;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.ctc-card{background:#fff;border:1px solid #DCE6F0;border-radius:14px}
 .ctc-me{display:grid;grid-template-columns:1fr 1fr auto;gap:14px 24px;padding:16px 20px;align-items:start}
 @media (max-width:760px){.ctc-me{grid-template-columns:1fr}}
-.ctc-lab{font-size:13px;color:#5B6B82;font-weight:500}
+.ctc-lab{font-size:10.5px;color:#7E8D9C;font-weight:800;letter-spacing:.12em;text-transform:uppercase;line-height:1.4}
 .ctc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
 .ctc-stat{padding:18px 20px}
-.ctc-big{font-size:36px;font-weight:800;margin-top:4px;line-height:1.1}
+.ctc-big{font-size:34px;font-weight:900;margin-top:6px;line-height:1.1;color:#0C1B2E}
 .ctc-key{display:inline-flex;align-items:center;gap:6px}
 .ctc-d{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-sizing:border-box}
 .ctc-cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
 .ctc-teams{flex:999 1 440px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
 .ctc-feed{flex:1 1 250px;min-width:0;padding:18px;display:flex;flex-direction:column;gap:14px}
-.ctc-pill{flex:none;font-family:inherit;font-size:13px;font-weight:700;background:#FFF6D6;color:#6B4E00;padding:6px 10px;border-radius:999px;border:0;cursor:pointer}
-.ctc-you{display:inline-block;margin-left:8px;vertical-align:2px;background:#E6EEF8;color:#1F5FAF;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:700}
+.ctc-pill{flex:none;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#FADA01;color:#0C1B2E;padding:7px 12px;border-radius:999px;border:0;cursor:pointer}
+.ctc-you{display:inline-block;margin-left:8px;vertical-align:2px;background:#00A3E0;color:#fff;border-radius:999px;padding:3px 8px;font-size:9px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
 .ctc-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
-.ctc-t th,.ctc-t td{border-bottom:1px solid #E3E8F0;padding:10px 8px;text-align:left;vertical-align:middle}
-.ctc-t thead th{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#5B6B82;background:#F8FAFD;border-top:1px solid #E3E8F0}
+.ctc-t th,.ctc-t td{border-bottom:1px solid #DCE6F0;padding:10px 8px;text-align:left;vertical-align:middle}
+.ctc-t thead th{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;background:#F3F7FB;border-top:1px solid #DCE6F0}
 .ctc-t tbody tr:last-child th,.ctc-t tbody tr:last-child td{border-bottom:0}
-.ctc-who{background:none;border:0;padding:0;text-align:left;font-family:inherit;font-size:13px;color:#0B1F3A;cursor:pointer;width:100%}
-.ctc-all{display:block;width:100%;background:none;border:0;padding:8px 0;min-height:40px;font-family:inherit;font-weight:700;font-size:13px;color:#1F5FAF;cursor:pointer;text-align:center}
+.ctc-who{background:none;border:0;padding:0;text-align:left;font-family:inherit;font-size:13px;color:#0C1B2E;cursor:pointer;width:100%}
+.ctc-all{display:block;width:100%;background:none;border:0;padding:8px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#00709C;cursor:pointer;text-align:center}
 .jjsb .jjk{font-weight:900;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;line-height:1.3}
 .jjsb .jjk-d{color:#8FD3F4}
 .jjsb .jjk-y{color:#FADA01}
@@ -4772,8 +4772,8 @@ sc-if,sc-for{display:none!important}
 <div class="ctc" style="padding-bottom:90px">
 <header class="ctc-hd">
 <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-<span style="font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#F2B705">Championship Teams Community</span>
-<h2 style="margin:0;font-size:30px;font-weight:800;line-height:1.15;color:#fff">Community scoreboard</h2>
+<span style="font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8FD3F4">Championship Teams Community</span>
+<h2 style="margin:0;font-size:26px;font-weight:900;line-height:1.15;letter-spacing:.02em;text-transform:uppercase;color:#fff">Community scoreboard</h2>
 <span style="font-size:14px;color:#C9D4E5">{{ sb2.ctc.sub }}</span>
 </div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -4812,32 +4812,38 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <section class="ctc-stats">
 <div class="ctc-card ctc-stat"><div class="ctc-lab">Community wins this quarter</div><div class="ctc-big">{{ sb2.ctc.wins }}</div><div style="{{ sb2.ctc.todayStyle }}">{{ sb2.ctc.today }}</div></div>
-<div class="ctc-card ctc-stat"><div class="ctc-lab">Commitments on track</div><div class="ctc-big">{{ sb2.ctc.track }}</div><div style="font-size:13px;color:#5B6B82">{{ sb2.ctc.trackSub }}</div></div>
+<div class="ctc-card ctc-stat"><div class="ctc-lab">Commitments on track</div><div class="ctc-big">{{ sb2.ctc.track }}</div><div style="font-size:13px;color:#7E8D9C">{{ sb2.ctc.trackSub }}</div></div>
 <div class="ctc-card ctc-stat"><div class="ctc-lab">Fundamental of the month</div><div style="font-size:26px;font-weight:800;margin-top:8px;line-height:1.2">{{ sb2.ctc.fund }}</div></div>
-<div class="ctc-card ctc-stat" style="background:#0B1F3A;border-color:#0B1F3A;color:#fff"><div class="ctc-lab" style="color:#C9D4E5">Buffalo of the month</div><div style="font-size:20px;font-weight:700;margin-top:8px;line-height:1.3">{{ sb2.ctc.buff }}</div></div>
+<div class="ctc-card ctc-stat" style="background:#0C1B2E;border-color:#0C1B2E;color:#fff"><div class="ctc-lab" style="color:#C9D4E5">Buffalo of the month</div><div style="font-size:20px;font-weight:700;margin-top:8px;line-height:1.3">{{ sb2.ctc.buff }}</div></div>
 </section>
-<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;font-size:13px;color:#5B6B82">
-<span style="font-weight:600;color:#0B1F3A">Monthly commitment</span>
-<span class="ctc-key"><span class="ctc-d" style="background:#1E8E4E;color:#fff">&#10003;</span>Green &middot; done</span>
-<span class="ctc-key"><span class="ctc-d" style="background:#F2B705;color:#0B1F3A">~</span>Yellow &middot; partly done</span>
-<span class="ctc-key"><span class="ctc-d" style="background:#C8372D;color:#fff">&#10005;</span>Red &middot; missed</span>
-<span class="ctc-key"><span class="ctc-d" style="border:2px solid #1E8E4E;color:#1E8E4E">&#10003;</span>Won back</span>
-<span class="ctc-key"><span class="ctc-d" style="border:1.5px dashed #9AA8BC"></span>Rated at next session</span>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;font-size:13px;color:#7E8D9C">
+<span style="font-weight:900;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E">Monthly commitment</span>
+<span class="ctc-key"><span class="ctc-d" style="background:#3E9E6A;color:#fff">&#10003;</span>Green &middot; done</span>
+<span class="ctc-key"><span class="ctc-d" style="background:#FADA01;color:#0C1B2E">~</span>Yellow &middot; partly done</span>
+<span class="ctc-key"><span class="ctc-d" style="background:#D5502B;color:#fff">&#10005;</span>Red &middot; missed</span>
+<span class="ctc-key"><span class="ctc-d" style="border:2px solid #3E9E6A;color:#3E9E6A">&#10003;</span>Won back</span>
+<span class="ctc-key"><span class="ctc-d" style="border:1.5px dashed #9DAAB8"></span>Rated at next session</span>
 </div>
-<sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#5B6B82;margin:4px 2px">Loading the scoreboard&hellip;</p></sc-if>
+<sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:4px 2px">Loading the scoreboard&hellip;</p></sc-if>
 <sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}"><div class="ctc-card" style="padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ sb.err }}</p><button sc-camel-on-click="{{ sb.onRetry }}" class="ctc-btn">Try again</button></div></sc-if>
 <sc-if value="{{ sb.ready }}" hint-placeholder-val="{{ false }}">
+<section class="ctc-card" style="overflow:hidden">
+<div style="padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0;font-weight:900;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E">Standings</h3><span style="font-size:12.5px;color:#7E8D9C">Score = share of leaders&rsquo; commitments kept. Green 1, yellow &frac12;, red 0.</span></div>
+<sc-for list="{{ sb2.ctc.standings }}" as="st" hint-placeholder-count="4">
+<div style="{{ st.rowStyle }}"><span style="{{ st.rankStyle }}">{{ st.rank }}</span><div style="flex:1 1 140px;min-width:0"><div style="font-weight:700;font-size:14.5px">{{ st.name }}<sc-if value="{{ st.isMine }}" hint-placeholder-val="{{ false }}"><span class="ctc-you">Your team</span></sc-if></div><div style="font-size:12px;color:#7E8D9C;margin-top:2px">{{ st.sub }}</div></div><span class="sb2x" style="flex:0 1 180px;height:6px;background:#DCE6F0;border-radius:3px;overflow:hidden"><span style="{{ st.barStyle }}"></span></span><span style="flex:none;min-width:56px;text-align:right;font-weight:800;font-size:20px">{{ st.score }}</span></div>
+</sc-for>
+</section>
 <div class="ctc-cols">
 <div class="ctc-teams">
 <sc-for list="{{ sb2.ctc.teams }}" as="t" hint-placeholder-count="3">
 <section class="ctc-card" style="overflow:hidden">
 <div style="padding:16px 18px 12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
-<div style="min-width:0"><h3 style="margin:0;font-size:18px;font-weight:700">{{ t.name }}<sc-if value="{{ t.isMine }}" hint-placeholder-val="{{ false }}"><span class="ctc-you">Your team</span></sc-if></h3><div style="font-size:13px;color:#5B6B82;margin-top:4px;line-height:1.4">Goal: {{ t.goal }}</div></div>
-<button sc-camel-on-click="{{ t.onWins }}" class="ctc-pill">{{ t.winsLabel }}</button>
+<div style="min-width:0"><h3 style="margin:0;font-size:17px;font-weight:900">{{ t.name }}<sc-if value="{{ t.isMine }}" hint-placeholder-val="{{ false }}"><span class="ctc-you">Your team</span></sc-if></h3><div style="font-size:13px;color:#7E8D9C;margin-top:4px;line-height:1.4">Goal: {{ t.goal }}</div></div>
+<div style="flex:none;text-align:right"><div style="font-weight:800;font-size:28px;line-height:1">{{ t.score }}</div><div style="font-size:11.5px;color:#7E8D9C;margin-top:3px">{{ t.rankTxt }}</div><button sc-camel-on-click="{{ t.onWins }}" class="ctc-pill" style="margin-top:8px">{{ t.winsLabel }}</button></div>
 </div>
-<div style="height:6px;background:#E3E8F0;margin:0 18px 4px;border-radius:3px"><div style="{{ t.barStyle }}"></div></div>
-<div style="margin:0 18px 10px;font-size:11.5px;color:#5B6B82">{{ t.barLabel }}</div>
-<sc-if value="{{ t.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:0 18px 16px;font-size:13px;color:#5B6B82;font-style:italic">No leaders on this team yet.</p></sc-if>
+<div style="height:6px;background:#DCE6F0;margin:0 18px 4px;border-radius:3px"><div style="{{ t.barStyle }}"></div></div>
+<div style="margin:0 18px 10px;font-size:11.5px;color:#7E8D9C">{{ t.barLabel }}</div>
+<sc-if value="{{ t.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:0 18px 16px;font-size:13px;color:#7E8D9C;font-style:italic">No leaders on this team yet.</p></sc-if>
 <sc-if value="{{ t.hasRows }}" hint-placeholder-val="{{ true }}">
 <table class="ctc-t"><thead><tr><th scope="col" style="width:58%;padding-left:18px">Leader &middot; {{ sb2.ctc.month }} commitment</th><th scope="col" style="width:30%">{{ sb2.ctc.monthsHead }}</th><th scope="col" style="width:12%;text-align:right;padding-right:18px">Wins</th></tr></thead>
 <tbody>
@@ -4848,13 +4854,13 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 </section>
 </sc-for>
-<div style="grid-column:1 / -1;text-align:center;font-size:13px;color:#5B6B82;padding:4px 0">Tap a leader to see all their commitments and wins</div>
+<div style="grid-column:1 / -1;text-align:center;font-size:13px;color:#7E8D9C;padding:4px 0">Tap a leader to see all their commitments and wins</div>
 </div>
 <aside class="ctc-card ctc-feed">
-<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:18px;font-weight:700">Live wins</h3><span style="font-size:12px;font-weight:700;color:#C8372D;display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#C8372D"></span>Live</span></div>
-<sc-if value="{{ sb2.ctc.feedEmpty }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #E3E8F0;padding-top:12px;font-size:13px;color:#5B6B82">No wins yet this quarter. Log the first one.</div></sc-if>
+<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-weight:900;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E">Live wins</h3><span style="font-size:12px;font-weight:700;color:#D5502B;display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#D5502B"></span>Live</span></div>
+<sc-if value="{{ sb2.ctc.feedEmpty }}" hint-placeholder-val="{{ false }}"><div style="border-top:1px solid #DCE6F0;padding-top:12px;font-size:13px;color:#7E8D9C">No wins yet this quarter. Log the first one.</div></sc-if>
 <sc-for list="{{ sb2.ctc.feed }}" as="w" hint-placeholder-count="5">
-<div style="border-top:1px solid #E3E8F0;padding-top:12px"><div style="font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere">{{ w.text }}<sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span style="margin-left:6px;color:#1E8E4E;font-weight:700">{{ w.num }}</span></sc-if></div><div style="font-size:12px;color:#5B6B82;margin-top:2px">{{ w.meta }}</div></div>
+<div style="border-top:1px solid #DCE6F0;padding-top:12px"><div style="font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere">{{ w.text }}<sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span style="margin-left:6px;color:#3E9E6A;font-weight:700">{{ w.num }}</span></sc-if></div><div style="font-size:12px;color:#7E8D9C;margin-top:2px">{{ w.meta }}</div></div>
 </sc-for>
 <button sc-camel-on-click="{{ sb2.ctc.onAllWins }}" class="ctc-all">See all wins &middot; celebrate</button>
 </aside>
@@ -4864,7 +4870,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb2.isWins }}" hint-placeholder-val="{{ false }}">
 <div class="jjsb" style="display:flex;flex-direction:column;gap:12px">
-<button sc-camel-on-click="{{ sb2.onTabCommit }}" class="ctc-all" style="width:auto;align-self:flex-start;color:#1F5FAF">&larr; Back to the scoreboard</button>
+<button sc-camel-on-click="{{ sb2.onTabCommit }}" class="ctc-all" style="width:auto;align-self:flex-start;color:#00A3E0">&larr; Back to the scoreboard</button>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
 <div role="tablist" aria-label="Whose wins" style="display:flex;gap:6px;flex-wrap:wrap">
 <sc-for list="{{ sb2.filters }}" as="f" hint-placeholder-count="3"><button role="tab" aria-selected="{{ f.on }}" sc-camel-on-click="{{ f.onTap }}" class="jjchip">{{ f.label }}</button></sc-for>
@@ -4902,7 +4908,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 </div>
 </sc-if>
-<sc-if value="{{ sb2.canClassic }}" hint-placeholder-val="{{ false }}"><div style="text-align:center"><button sc-camel-on-click="{{ sb2.onClassic }}" class="ctc-all" style="width:auto;color:#5B6B82">Admin: open the call tools (original screen)</button></div></sc-if>
+<sc-if value="{{ sb2.canClassic }}" hint-placeholder-val="{{ false }}"><div style="text-align:center"><button sc-camel-on-click="{{ sb2.onClassic }}" class="ctc-all" style="width:auto;color:#7E8D9C">Admin: open the call tools (original screen)</button></div></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ sb2.off }}" hint-placeholder-val="{{ true }}">
@@ -21800,38 +21806,50 @@ class Component extends DCLogic {
           ctc:(()=>{ if(!b) return {sub:'',me:{show:false},teams:[],feed:[],feedEmpty:true,month:monthName,monthsHead:'',wins:'0',today:'',track:'\u2014',trackSub:'',fund:'\u2014',buff:'\u2014',onAllWins:()=>{}};
             const base='width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-sizing:border-box;flex:none;';
             const cd=x=>{ const lab=mName(x.m)+': ';
-              if(x.late&&(x.rating==='red'||x.rating==='yellow')) return {m:'\u2713',s:base+'border:2px solid #1E8E4E;color:#1E8E4E;background:#fff',a:lab+'won back'};
-              if(x.rating==='green') return {m:'\u2713',s:base+'background:#1E8E4E;color:#fff',a:lab+'green'};
-              if(x.rating==='yellow') return {m:'~',s:base+'background:#F2B705;color:#0B1F3A',a:lab+'yellow'};
-              if(x.rating==='red') return {m:'\u2715',s:base+'background:#C8372D;color:#fff',a:lab+'red'};
-              if(x.set) return {m:'',s:base+'border:1.5px dashed #9AA8BC',a:lab+'rated at next session'};
-              return {m:'',s:base+'border:1.5px solid #E3E8F0',a:lab+'no commitment'}; };
+              if(x.late&&(x.rating==='red'||x.rating==='yellow')) return {m:'\u2713',s:base+'border:2px solid #3E9E6A;color:#3E9E6A;background:#fff',a:lab+'won back'};
+              if(x.rating==='green') return {m:'\u2713',s:base+'background:#3E9E6A;color:#fff',a:lab+'green'};
+              if(x.rating==='yellow') return {m:'~',s:base+'background:#FADA01;color:#0C1B2E',a:lab+'yellow'};
+              if(x.rating==='red') return {m:'\u2715',s:base+'background:#D5502B;color:#fff',a:lab+'red'};
+              if(x.set) return {m:'',s:base+'border:1.5px dashed #9DAAB8',a:lab+'rated at next session'};
+              return {m:'',s:base+'border:1.5px solid #DCE6F0',a:lab+'no commitment'}; };
             const four=l=>(l.months||[]).slice(-4).map(cd);
             const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.rating), lk=lm.reduce((a2,x)=>a2+creditOf(x),0);
-            const teams=teamsMineFirst.map(t=>({name:t.name, isMine:!!mine&&t.name===mine.name, goal:t.goal||'[Team success statement]',
+            /* Each organization's score is its leaders' follow-through: green 1,
+               yellow a half, red 0, a won-back month 1, over every month scored.
+               Teams rank on it; nothing scored yet goes last. */
+            const ranked=b.teams.slice().sort((x,y)=>((y.raw==null?-1:y.raw)-(x.raw==null?-1:x.raw))||(y.possible-x.possible)||x.name.localeCompare(y.name));
+            const ord=n=>n+(['th','st','nd','rd'][((n%100)-20)%10]||['th','st','nd','rd'][n%100]||'th');
+            const rankOf={}; let rk=0; ranked.forEach((t,i)=>{ if(t.raw!=null){ rk=i+1; rankOf[t.name]=rk; } });
+            const scoredN=ranked.filter(t=>t.raw!=null).length;
+            const standings=ranked.map((t,i)=>({rank:t.raw!=null?String(rankOf[t.name]):'\u2013', name:t.name, isMine:!!mine&&t.name===mine.name,
+              score:t.raw!=null?t.raw+'%':'\u2014', sub:t.possible?(fmtN(t.kept)+' of '+t.possible+' kept \u00b7 '+t.leaders.length+(t.leaders.length===1?' leader':' leaders')):'Nothing scored yet',
+              barStyle:'display:block;height:100%;border-radius:3px;background:'+(i===0&&t.raw!=null?'#FADA01':'#00A3E0')+';width:'+(t.raw||0)+'%',
+              rankStyle:'flex:none;display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:13px;'+(i===0&&t.raw!=null?'background:#FADA01;color:#0C1B2E':'background:#EAF1F8;color:#0C1B2E'),
+              rowStyle:'display:flex;align-items:center;gap:12px;padding:10px 18px;'+(i?'border-top:1px solid #DCE6F0;':'')+(!!mine&&t.name===mine.name?'background:#F2F8FD;':'')}));
+            const teams=ranked.map(t=>({name:t.name, score:t.raw!=null?t.raw+'%':'\u2014', rankTxt:t.raw!=null?(ord(rankOf[t.name])+' of '+scoredN):'Not ranked yet', isMine:!!mine&&t.name===mine.name, goal:t.goal||'[Team success statement]',
               winsLabel:t.wins+(t.wins===1?' win':' wins'), onWins:()=>this.setState({sb2Tab:'wins',sbFilter:'all'}),
-              barStyle:'height:6px;background:#1F5FAF;border-radius:3px;width:'+(t.raw||0)+'%',
-              barLabel:t.possible?(t.raw+'% of commitments kept \u00b7 '+fmtN(t.kept)+' of '+t.possible):'Commitments kept shows here after the first scores',
+              barStyle:'height:6px;background:#00A3E0;border-radius:3px;width:'+(t.raw||0)+'%',
+              barLabel:t.possible?(fmtN(t.kept)+' of '+t.possible+' commitments kept'):'The score starts after the first commitments are scored',
               empty:!t.leaders.length, hasRows:t.leaders.length>0,
               rows:t.leaders.slice().sort((x,y)=>(y.idkey===me.idkey)-(x.idkey===me.idkey)||x.name.localeCompare(y.name)).map(l=>{ const isMe=l.idkey===me.idkey;
                 const p=pastOf(l), x=p[p.length-1], y=p[p.length-2];
                 return {name:l.name, isMe, commit:l.commit||'Set on the '+monthName+' call', dots:four(l), wins:String(l.wins||0), onOpen:()=>this.setState({sbWho:l.idkey}),
                   flag:!!me.isAdmin&&!!x&&!x.late&&(x.rating==='red'||(x.rating==='yellow'&&!!y&&y.rating==='yellow'&&!y.late)),
-                  trStyle:isMe?'background:#F6F9FE':'',
-                  commitStyle:'display:block;margin-top:2px;line-height:1.4;overflow-wrap:anywhere;color:'+(l.commit?'#5B6B82':'#9AA8BC')+(l.commit?'':';font-style:italic')}; })}));
+                  trStyle:isMe?'background:#F2F8FD':'',
+                  commitStyle:'display:block;margin-top:2px;line-height:1.4;overflow-wrap:anywhere;color:'+(l.commit?'#7E8D9C':'#9DAAB8')+(l.commit?'':';font-style:italic')}; })}));
             const numOf=w=>w.num==null?'':(w.unit==='dollars'?'$'+Number(w.num).toLocaleString():(w.unit==='percent'?w.num+'%':''));
             const feed=b.feed.slice(0,8).map(w=>({text:w.text, num:numOf(w), hasNum:!!numOf(w), meta:[w.mine?'You':w.name, w.team?this.sbShort(w.team):'', w.fund||'', this.sbAgo(w.at,b.now)].filter(Boolean).join(' \u00b7 ')}));
             const today=(b.totals.today||0);
             return {sub:monthName+' '+b.month.slice(0,4)+' \u00b7 '+b.teams.length+(b.teams.length===1?' team':' teams')+' \u00b7 '+leadersN+(leadersN===1?' leader':' leaders'),
               month:monthName, monthsHead:b.months.slice(-4).map(short).join(' '),
-              wins:String(b.totals.wins||0), today:today?('+'+today+' logged today'):'Log one any time', todayStyle:'font-size:13px;font-weight:600;color:'+(today?'#1E8E4E':'#5B6B82'),
+              wins:String(b.totals.wins||0), today:today?('+'+today+' logged today'):'Log one any time', todayStyle:'font-size:13px;font-weight:600;color:'+(today?'#3E9E6A':'#7E8D9C'),
               track:lm.length?Math.round(lk*100/lm.length)+'%':'\u2014', trackSub:lm.length?('Kept in '+lastName):('Scored at the '+monthName+' session'),
               fund:b.fundamental||'Set on the call', buff:b.buffalo||'Named on the call',
               me:{show:!!meRow2, team:mine?this.sbShort(mine.name):'', goal:(mine&&mine.goal)||'[Team success statement]',
                 commit:(meRow2&&meRow2.commit)||('Set on the '+monthName+' call'),
-                commitStyle:'font-size:15px;font-weight:700;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;color:'+((meRow2&&meRow2.commit)?'#1F5FAF':'#9AA8BC')+((meRow2&&meRow2.commit)?'':';font-style:italic'),
+                commitStyle:'font-size:15px;font-weight:700;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;color:'+((meRow2&&meRow2.commit)?'#00709C':'#9DAAB8')+((meRow2&&meRow2.commit)?'':';font-style:italic'),
                 dots:meRow2?four(meRow2):[]},
-              teams, feed, feedEmpty:!feed.length, onAllWins:()=>this.setState({sb2Tab:'wins',sbFilter:'all'})}; })(),
+              teams, standings, feed, feedEmpty:!feed.length, onAllWins:()=>this.setState({sb2Tab:'wins',sbFilter:'all'})}; })(),
           loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0), sc=lm.filter(x=>x.rating).length;
             return lm.length?('The group kept '+fmtN(lk)+' of '+lm.length+' '+lastName+' commitments'+(sc<lm.length?' ('+(lm.length-sc)+' still to score)':'')):'Follow-through shows here once a month has been scored'; })(),
           mycard, pulse, hl, hasHl:hl.length>0,
