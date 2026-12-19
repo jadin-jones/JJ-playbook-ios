@@ -626,43 +626,44 @@ sc-if,sc-for{display:none!important}
 .sb2g tbody tr:last-child th,.sb2g tbody tr:last-child td{border-bottom:0}
 .sb2g .sb2lead{position:sticky;left:0;z-index:1;background:#fff;width:230px;min-width:150px;padding:8px 10px 8px 16px}
 @media (max-width:640px){.sb2x{display:none}.sb2g{min-width:0}.sb2g .sb2lead{width:150px}}
-/* Scoreboard, Jadin Jones look: navy, white, the blue rule from the logo,
-   wide-set capitals, square corners; yellow only on Log a win. */
-.jjsb .jjk{font-weight:800;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#0C2647;border-left:3px solid #00A3E0;padding-left:10px;line-height:1.25}
-.jjsb .jjk-d{color:#8FC9EA}
-.jjsb .jjk-y{color:#FADA01;border-left-color:#FADA01}
-.jjsb .jjcard{background:#fff;border:1px solid #DCE6F0;border-radius:6px}
-.jjsb .jjbtn{background:#FADA01;color:#0C1B2E;border:0;border-radius:4px;min-height:46px;padding:0 20px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+/* Scoreboard: the same parts the rest of the app uses (Members, Toolkit,
+   Resources): white 14px cards, small-caps section titles, navy segmented
+   tabs, bordered rows, yellow initials. */
+.jjsb .jjk{font-weight:900;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0C1B2E;line-height:1.3}
+.jjsb .jjk-d{color:#8FD3F4}
+.jjsb .jjk-y{color:#FADA01}
+.jjsb .jjcard{background:#fff;border:1px solid #DCE6F0;border-radius:14px}
+.jjsb .jjbtn{background:#FADA01;color:#0C1B2E;border:0;border-radius:10px;min-height:46px;padding:0 20px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .jjsb .jjbtn-o{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
 .jjsb .jjbtn-w{background:#fff}
 .jjsb .jjbtn-n{background:#0C2647;color:#fff}
-.jjsb .jjnum{font-weight:900;font-size:28px;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.jjsb .jjlab{font-weight:700;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#5A6B7E;margin-top:8px}
+.jjsb .jjnum{font-weight:900;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.jjsb .jjlab{font-weight:800;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;margin-top:7px}
 .jjsb .jjsub{font-size:12px;color:#7E8D9C;margin-top:3px}
-.jjsb .jjstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:#DCE6F0;overflow:hidden}
-.jjsb .jjstrip>*{background:#fff;padding:16px 20px;min-width:0}
-.jjsb .jjstrip-d{background:rgba(255,255,255,.14);border-top:1px solid rgba(255,255,255,.14)}
-.jjsb .jjstrip-d>*{background:#0A2140;color:#fff}
-.jjsb .jjstrip-d .jjlab{color:#8FC9EA}
-.jjsb .jjstrip-d .jjsub{color:#AFC3D8}
-.jjsb .jjcell-btn{display:block;margin:0;border:0;border-radius:0;padding:16px 20px;line-height:normal;font-size:inherit;text-align:left;font-family:inherit;color:inherit;cursor:pointer}
+.jjsb .jjstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:#EAF1F8;overflow:hidden}
+.jjsb .jjstrip>*{background:#fff;padding:16px 18px;min-width:0}
+.jjsb .jjstrip-d{background:rgba(255,255,255,.12);border-top:1px solid rgba(255,255,255,.12);border-radius:0 0 16px 16px}
+.jjsb .jjstrip-d>*{background:#0C2647;color:#fff}
+.jjsb .jjstrip-d .jjlab{color:#8FD3F4}
+.jjsb .jjstrip-d .jjsub{color:#C6D4E2}
+.jjsb .jjcell-btn{display:block;margin:0;border:0;border-radius:0;padding:16px 18px;line-height:normal;font-size:inherit;text-align:left;font-family:inherit;color:inherit;cursor:pointer}
 .jjsb .jjcell-btn:hover{background:#F3F7FB}
-.jjsb .jjtabs{display:flex;flex-wrap:wrap;border-bottom:1px solid #DCE6F0}
-.jjsb .jjtab{background:none;border:0;border-bottom:3px solid transparent;margin:0 30px -1px 0;padding:0 2px;min-height:50px;font-family:inherit;font-weight:800;font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;color:#7E8D9C;cursor:pointer}
-.jjsb .jjtab[aria-selected="true"]{color:#0C1B2E;border-bottom-color:#00A3E0}
-.jjsb .jjtab-s{font-size:11.5px;min-height:44px;margin-right:24px}
-.jjsb .jjcount{display:inline-block;margin-left:6px;color:#00709C;letter-spacing:0}
-.jjsb .jjseg{display:inline-flex;align-self:flex-start;border:1px solid #0C2647;border-radius:4px;overflow:hidden}
-.jjsb .jjseg button{background:#fff;color:#0C2647;border:0;min-height:40px;padding:0 18px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.jjsb .jjtabs{display:flex;gap:4px;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:4px}
+.jjsb .jjtab{flex:1;background:transparent;border:0;border-radius:9px;min-height:44px;padding:0 12px;font-family:inherit;font-weight:800;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#7E8D9C;cursor:pointer;white-space:nowrap}
+.jjsb .jjtab[aria-selected="true"]{background:#0C2647;color:#fff}
+.jjsb .jjtab-s{min-height:40px;font-size:11px}
+.jjsb .jjcount{display:inline-block;margin-left:6px;background:#FADA01;color:#0C1B2E;border-radius:999px;padding:1px 8px;letter-spacing:0;font-size:11px}
+.jjsb .jjseg{display:inline-flex;align-self:flex-start;gap:4px;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:4px}
+.jjsb .jjseg button{background:transparent;color:#7E8D9C;border:0;border-radius:9px;min-height:38px;padding:0 16px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .jjsb .jjseg button[aria-pressed="true"]{background:#0C2647;color:#fff}
-.jjsb .jjtag{display:inline-block;margin-left:8px;vertical-align:2px;border:1px solid #00A3E0;color:#00709C;border-radius:2px;padding:2px 6px;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-.jjsb .jjtag-d{border-color:#00A3E0;color:#8FC9EA}
-.jjsb .jjlink-d{flex:none;background:none;border:0;border-bottom:2px solid #FADA01;padding:4px 0;min-height:36px;font-family:inherit;font-weight:800;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#fff;cursor:pointer;white-space:nowrap}
-.jjsb .jjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));background:#fff;overflow:hidden}
-.jjsb .jjgrid>*{box-shadow:0 1px 0 #EAF1F8,1px 0 0 #EAF1F8}
-.jjsb .jjmeta{display:flex;flex-wrap:wrap;margin-top:8px}
-.jjsb .jjmeta>span+span::before{content:"\00B7";margin:0 8px;color:#9DAAB8;font-weight:400}
-.jjsb .jjtext{background:none;border:0;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#00709C;cursor:pointer}
+.jjsb .jjtag{display:inline-block;margin-left:8px;vertical-align:2px;background:#00A3E0;color:#fff;border-radius:999px;padding:3px 8px;font-size:9px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.jjsb .jjtag-d{background:#00A3E0;color:#fff}
+.jjsb .jjlink-d{flex:none;background:#00A3E0;border:0;border-radius:8px;padding:0 14px;min-height:38px;font-family:inherit;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:#fff;cursor:pointer;white-space:nowrap}
+.jjsb .jjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;padding:12px}
+.jjsb .jjgrid>*{border:1px solid #DCE6F0;border-radius:12px;background:#fff}
+.jjsb .jjmeta{display:flex;flex-wrap:wrap;margin-top:7px}
+.jjsb .jjmeta>span+span::before{content:"\00B7";margin:0 7px;color:#9DAAB8;font-weight:400}
+.jjsb .jjtext{background:none;border:0;padding:6px 0;min-height:40px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#00709C;cursor:pointer}
 
 @keyframes jjSplashOut{to{opacity:0;visibility:hidden}}
 @keyframes jjLogoSpin{0%{opacity:1;transform:rotate(0deg) scale(1)}20%{opacity:1;transform:rotate(26deg) scale(1.05)}45%{opacity:1;transform:rotate(150deg) scale(1.3)}70%{opacity:.9;transform:rotate(420deg) scale(1.9)}100%{opacity:0;transform:rotate(900deg) scale(3.4)}}
@@ -4698,7 +4699,7 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ hubIsSb }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ sb2.on }}" hint-placeholder-val="{{ false }}">
 <div class="jjsb" style="padding-bottom:90px;display:flex;flex-direction:column;gap:22px">
-<section style="background:#0C2647;border-radius:6px;color:#fff;overflow:hidden">
+<section style="background:#0C2647;border-radius:16px;color:#fff;overflow:hidden">
 <div style="padding:22px 24px;display:flex;align-items:center;gap:18px 28px;flex-wrap:wrap">
 <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px">
 <sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div><div class="jjk jjk-d">Team goal &nbsp;|&nbsp; {{ sb2.top.team }}</div><div style="font-weight:600;font-size:15.5px;line-height:1.45;margin-top:8px;color:#DDE7F1;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></div></sc-if>
@@ -4717,7 +4718,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 </section>
 <sc-if value="{{ sb2.call.open }}" hint-placeholder-val="{{ false }}">
-<section style="background:#fff;border:1px solid #DCE6F0;border-top:3px solid #FADA01;border-radius:6px;padding:16px 18px">
+<section style="background:#fff;border:1px solid #DCE6F0;border-top:3px solid #FADA01;border-radius:14px;padding:16px 18px">
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#946800">Admin only &middot; the monthly call</div>
 <sc-if value="{{ sb2.call.noLink }}" hint-placeholder-val="{{ true }}">
 <p style="font-size:13.5px;line-height:1.5;color:#37475C;margin:8px 0 12px">Make today&rsquo;s two links for the Zoom chat: one to score last month (Done, Partly done or Missed) and one to set this month&rsquo;s commitment. People type their first and last name; nothing pops up in the app and no notifications are sent.</p>
@@ -4753,7 +4754,7 @@ sc-if,sc-for{display:none!important}
 <div style="{{ t.rowStyle }}">
 <span style="{{ t.rankStyle }}">{{ t.rank }}</span>
 <div style="flex:1 1 160px;min-width:0"><div style="font-weight:800;font-size:15.5px;color:#0C1B2E">{{ t.name }}<sc-if value="{{ t.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag">Your team</span></sc-if></div><div style="font-size:12.5px;color:#5A6B7E;margin-top:3px">{{ t.line }}</div></div>
-<span class="sb2x" style="flex:0 1 220px;height:6px;border-radius:1px;background:#EAF1F8;overflow:hidden"><span style="{{ t.barStyle }}"></span></span>
+<span class="sb2x" style="flex:0 1 220px;height:8px;border-radius:999px;background:#EAF1F8;overflow:hidden"><span style="{{ t.barStyle }}"></span></span>
 <span class="jjnum" style="flex:none;min-width:64px;text-align:right;font-size:24px;color:#0C1B2E">{{ t.pct }}</span>
 </div>
 </sc-for>
@@ -4780,7 +4781,7 @@ sc-if,sc-for{display:none!important}
 <section class="jjcard" style="overflow:hidden">
 <div style="background:#0C2647;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 18px">
 <button sc-camel-on-click="{{ tc.onToggle }}" aria-expanded="{{ tc.open }}" style="flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;min-height:44px;text-align:left;font-family:inherit;color:#fff;cursor:pointer">
-<span style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:14px;letter-spacing:.14em;text-transform:uppercase">{{ tc.name }}<sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag jjtag-d">Your team</span></sc-if></span><sc-if value="{{ tc.hasGoal }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:12.5px;color:#AFC3D8;margin-top:4px;line-height:1.4">{{ tc.goal }}</span></sc-if></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:900;font-size:17px">{{ tc.name }}<sc-if value="{{ tc.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag jjtag-d">Your team</span></sc-if></span><sc-if value="{{ tc.hasGoal }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:12px;font-style:italic;color:#C6D4E2;margin-top:3px;line-height:1.4">{{ tc.goal }}</span></sc-if></span>
 <svg style="{{ tc.chevStyle }}" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M5 8l5 5 5-5"></path></svg>
 </button>
 <span style="flex:none;display:flex;align-items:center;gap:10px"><span style="display:block;width:64px;height:4px;background:#2A4166;overflow:hidden"><span style="{{ tc.barStyle }}"></span></span><span style="color:#fff;font-weight:700;font-size:12px;letter-spacing:.06em;white-space:nowrap">{{ tc.setLabel }}</span></span>
@@ -4823,7 +4824,7 @@ sc-if,sc-for{display:none!important}
 <sc-for list="{{ sb2.gridCards }}" as="gc" hint-placeholder-count="3">
 <section class="jjcard" style="overflow:hidden">
 <div style="background:#0C2647;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:14px 18px;color:#fff">
-<div style="flex:1 1 220px;min-width:0"><div style="font-weight:800;font-size:14px;letter-spacing:.14em;text-transform:uppercase">{{ gc.name }}<sc-if value="{{ gc.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag jjtag-d">Your team</span></sc-if></div><sc-if value="{{ gc.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#AFC3D8;margin-top:4px;line-height:1.4">{{ gc.goal }}</div></sc-if></div>
+<div style="flex:1 1 220px;min-width:0"><div style="font-weight:900;font-size:17px">{{ gc.name }}<sc-if value="{{ gc.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag jjtag-d">Your team</span></sc-if></div><sc-if value="{{ gc.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;font-style:italic;color:#C6D4E2;margin-top:3px;line-height:1.4">{{ gc.goal }}</div></sc-if></div>
 <button sc-camel-on-click="{{ gc.onWins }}" class="jjlink-d">{{ gc.winsLabel }}</button>
 </div>
 <sc-if value="{{ gc.empty }}" hint-placeholder-val="{{ false }}"><p style="margin:14px 18px;font-size:13px;color:#7E8D9C;font-style:italic">No leaders on this team yet.</p></sc-if>
@@ -4853,7 +4854,7 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 <sc-if value="{{ sb2.isWins }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:18px">
-<section style="background:#0C2647;border-radius:6px;color:#fff;overflow:hidden">
+<section style="background:#0C2647;border-radius:16px;color:#fff;overflow:hidden">
 <div style="padding:24px;display:flex;align-items:center;gap:18px 28px;flex-wrap:wrap">
 <div style="flex:1 1 260px;min-width:0">
 <div class="jjk jjk-y">{{ sb2.bannerKicker }}</div>
@@ -4872,7 +4873,7 @@ sc-if,sc-for{display:none!important}
 <section class="jjcard" style="padding:16px 20px">
 <div class="jjk" style="margin-bottom:12px">Win leaders this quarter</div>
 <div style="display:flex;flex-wrap:wrap;gap:12px 28px">
-<sc-for list="{{ sb2.contrib }}" as="cb" hint-placeholder-count="3"><div style="display:flex;align-items:baseline;gap:10px"><span style="{{ cb.rankStyle }}">{{ cb.rank }}</span><span style="font-weight:800;font-size:14px;color:#0C1B2E;white-space:nowrap">{{ cb.name }}</span><span style="font-size:12.5px;color:#5A6B7E;white-space:nowrap">{{ cb.label }}</span></div></sc-for>
+<sc-for list="{{ sb2.contrib }}" as="cb" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px"><span style="{{ cb.rankStyle }}">{{ cb.initials }}</span><div><div style="font-weight:800;font-size:14px;color:#0C1B2E;white-space:nowrap">{{ cb.name }}</div><div style="font-size:12px;color:#7E8D9C">{{ cb.label }}</div></div></div></sc-for>
 </div>
 </section>
 </sc-if>
@@ -4887,11 +4888,11 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 <sc-if value="{{ sb2.winsHas }}" hint-placeholder-val="{{ true }}">
-<div class="jjcard" style="overflow:hidden">
+<div style="display:flex;flex-direction:column;gap:10px">
 <sc-for list="{{ sb2.wins }}" as="w" hint-placeholder-count="3">
-<sc-if value="{{ w.hasHead }}" hint-placeholder-val="{{ false }}"><div style="background:#F3F7FB;border-top:1px solid #DCE6F0;padding:10px 22px;font-weight:800;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#0C2647">{{ w.head }}</div></sc-if>
+<sc-if value="{{ w.hasHead }}" hint-placeholder-val="{{ false }}"><div class="jjk" style="margin:10px 2px 2px">{{ w.head }}</div></sc-if>
 <article style="{{ w.cardStyle }}">
-<div style="display:flex;align-items:center;gap:12px"><sc-if value="{{ w.hasFace }}" hint-placeholder-val="{{ false }}"><img src="{{ w.face }}" alt="" style="flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover"></sc-if><sc-if value="{{ w.noFace }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;background:#0C2647;align-items:center;justify-content:center;font-weight:800;font-size:12.5px;letter-spacing:.06em;color:#fff">{{ w.initials }}</span></sc-if><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ w.name }}</div><div style="font-size:12.5px;color:#5A6B7E;margin-top:2px">{{ w.meta }}<sc-if value="{{ w.isTop }}" hint-placeholder-val="{{ false }}"><span style="margin-left:8px;font-weight:800;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#00709C">Most celebrated</span></sc-if></div></div><sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span class="jjnum" style="flex:none;font-size:20px;color:#0C2647">{{ w.num }}</span></sc-if></div>
+<div style="display:flex;align-items:center;gap:12px"><sc-if value="{{ w.hasFace }}" hint-placeholder-val="{{ false }}"><img src="{{ w.face }}" alt="" style="flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover"></sc-if><sc-if value="{{ w.noFace }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;background:#FADA01;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E">{{ w.initials }}</span></sc-if><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14.5px;color:#0C1B2E">{{ w.name }}</div><div style="font-size:12.5px;color:#5A6B7E;margin-top:2px">{{ w.meta }}<sc-if value="{{ w.isTop }}" hint-placeholder-val="{{ false }}"><span class="jjtag" style="background:#FADA01;color:#0C1B2E">Most celebrated</span></sc-if></div></div><sc-if value="{{ w.hasNum }}" hint-placeholder-val="{{ false }}"><span class="jjnum" style="flex:none;font-size:20px;color:#0C2647">{{ w.num }}</span></sc-if></div>
 <p style="margin:0;font-size:16px;font-weight:600;line-height:1.55;color:#0C1B2E;overflow-wrap:anywhere">{{ w.text }}</p>
 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
 <sc-if value="{{ w.canCheer }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ w.onCheer }}" aria-pressed="{{ w.cheered }}" style="{{ w.cheerStyle }}">{{ w.cheerLabel }}</button></sc-if>
@@ -21621,7 +21622,7 @@ class Component extends DCLogic {
         const short=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'short'});
         const seg=on=>'flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:10px;min-height:48px;padding:0 10px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;background:'+(on?'#FFFFFF':'transparent')+';color:'+(on?'#0C1B2E':'#5A6B7E')+(on?';box-shadow:0 1px 3px rgba(12,27,46,.14)':'');
         const tog=on=>'border:none;border-radius:9px;min-height:44px;padding:0 16px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap;background:'+(on?'#0C2647':'transparent')+';color:'+(on?'#FFFFFF':'#5A6B7E');
-        const chip2=on=>'flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:4px;font-family:inherit;font-weight:700;font-size:12.5px;white-space:nowrap;cursor:pointer;border:1px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#0C1B2E');
+        const chip2=on=>'flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;font-family:inherit;font-weight:700;font-size:12.5px;white-space:nowrap;cursor:pointer;border:1px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'#FFFFFF')+';color:'+(on?'#FFFFFF':'#0C1B2E');
         const initials=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
         const teamsMineFirst=b?(mine?[mine]:[]).concat(b.teams.filter(t=>!mine||t.name!==mine.name)):[];
         const leaderRank=(l,isMe)=>isMe?0:(l.commit?2:1);
@@ -21642,7 +21643,7 @@ class Component extends DCLogic {
             rows:rows.map(l=>{ const isMe=l.idkey===me.idkey, has=!!l.commit;
               return {_l:l, name:l.name, isMe, text:has?l.commit:'Not set yet', canSet:false, onSet:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.sbCheckin(false); },
                 onOpen:()=>this.setState({sbWho:l.idkey}),
-                boxStyle:'width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;text-align:left;font-family:inherit;cursor:pointer;padding:14px 18px;min-height:64px;color:#0C1B2E;'+(has?'':'background:#FAFCFE!important'),
+                boxStyle:'width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;text-align:left;font-family:inherit;cursor:pointer;padding:12px 14px;min-height:64px;color:#0C1B2E;'+(has?'':'background:#F8FAFC!important;border-style:dashed!important'),
                 textStyle:'display:block;margin-top:4px;line-height:1.45;overflow-wrap:anywhere;'+(has?'font-weight:500;font-size:14px;color:#37475C':'font-style:italic;font-size:13.5px;color:#9DAAB8')}; })}; });
         /* All months: the Org Leaderboard. Team Score comes from the server. */
         const scored=b?b.teams.filter(t=>t.leaders.length):[];
@@ -21738,7 +21739,7 @@ class Component extends DCLogic {
         v.sb2={ on:v2&&!s.sb2Classic, off:!(v2&&!s.sb2Classic),
           mycard, pulse, hl, hasHl:hl.length>0,
           contrib:contrib.slice(0,5).map((c,i)=>({rank:String(i+1), name:c.name, n:String(c.n), initials:initials(c.name==='You'?(me.name||'You'):c.name),
-            label:c.n+(c.n===1?' win':' wins'), rankStyle:'font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;color:'+(i?'#9DAAB8':'#00A3E0')})),
+            label:c.n+(c.n===1?' win':' wins'), rankStyle:'flex:none;display:inline-flex;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0C1B2E;background:'+(i?'#EAF1F8':'#FADA01')})),
           hasContrib:contrib.length>0, quarterWins:String(b?b.totals.wins:0), cheersAll:String(b?b.feed.reduce((a,w)=>a+(w.cheers||0),0):0), people:String(contrib.length),
           classicBack:v2&&!!s.sb2Classic, onBack:()=>this.setState({sb2Classic:false}),
           canClassic:!!me.isAdmin, onClassic:()=>this.setState({sb2Classic:true}),
@@ -21773,11 +21774,11 @@ class Component extends DCLogic {
             const numTxt=w.num==null?'':(w.unit==='dollars'?'$'+Number(w.num).toLocaleString():(w.unit==='percent'?w.num+'%':Number(w.num).toLocaleString()));
             return {hasHead:!wi||whenGroup(wlist[wi-1])!==grp, head:grp, hasFace:!!face, noFace:!face, face:face||'',
               isTop:!!topCheer&&topCheer.id===w.id, hasFund:!!w.fund, fund:w.fund||'',
-              cardStyle:'padding:20px 22px;display:flex;flex-direction:column;gap:12px;border-top:1px solid #EAF1F8;'+(topCheer&&topCheer.id===w.id?'box-shadow:inset 3px 0 0 #00A3E0':''),
+              cardStyle:'background:#fff;border:1px solid '+(topCheer&&topCheer.id===w.id?'#FADA01':'#DCE6F0')+';border-radius:14px;padding:17px 18px;display:flex;flex-direction:column;gap:11px',
               text:w.text, hasNum:!!numTxt, num:numTxt, name:mineW?'You':w.name, initials:initials(w.name), meta:(w.team?this.sbShort(w.team)+' \u00b7 ':'')+this.sbAgo(w.at,b.now),
               canCheer:!mineW, isOwn:mineW, ownCheers:n?(n+(n===1?' person celebrated this':' people celebrated this')):'Your win',
               cheerLabel:(w.cheered?'Celebrated':'Celebrate')+(n?' \u00b7 '+n:''), cheered:w.cheered?'true':'false',
-              cheerStyle:'display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:4px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;'+(w.cheered?'color:#0C1B2E;border:1px solid #FADA01;background:#FADA01':'color:#0C2647;border:1px solid #C6D4E2;background:#fff'),
+              cheerStyle:'display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:9px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;'+(w.cheered?'color:#0C1B2E;border:1px solid #FADA01;background:#FADA01':'color:#0C2647;border:1px solid #C6D4E2;background:#fff'),
               onCheer:()=>{ if(this._sbCheer) return; this._sbCheer=true; this.sbAct({action:'cheer',id:w.id}).then(()=>{ this._sbCheer=false; }); },
               canEdit:!!w.canEdit, canHide:!!me.isAdmin&&!w.canEdit, hasActions:!!w.canEdit||!!me.isAdmin,
               onEdit:()=>this.sbOpenSheet('win',w), onDelete:()=>this.sbDeleteWin(w), onHide:()=>this.sbHideWin(w)}; }),
@@ -21789,8 +21790,8 @@ class Component extends DCLogic {
             rank:String(i+1), name:t.name, isMine:!!mine&&t.name===mine.name,
             pct:t.raw==null?'\u2014':t.raw+'%',
             line:(t.possible?(t.kept+' of '+t.possible+' commitments kept'):'No commitments scored yet')+' \u00b7 '+t.leaders.length+(t.leaders.length===1?' leader':' leaders')+' \u00b7 '+t.wins+(t.wins===1?' win':' wins'),
-            barStyle:'display:block;height:100%;background:'+(i?'#0C2647':'#00A3E0')+';width:'+(t.raw||0)+'%',
-            rankStyle:'flex:none;width:28px;font-weight:900;font-size:22px;font-variant-numeric:tabular-nums;color:'+(i?'#9DAAB8':'#00A3E0'),
+            barStyle:'display:block;height:100%;border-radius:999px;background:#00A3E0;width:'+(t.raw||0)+'%',
+            rankStyle:'flex:none;display:inline-flex;width:32px;height:32px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0C1B2E;background:'+(['#FADA01','#EAF1F8','#EAF1F8'][i]||'#EAF1F8'),
             rowStyle:'display:flex;align-items:center;gap:16px;padding:14px 0;'+(i?'border-top:1px solid #EAF1F8;':'')})),
           top:{goal:(mine&&mine.goal)||'', hasGoal:!!(mine&&mine.goal), team:me.team?this.sbShort(me.team):'',
             label:'Your '+monthName+' commitment', has:!!(meRow2&&meRow2.commit), text:(meRow2&&meRow2.commit)||'Not set yet',
