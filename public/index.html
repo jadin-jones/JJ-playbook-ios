@@ -22145,6 +22145,7 @@ class Component extends DCLogic {
         picked:s.calPick===e.id,
         pickStyle:s.calPick===e.id?';box-shadow:0 0 0 3px #FADA01':'',
         get boxStyle(){ return this.cardStyle+this.pickStyle; },
+        at:e.startsAt, isPast:past, fmtKey:(e.format||'virtual')==='place'?'place':'virtual',
         showActions:!past, zoomLink:e.zoomLink||'', hasZoom:!!e.zoomLink&&(e.format||'virtual')!=='place',
         onIcs:()=>this.downloadIcs(e)};
     });
@@ -22168,10 +22169,10 @@ class Component extends DCLogic {
       const raw=(s.events||[]).filter(e=>{ const g=e.group||'all';
         return g==='all'||myGroup==='both'||g===myGroup; });
       const upcoming=e=>(e.startsAt+2*3600000)>now;
-      const of=k=>v.eventCards.filter((c,i)=>{
-        const src=raw.slice().sort((a,b2)=>a.startsAt-b2.startsAt)[i];
-        return src&&((src.format||'virtual')==='place')===(k==='place');
-      });
+      /* Upcoming first, soonest at the top; past sessions below, most recent first. */
+      const of=k=>{ const mine=v.eventCards.filter(c=>c.fmtKey===k);
+        return mine.filter(c=>!c.isPast).sort((a,b2)=>a.at-b2.at)
+          .concat(mine.filter(c=>c.isPast).sort((a,b2)=>b2.at-a.at)); };
       const open=s.evFolder||'';
       v.sessionFolders=[
         {key:'virtual',label:'Virtual'},
