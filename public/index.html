@@ -21826,7 +21826,7 @@ class Component extends DCLogic {
             return {show:true, rows, hasMsg:!!msg, msg}; })(),
           sheet:(()=>{ const yr=b?b.month.slice(0,4):'', cur=b?b.month:'';
             const ms=[]; for(let i=1;i<=12;i++) ms.push(yr+'-'+String(i).padStart(2,'0'));
-            const colBg=m=>m===cur?';background:#F2F8FD':'';
+            const colBg=m=>m===cur?';background:#FFF7D1':'';
             const base='width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;line-height:1;box-sizing:border-box;';
             const key={g:base+'background:#3E9E6A;color:#fff;width:16px;height:16px;font-size:9px', y:base+'background:#FADA01;color:#0C1B2E;width:16px;height:16px;font-size:9px', r:base+'background:#D5502B;color:#fff;width:16px;height:16px;font-size:9px', s:base+'border:1.5px dashed #9DAAB8;width:16px;height:16px'};
             const cell=(l,m)=>{ const x=(l.months||[]).find(z=>z.m===m)||{m,set:false,rating:''}, future=m>cur;
@@ -21838,7 +21838,7 @@ class Component extends DCLogic {
               t.leaders.slice().sort((x,y)=>x.name.localeCompare(y.name)).forEach(l=>rows.push({isTeam:false, isLeader:true, name:l.name, isMe:l.idkey===me.idkey,
                 commit:l.commit||'Set on the '+monthName+' call', commitStyle:'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:3px;margin-top:2px;font-size:12px;font-weight:500;line-height:1.35;'+(l.commit?'color:#37475C':'color:#9DAAB8;font-style:italic'),
                 onOpen:()=>this.setState({sbWho:l.idkey}), cells:ms.map(m=>cell(l,m))})); });
-            return {year:yr, key, rows, head:ms.map(m=>({label:short(m), style:m===cur?'color:#0C1B2E;background:#F2F8FD':''}))}; })(),
+            return {year:yr, key, rows, head:ms.map(m=>({label:short(m), style:m===cur?'color:#0C1B2E;font-weight:900;background:#FADA01':''}))}; })(),
           loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0), sc=lm.filter(x=>x.rating).length;
             return lm.length?('The group kept '+fmtN(lk)+' of '+lm.length+' '+lastName+' commitments'+(sc<lm.length?' ('+(lm.length-sc)+' still to score)':'')):'Follow-through shows here once a month has been scored'; })(),
           mycard, pulse, hl, hasHl:hl.length>0,
