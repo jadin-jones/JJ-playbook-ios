@@ -4882,7 +4882,7 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ r.isTeam }}" hint-placeholder-val="{{ false }}">
 <div role="group" aria-label="{{ r.name }}">
 <div class="jjcm-bar"><span class="jjcm-tn">{{ r.name }}</span><sc-if value="{{ r.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjcm-yt">Your team</span></sc-if><sc-if value="{{ r.hasPct }}" hint-placeholder-val="{{ false }}"><span class="jjcm-pc">{{ r.pct }}<i>Follow-through</i></span></sc-if></div>
-<sc-if value="{{ r.hasGoal }}" hint-placeholder-val="{{ false }}"><div class="jjcm-goal"><b>Goal</b>{{ r.goal }}</div></sc-if>
+<sc-if value="{{ r.hasGoal }}" hint-placeholder-val="{{ false }}"><div class="jjcm-goal"><b>Team goal</b>{{ r.goal }}</div></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ r.isLeader }}" hint-placeholder-val="{{ true }}">
