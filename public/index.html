@@ -653,7 +653,7 @@ sc-if,sc-for{display:none!important}
 .jjcm-name{display:block;background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;font-weight:800;font-size:14.5px;color:#0C1B2E}
 .jjcm-you{display:inline-block;margin-left:6px;background:#FADA01;color:#0C2647;border-radius:999px;padding:2px 7px;font-size:8.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;vertical-align:2px}
 .jjcm-c{margin-top:5px;font-size:13px;font-weight:600;line-height:1.4;color:#37475C;overflow-wrap:anywhere}
-.jjcm-c i{display:inline-block;font-style:normal;background:#0C2647;color:#FADA01;border-radius:5px;padding:2px 6px;font-size:8.5px;font-weight:900;letter-spacing:.12em;margin-right:6px;vertical-align:1px}
+.jjcm-c i{display:inline-block;font-style:normal;background:#0C2647;color:#FADA01;border-radius:5px;padding:3px 7px;font-size:8.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;margin-right:7px;vertical-align:1px;white-space:nowrap}
 .jjcm-none{font-style:italic;font-weight:500;color:#9DAAB8}
 .jjcm-strip{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:8px}
 @media (max-width:640px){.jjcm-strip{grid-template-columns:repeat(6,1fr);row-gap:4px}}
@@ -4857,6 +4857,22 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb2.call.open }}" hint-placeholder-val="{{ false }}">
 <section style="background:#fff;border:1px solid #DCE6F0;border-top:3px solid #FADA01;border-radius:14px;padding:16px 18px">
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#946800">Admin only &middot; the monthly call</div>
+<div style="margin-top:10px;padding:12px;border-radius:12px;background:#F2F8FD;border:1px solid #CFE3F2">
+<div style="font-weight:800;font-size:12px;color:#0C1B2E">Results sheet &middot; one link for every call</div>
+<p style="font-size:12.5px;line-height:1.5;color:#37475C;margin:4px 0 8px">Share this on Zoom. It looks like a spreadsheet, with a tab for each month, and fills in as people score. View only: nobody can score from it. It keeps working until you make a new one or turn it off.</p>
+<sc-if value="{{ sb2.call.hasBoard }}" hint-placeholder-val="{{ false }}">
+<input type="text" readonly value="{{ sb2.call.boardLink }}" sc-camel-on-click="{{ sb2.call.onSelect }}" aria-label="Results sheet link" style="display:block;box-sizing:border-box;width:100%;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:10px;font-size:13px;font-family:ui-monospace,Menlo,monospace;color:#0C1B2E">
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<button sc-camel-on-click="{{ sb2.call.onCopyBoard }}" style="border:none;border-radius:4px;padding:0 16px;min-height:42px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ sb2.call.boardCopyBtn }}</button>
+<button sc-camel-on-click="{{ sb2.call.onOpenBoard }}" style="border:1.5px solid #C6D4E2;border-radius:4px;padding:0 14px;min-height:42px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;background:#fff;color:#0C2647">Open it</button>
+<button sc-camel-on-click="{{ sb2.call.onRenewBoard }}" style="border:none;background:none;padding:0 6px;min-height:42px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;color:#5A6B7E;text-decoration:underline">New link</button>
+<button sc-camel-on-click="{{ sb2.call.onOffBoard }}" style="border:none;background:none;padding:0 6px;min-height:42px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;color:#8F2D13;text-decoration:underline">Turn off</button>
+</div>
+</sc-if>
+<sc-if value="{{ sb2.call.noBoard }}" hint-placeholder-val="{{ true }}">
+<button sc-camel-on-click="{{ sb2.call.onMakeBoard }}" style="border:none;border-radius:4px;padding:0 16px;min-height:42px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">Make the results sheet link</button>
+</sc-if>
+</div>
 <sc-if value="{{ sb2.call.noLink }}" hint-placeholder-val="{{ true }}">
 <p style="font-size:13.5px;line-height:1.5;color:#37475C;margin:8px 0 12px">Make today&rsquo;s two links for the Zoom chat: one to score last month (Done, Partly done or Missed) and one to set this month&rsquo;s commitment. People type their first and last name; nothing pops up in the app and no notifications are sent.</p>
 <button sc-camel-on-click="{{ sb2.call.onMake }}" style="border:none;border-radius:4px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">Make today&rsquo;s links</button>
@@ -22205,7 +22221,7 @@ class Component extends DCLogic {
               t.leaders.slice().sort((x,y)=>x.name.localeCompare(y.name)).forEach(l=>rows.push({isTeam:false, isLeader:true, name:l.name, isMe:l.idkey===me.idkey,
                 commit:l.commit||'Set on the '+monthName+' call', commitStyle:'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:3px;margin-top:2px;font-size:12px;font-weight:500;line-height:1.35;'+(l.commit?'color:#37475C':'color:#9DAAB8;font-style:italic'),
                 onOpen:()=>this.setState({sbWho:l.idkey}), cells:ms.map(m=>cell(l,m)),
-                hasCommit:!!l.commit, noCommit:!l.commit, tag:short(cur).toUpperCase(), noneText:monthName+' commitment not set yet',
+                hasCommit:!!l.commit, noCommit:!l.commit, tag:monthName+' commitment', noneText:monthName+' commitment not set yet',
                 rowStyle:'padding:12px 14px 8px;border-top:1px solid #EEF3F8;'+(l.idkey===me.idkey?'background:#FFFBE6;box-shadow:inset 4px 0 0 #FADA01':'background:#fff')})); });
             return {year:yr, key, rows, head:ms.map(m=>({label:short(m), style:m===cur?'color:#0C1B2E;font-weight:900;background:#FADA01':''}))}; })(),
           loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0), sc=lm.filter(x=>x.rating).length;
@@ -22283,7 +22299,16 @@ class Component extends DCLogic {
               onMake:()=>this.sbAct({action:'call-link'},'Today\u2019s links are ready'),
               onOff:()=>{ if(window.confirm('Turn both links off? Anyone using them will be stopped. You can make new ones.')) this.sbAct({action:'call-link',off:true},'Both links are off'); },
               copyBtn:s.sbCopied?'Link copied':'Copy scoring link', onCopy:()=>copy(link,'sbCopied'),
-              hasSet:!!setLink, setLink, setCopyBtn:s.sbCopiedSet?'Link copied':'Copy commitments link', onCopySet:()=>copy(setLink,'sbCopiedSet')}; })() }; }catch(e){ try{ console.warn('new scoreboard',e); }catch(e2){} v.sb2={on:false,off:true,classicBack:false,canClassic:false}; }
+              hasSet:!!setLink, setLink, setCopyBtn:s.sbCopiedSet?'Link copied':'Copy commitments link', onCopySet:()=>copy(setLink,'sbCopiedSet'),
+              /* The standing results sheet: one link, the same on every call. */
+              ...(()=>{ const bv=(b&&b.board&&b.board.view)||'';
+                const blink=bv?(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&v='+encodeURIComponent(bv)):'';
+                return {hasBoard:!!bv, noBoard:!bv, boardLink:blink,
+                  boardCopyBtn:s.sbCopiedB?'Link copied':'Copy results sheet link', onCopyBoard:()=>copy(blink,'sbCopiedB'),
+                  onOpenBoard:()=>{ try{ window.open(blink,'_blank','noopener'); }catch(e){} },
+                  onMakeBoard:()=>this.sbAct({action:'board-link'},'Results sheet link is ready'),
+                  onRenewBoard:()=>{ if(window.confirm('Make a new results sheet link?\n\nThe current link stops working for anyone who has it.')) this.sbAct({action:'board-link',renew:true},'New results sheet link is ready'); },
+                  onOffBoard:()=>{ if(window.confirm('Turn the results sheet link off?\n\nAnyone who has it will see that it is not active. You can make a new one any time.')) this.sbAct({action:'board-link',off:true},'Results sheet link is off'); }}; })()}; })() }; }catch(e){ try{ console.warn('new scoreboard',e); }catch(e2){} v.sb2={on:false,off:true,classicBack:false,canClassic:false}; }
       /* The call screen: everyone's commitment from last month and what they
          scored, on one page, with this month's beside it. Each person scores
          their own with one tap; an admin sends each step from here and shows

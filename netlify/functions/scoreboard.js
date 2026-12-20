@@ -382,6 +382,7 @@ function board(c, sb, people, now) {
   if (c.isAdmin) {
     const cl = obj(sb.call);
     out.call = (cl.token && !cl.closedAt && dayOf(cl.openedAt) === dayOf(now)) ? { token: cl.token, view: cl.view || '', set: cl.set || '', openedAt: cl.openedAt } : null;
+    out.board = obj(sb.board).view ? { view: sb.board.view, at: sb.board.at || 0 } : null;
     out.unassigned = unassigned;
     out.hidden = sb.wins.filter(w => w && w.hidden).map(w => ({ id: w.id, text: w.text, name: w.name, team: w.team, at: w.at }));
   }
@@ -554,6 +555,17 @@ async function post(c, body, now) {
       sb.call = { token: key(), view: key(), set: key(), openedAt: now, by: c.email };
     })) || reply(200, { ok: true });
   }
+  /* The standing results link: one key per program for the results sheet,
+     the same on every call. { off: true } turns it off; { renew: true }
+     makes a new one (the old link stops working). */
+  if (action === 'board-link') {
+    return (await change(code, sb => {
+      const cur = obj(sb.board);
+      if (body.off === true) { delete sb.board; return; }
+      if (cur.view && body.renew !== true) return;
+      sb.board = { view: require('crypto').randomBytes(18).toString('base64url'), at: now, by: c.email };
+    })) || reply(200, { ok: true });
+  }
   if (action === 'rate-fix') {
     const idkey = String(body.idkey || ''), rating = String(body.rating || ''), prev = monthsBack(now, 2)[0];
     if (rating && RATINGS.indexOf(rating) < 0) return reply(400, { error: 'Choose done, partly done or missed' });
@@ -659,9 +671,14 @@ async function publicCall(event, now, body) {
   const eq = k => { k = String(k || ''); return k.length >= 16 && k.length === t.length && require('crypto').timingSafeEqual(Buffer.from(k), Buffer.from(t)); };
   /* The scoring key scores last month; the commitments key sets this
      month's. Each does only its own job. */
-  const mode = viewing ? (eq(cl.view) ? 'view' : '') : (eq(cl.token) ? 'rate' : (eq(cl.set) ? 'set' : ''));
+  /* The standing results link (sb.board.view) shows the same read-only
+     board as today's, and keeps working from call to call until an admin
+     makes a new one or turns it off. */
+  const standing = viewing && eq(obj(sb0.board).view);
+  const mode = viewing ? (standing ? 'view' : (eq(cl.view) ? 'view' : '')) : (eq(cl.token) ? 'rate' : (eq(cl.set) ? 'set' : ''));
   const tok = mode === 'set' ? String(cl.set) : String((viewing ? cl.view : cl.token) || '');
-  if (!mode || cl.closedAt || dayOf(cl.openedAt) !== dayOf(now)) return gone;
+  if (!mode) return gone;
+  if (!standing && (cl.closedAt || dayOf(cl.openedAt) !== dayOf(now))) return gone;
   const people = await roster(code, now), names = teamNames(org);
   const month = monthOf(now), prev = monthsBack(now, 2)[0], prev2 = monthsBack(now, 3)[0];
   /* The results page: every organization with its goal, and each leader's
@@ -670,8 +687,17 @@ async function publicCall(event, now, body) {
     const lm = obj(sb0.commits[prev]);
     const logos = {}; if (q.logos) arr(org.orgsList).forEach(o => { if (o && o.name && typeof o.logo === 'string' && o.logo && o.logo.length < 400000) logos[o.name] = o.logo; });
     const teams = names.map(n => ({ name: n, goal: oneLine(sb0.goals[n], 200), rows: [] }));
+    /* Every month of this calendar year, plus any earlier month that has
+       commitments, for the sheet's month tabs. Each leader gets one cell a
+       month: { t: commitment, r: rating } (empty when there is none). */
+    const yr = month.slice(0, 4), months = [];
+    for (let i = 1; i <= 12; i++) months.push(yr + '-' + pad(i));
+    Object.keys(obj(sb0.commits)).forEach(m => { if (/^\d{4}-\d{2}$/.test(m) && months.indexOf(m) < 0) months.push(m); });
+    months.sort();
+    const cellsOf = idkey => { const o = {}; months.forEach(m => { const e = obj(obj(sb0.commits[m])[idkey]);
+      if (e.text) o[m] = { t: oneLine(e.text, 200), r: RATINGS.indexOf(e.rating) >= 0 ? e.rating : '' }; }); return o; };
     people.forEach(p => { const t = teams.find(x => x.name === teamOf(sb0, names, p.idkey, p.email)); if (!t || !p.name) return;
-      t.rows.push({ name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '' }); });
+      t.rows.push({ name: p.name, last: (lm[p.idkey] && lm[p.idkey].text) || '', rating: (lm[p.idkey] && lm[p.idkey].rating) || '', cells: cellsOf(p.idkey) }); });
     teams.forEach(t => t.rows.sort((a, b) => a.name.localeCompare(b.name)));
     // Best completion rate first, so the board re-sorts live as scores come
     // in. A raw percentage would let a team of one leader who went 1-for-1
@@ -681,7 +707,7 @@ async function publicCall(event, now, body) {
       return (phat + z * z / (2 * n) - z * Math.sqrt((phat * (1 - phat) + z * z / (4 * n)) / n)) / (1 + z * z / n); };
     const rankOf = t => { const had = t.rows.filter(r => r.last); return wilsonLB(had.filter(r => r.rating === 'green').length, had.length); };
     teams.sort((a, b) => rankOf(b) - rankOf(a));
-    return reply(200, Object.assign({ ok: true, view: true, org: oneLine(org.name, 80), month, prev, teams, now }, q.logos ? { logos } : {}));
+    return reply(200, Object.assign({ ok: true, view: true, standing, org: oneLine(org.name, 80), month, prev, months, teams, now }, q.logos ? { logos } : {}));
   }
   if (body) {
     const p = people.find(x => pidOf(tok, x.idkey) === String(body.who || ''));
