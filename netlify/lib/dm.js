@@ -154,7 +154,9 @@ async function send(c, code, body, ctx) {
   const { reply, revokedIn, siteUrl } = ctx;
   if (!c.org || c.org.dmEnabled !== true)
     return reply(403, { error: 'Direct messages are not turned on for this group', code: 'dm-disabled' });
-  if (!c.own || !c.own.name) return reply(403, { error: 'Only members of this group can send direct messages', code: 'not-member' });
+  /* Admins (Jadin | Jones) may message a member even without a record of
+     their own in the group. */
+  if ((!c.own || !c.own.name) && !c.isAdmin) return reply(403, { error: 'Only members of this group can send direct messages', code: 'not-member' });
   const to = String(body.to || '');
   if (!/^[a-z0-9_-]{1,60}$/.test(to) || to === '__preview__' || /^sample-/.test(to))
     return reply(400, { error: 'Choose someone to message', code: 'bad-to' });
@@ -184,7 +186,7 @@ async function send(c, code, body, ctx) {
   if (!(await allow('dm-send', c.email, 120, 3600000)))
     return reply(429, { error: 'You have sent a lot of messages in the last hour. Try again a little later.', code: 'rate' });
 
-  const myName = String(c.own.name).trim();
+  const myName = String((c.own && c.own.name) || 'Jadin | Jones Team').trim();
   const msg = { id: crypto.randomBytes(6).toString('hex'), from: c.idkey, body: text, imageUrl: pic || null, createdAt: Date.now() };
   const id = convId(code, c.idkey, to);
   const ref = db().collection('dms').doc(id);
@@ -250,4 +252,43 @@ async function remove(c, code, body, ctx) {
   });
 }
 
-module.exports = { send, remove, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };
+/* What the app gets for one conversation: never the other person's email
+   or the email throttle. */
+function forApp(id, d) {
+  return { id, code: d.code, idkeys: Array.isArray(d.idkeys) ? d.idkeys : [], names: d.names || {},
+    messages: Array.isArray(d.messages) ? d.messages : [], lastAt: d.lastAt || 0,
+    lastFrom: d.lastFrom || '', lastBody: d.lastBody || '' };
+}
+
+/* GET /api/members?code=CODE&dm=list: the caller's conversations in this
+   group and their own switch. Read here (Admin SDK) so the app needs no
+   Firestore rules for dms/ or dmprefs/. */
+async function list(c, code, ctx) {
+  const { reply } = ctx;
+  const on = !!(c.org && c.org.dmEnabled === true);
+  const off = await isOff(c.email);
+  if (!on) return reply(200, { ok: true, dm: false, off, convs: [] });
+  const q = await db().collection('dms').where('participants', 'array-contains', c.email).get();
+  const convs = q.docs.map(d => ({ id: d.id, data: d.data() || {} }))
+    .filter(x => x.data.code === code).map(x => forApp(x.id, x.data))
+    .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+  return reply(200, { ok: true, dm: true, off, convs });
+}
+
+/* POST { action:'dm-pref', off }: the caller's own switch. */
+async function setPref(c, code, body, ctx) {
+  const { reply } = ctx;
+  if (typeof body.off !== 'boolean') return reply(400, { error: 'Bad setting', code: 'bad-pref' });
+  await db().collection('dmprefs').doc(c.email).set({ off: body.off, updatedAt: Date.now() });
+  return reply(200, { ok: true, off: body.off });
+}
+
+/* POST { action:'dm-report' }: admins only. Every conversation in the group. */
+async function report(c, code, body, ctx) {
+  const { reply } = ctx;
+  if (!c.isAdmin) return reply(403, { error: 'Only admins can see the report', code: 'not-admin' });
+  const q = await db().collection('dms').where('code', '==', code).get();
+  return reply(200, { ok: true, convs: q.docs.map(d => forApp(d.id, d.data() || {})) });
+}
+
+module.exports = { send, remove, list, setPref, report, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };

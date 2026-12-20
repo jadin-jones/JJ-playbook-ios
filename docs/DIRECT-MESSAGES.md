@@ -51,18 +51,23 @@ One member to another, inside one Playbook group. Twin Thieves never has them.
   the group (record, `members/{email}.orgs`, no `rev:`), neither switched off,
   under 2,000 characters, a JPEG/PNG photo under ~160 KB, and under 120 sends
   an hour per member.
-- `firestore.rules`: the two participants (and admins) read a conversation;
-  nobody writes it from the app. A member reads and writes only their own
-  `dmprefs`.
+- The app reads and writes nothing in `dms/` or `dmprefs/` itself: the inbox
+  is `GET /api/members?code=CODE&dm=list` (polled every 4 s on a
+  conversation, 10 s otherwise, 30 s in the background), the switch is
+  `dm-pref`, the Studio report is `dm-report` (admins only). So it works
+  without publishing any rules.
+- `firestore.rules` still has matching rules for `dms/` and `dmprefs/`
+  (participants/admins read, nobody writes from the app), ready if the app
+  ever listens directly. Publishing them is optional.
+- Admins may send to a member without a record of their own in the group
+  (shown as "Jadin | Jones Team").
 - `GET /api/members` adds `dmOff` per member where the group has them on.
 
-Tests: `node test/dm/run.js` (39 checks, no network);
+Tests: `node test/dm/run.js` (49 checks, no network);
 `npm --prefix test/rules test` adds 24 direct-message cases (needs the
 Firestore emulator).
 
 ## To turn it on
 
-1. Publish `firestore.rules` to **jj-playbook-dev** (and later test-6b2ab).
-   Without the new `dms` and `dmprefs` rules every read is refused.
-2. Merge to `develop` so Netlify deploys the app and `/api/members` to Dev.
-3. Studio → the group → **Direct messages are OFF** → ON → Save.
+1. Deployed with the site (main → live, develop → Dev). Nothing to publish.
+2. Studio → the group → **Direct messages are OFF** → ON → Save.

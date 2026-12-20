@@ -13,8 +13,12 @@ const key = (c, id) => c + '/' + id;
 const snap = (id, d) => ({ id, exists: !!d, get: k => (d ? d[k] : undefined), data: () => (d ? JSON.parse(JSON.stringify(d)) : undefined) });
 const ref = (c, id) => ({ c, id, get: async () => snap(id, docs[key(c, id)]), set: async v => { docs[key(c, id)] = clean(v); } });
 const clean = v => { const o = {}; Object.keys(v).forEach(k => { o[k] = v[k] && v[k].__ts ? Date.now() : v[k]; }); return JSON.parse(JSON.stringify(o)); };
+const where = (c, f, op, v) => ({ get: async () => ({ docs: Object.keys(docs).filter(k => k.indexOf(c + '/') === 0)
+  .map(k => ({ id: k.slice(c.length + 1), d: docs[k] }))
+  .filter(x => op === 'array-contains' ? (x.d[f] || []).indexOf(v) >= 0 : x.d[f] === v)
+  .map(x => ({ id: x.id, data: () => JSON.parse(JSON.stringify(x.d)) })) }) });
 const fakeDb = {
-  collection: c => ({ doc: id => ref(c, id) }),
+  collection: c => ({ doc: id => ref(c, id), where: (f, op, v) => where(c, f, op, v) }),
   getAll: async (...refs) => refs.map(r => snap(r.id, docs[key(r.c, r.id)])),
   runTransaction: async fn => fn({
     get: r => r.get(),
@@ -116,6 +120,8 @@ const conv = () => docs['dms/T1__ann-a-com__bob-a-com'];
   ok('a small photo: sent', r.statusCode === 200);
   r = await dm.send(Object.assign({}, ann, { own: null }), 'T1', { to: 'bob-a-com', body: 'x' }, ctx);
   ok('caller with no record in the group: refused', r.statusCode === 403);
+  r = await dm.send({ email: 'charlie@jadin-jones.com', idkey: 'charlie-jadin-jones-com', isAdmin: true, org, own: null }, 'T1', { to: 'bob-a-com', body: 'From the team' }, ctx);
+  ok('admin with no record in the group may message a member', r.statusCode === 200 && docs['dms/T1__bob-a-com__charlie-jadin-jones-com'].names['charlie-jadin-jones-com'] === 'Jadin | Jones Team');
   rateOk = false;
   r = await send(ann, { to: 'bob-a-com', body: 'x' });
   ok('over the hourly limit: refused', r.statusCode === 429);
@@ -135,6 +141,25 @@ const conv = () => docs['dms/T1__ann-a-com__bob-a-com'];
   const big = []; for (let i = 0; i < 400; i++) big.push({ id: 'm' + i, body: 'y'.repeat(3000) });
   const fitted = dm.fit(big);
   ok('a long conversation keeps the newest messages under the size cap', fitted.length <= 300 && JSON.stringify(fitted).length <= 850000 && fitted[fitted.length - 1].id === 'm399');
+
+  r = await dm.list(ann, 'T1', ctx);
+  ok('inbox: the caller\'s conversations in this group', r.statusCode === 200 && r.body.convs.length === 1 && r.body.convs[0].id === 'T1__ann-a-com__bob-a-com');
+  ok('inbox: never another person\'s email', JSON.stringify(r.body).indexOf('bob@a.com') < 0 && !('participants' in r.body.convs[0]) && !('mailedAt' in r.body.convs[0]));
+  r = await dm.list(Object.assign({}, ann, { org: {} }), 'T1', ctx);
+  ok('inbox: group switched off returns nothing', r.statusCode === 200 && r.body.dm === false && r.body.convs.length === 0);
+  r = await dm.list({ email: 'dual@a.com', idkey: 'dual-a-com', org }, 'T1', ctx);
+  ok('inbox: someone in no conversation gets none', r.body.convs.length === 0);
+  r = await dm.setPref(ann, 'T1', { off: true }, ctx);
+  ok('switch: member turns own off', r.statusCode === 200 && docs['dmprefs/ann@a.com'].off === true);
+  r = await dm.list(ann, 'T1', ctx);
+  ok('inbox reports the caller\'s own switch', r.body.off === true);
+  r = await dm.setPref(ann, 'T1', { off: 'no' }, ctx);
+  ok('switch: not true/false refused', r.statusCode === 400);
+  await dm.setPref(ann, 'T1', { off: false }, ctx);
+  r = await dm.report(ann, 'T1', {}, ctx);
+  ok('report: members refused', r.statusCode === 403);
+  r = await dm.report({ email: 'charlie@jadin-jones.com', isAdmin: true, org }, 'T1', {}, ctx);
+  ok('report: admin sees every conversation in the group', r.statusCode === 200 && r.body.convs.length === 2);
 
   docs['dmprefs/bob@a.com'] = { off: true };
   const off = await dm.offMap(['ann@a.com', 'BOB@a.com']);
