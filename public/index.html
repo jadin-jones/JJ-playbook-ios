@@ -15504,30 +15504,43 @@ class Component extends DCLogic {
     this.stopDm();
     if(this._dmCode!==code){ this._dmCode=code; this.setState({dmList:[]}); }
     if(!this.dmOn()){ this.setState({dmList:[]}); return; }
-    const db=fb(), em=this.myEmailLower();
-    if(!db||!em) return;
-    db.collection('dmprefs').doc(em).get()
-      .then(d=>this.setState({dmOff:!!(d.exists&&(d.data()||{}).off===true)}))
-      .catch(e=>console.error('dmprefs',e));
-    let seen=null;
-    this._dmUnsub=db.collection('dms').where('participants','array-contains',em).onSnapshot(q=>{
-      const me=this.state.idkey;
-      const list=q.docs.map(d=>Object.assign({id:d.id},d.data()||{}))
-        .filter(c=>c.code===code&&Array.isArray(c.idkeys))
-        .sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
-      const ids=new Set();
-      list.forEach(c=>(c.messages||[]).forEach(m=>m&&ids.add(c.id+'/'+m.id)));
-      if(seen){
-        list.forEach(c=>(c.messages||[]).forEach(m=>{
-          if(!m||seen.has(c.id+'/'+m.id)||m.from===me) return;
-          if(this.dmLooking(m.from)&&document.visibilityState==='visible') return;
-          const nm=(c.names||{})[m.from]||'Someone';
-          this.feedToast(nm+' sent you a message',{id:'dm-'+m.id,body:m.body||'Sent a photo',go:'dm:'+code+':'+m.from});
-        }));
+    /* Read through /api/members (it checks membership and the switches), every
+       few seconds while the app is open: quicker on a conversation, slower in
+       the background. Push and email carry the news when it is closed. */
+    let seen=null, stopped=false;
+    const pull=async()=>{
+      if(stopped||this.state.code!==code) return;
+      let j=null;
+      try{
+        await authReady();
+        const r=await authFetch('/api/members?code='+encodeURIComponent(code)+'&dm=list',{},15000);
+        j=await r.json().catch(()=>null);
+        if(!r.ok||!j||!j.ok) j=null;
+      }catch(e){ j=null; }
+      if(stopped||this.state.code!==code) return;
+      if(j){
+        const me=this.state.idkey;
+        const list=(j.convs||[]).filter(c=>c&&c.code===code&&Array.isArray(c.idkeys));
+        const ids=new Set();
+        list.forEach(c=>(c.messages||[]).forEach(m=>m&&ids.add(c.id+'/'+m.id)));
+        if(seen){
+          list.forEach(c=>(c.messages||[]).forEach(m=>{
+            if(!m||seen.has(c.id+'/'+m.id)||m.from===me) return;
+            if(this.dmLooking(m.from)&&document.visibilityState==='visible') return;
+            const nm=(c.names||{})[m.from]||'Someone';
+            this.feedToast(nm+' sent you a message',{id:'dm-'+m.id,body:m.body||'Sent a photo',go:'dm:'+code+':'+m.from});
+          }));
+        }
+        const grew=!seen||list.some(c=>(c.messages||[]).some(m=>m&&!seen.has(c.id+'/'+m.id)));
+        seen=ids;
+        this.setState({dmList:list,dmOff:!!j.off},()=>{ if(this.dmLooking()){ this.markDmSeen(); if(grew) this.scrollChat(true); } });
       }
-      seen=ids;
-      this.setState({dmList:list},()=>{ if(this.dmLooking()){ this.markDmSeen(); this.scrollChat(true); } });
-    },err=>console.error('dms',err));
+      const fast=this.dmLooking()&&document.visibilityState==='visible';
+      this._dmPoll=setTimeout(pull,fast?4000:(document.visibilityState==='visible'?10000:30000));
+    };
+    this._dmPull=()=>{ clearTimeout(this._dmPoll); pull(); };
+    pull();
+    this._dmUnsub=()=>{ stopped=true; clearTimeout(this._dmPoll); this._dmPull=null; };
   }
   stopDm(){ if(this._dmUnsub){ this._dmUnsub(); this._dmUnsub=null; } }
   /* On the conversation with `who` (or any conversation, without it). */
@@ -15579,21 +15592,20 @@ class Component extends DCLogic {
       c.messages=(c.messages||[]).concat([r.message]); c.lastAt=r.message.createdAt; c.lastFrom=s.idkey;
       c.lastBody=text||'Photo'; }
     this.setState({dmList:list},()=>{ this.markDmSeen(); this.scrollChat(true); });
+    setTimeout(()=>{ if(this._dmPull) this._dmPull(); },800);
   }
   async deleteDm(convId,msgId,code){
     const r=await this.membersPost({action:'dm-delete',code:code||this.state.code,id:convId,msgId});
     if(!r.ok){ this.toast(r.error||'Could not delete that message',true); return false; }
-    this.toast('Message deleted'); return true;
+    this.toast('Message deleted'); if(this._dmPull) this._dmPull(); return true;
   }
   async setDmOff(off){
-    const db=fb(), em=this.myEmailLower();
-    if(!db||!em||this.state.dmBusy) return;
+    if(this.state.dmBusy) return;
     this.setState({dmBusy:true});
-    try{
-      await db.collection('dmprefs').doc(em).set({off:!!off,updatedAt:Date.now()});
-      this.setState({dmOff:!!off,dmBusy:false});
-      this.toast(off?'Direct messages are off. Nobody can message you, and you cannot send.':'Direct messages are on');
-    }catch(e){ console.error('setDmOff',e); this.setState({dmBusy:false}); this.toast('Could not change that — check your connection',true); }
+    const r=await this.membersPost({action:'dm-pref',code:this.state.code,off:!!off});
+    if(!r.ok){ this.setState({dmBusy:false}); this.toast(r.error||'Could not change that — check your connection',true); return; }
+    this.setState({dmOff:!!off,dmBusy:false});
+    this.toast(off?'Direct messages are off. Nobody can message you, and you cannot send.':'Direct messages are on');
   }
   /* Studio: every direct message in one group, newest first. */
   loadOrgDms(code,again){
@@ -15602,11 +15614,11 @@ class Component extends DCLogic {
     this._orgDmBusy[code]=true;
     const done=v=>{ this._orgDmBusy[code]=false;
       this.setState({orgDms:Object.assign({},this.state.orgDms||{},{[code]:v})}); };
-    const db=fb(); if(!db){ done([]); return; }
-    db.collection('dms').where('code','==',code).get()
-      .then(q=>done(q.docs.map(d=>Object.assign({id:d.id},d.data()||{}))))
-      .catch(e=>{ console.error('loadOrgDms',e); done([]); this.toast('Could not load direct messages',true); });
+    this.membersPost({action:'dm-report',code}).then(r=>{
+      if(!r.ok){ done([]); this.toast(r.error||'Could not load direct messages',true); return; }
+      done(r.convs||[]); }).catch(()=>{ done([]); this.toast('Could not load direct messages',true); });
   }
+
   /* One writer for every in-place change to a message — a reaction, a pin.
      Reads the list, changes the one message, writes it back whole, so two
      people acting at once cannot clobber each other. */

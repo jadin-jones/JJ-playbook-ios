@@ -38,6 +38,9 @@
  *                 has direct messages off, or either person has switched
  *                 theirs off (dmprefs/{email}).
  *   'dm-delete'   { id, msgId }: the writer's own message, or any for admins.
+ *   'dm-pref'     { off }: the caller's own direct-messages switch.
+ *   'dm-report'   admins only: every conversation in the program (Studio).
+ * GET /api/members?code=CODE&dm=list: the caller's conversations and switch.
  *   'remove-access' { idkey, emails }: admins only. Studio's Remove: takes
  *                 CODE out of members/{email}.orgs for every address the
  *                 person's access could be under, and reads each back. The app
@@ -322,18 +325,20 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
   try {
     const c = await caller(event, code);
     if (c.refuse) return c.refuse;
+    const site = (String(process.env.RELEASE_EMAIL_SITE || '').trim() || (process.env.FIREBASE_PROJECT_ID === 'jj-playbook-dev'
+      ? 'https://dev.playbook.jadin-jones.com' : 'https://playbook.jadin-jones.com')).replace(/\/+$/, '');
+    const dmCtx = { reply, revokedIn, siteUrl: site, mailSite: site };
+    if (event.httpMethod === 'GET' && (event.queryStringParameters || {}).dm === 'list') return await dm.list(c, code, dmCtx);
     if (event.httpMethod === 'GET') return await list(c, code);
+    if (body.action === 'dm-pref') return await dm.setPref(c, code, body, dmCtx);
+    if (body.action === 'dm-report') return await dm.report(c, code, body, dmCtx);
     if (body.action === 'evidence') return await addEvidence(c, code, body);
     if (body.action === 'team-round') return await setTeamRound(c, code, body);
     if (body.action === 'remove-access') return await removeAccess(c, code, body);
-    if (body.action === 'dm-send' || body.action === 'dm-delete') {
-      /* Links in the push and the email go to this site's own address
-         (Dev or live), as Momentum's do. */
-      const site = (String(process.env.RELEASE_EMAIL_SITE || '').trim() || (process.env.FIREBASE_PROJECT_ID === 'jj-playbook-dev'
-        ? 'https://dev.playbook.jadin-jones.com' : 'https://playbook.jadin-jones.com')).replace(/\/+$/, '');
-      const ctx = { reply, revokedIn, siteUrl: site, mailSite: site };
-      return await (body.action === 'dm-send' ? dm.send : dm.remove)(c, code, body, ctx);
-    }
+    /* Links in the push and the email go to this site's own address (Dev or
+       live), as Momentum's do. */
+    if (body.action === 'dm-send') return await dm.send(c, code, body, dmCtx);
+    if (body.action === 'dm-delete') return await dm.remove(c, code, body, dmCtx);
     return reply(400, { error: 'Unknown action' });
   } catch (e) {
     console.error('members', code, e);
