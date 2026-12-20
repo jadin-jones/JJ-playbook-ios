@@ -10917,7 +10917,8 @@ function currentUserEmail(){ return _authUser?_authUser.email:null; }
    same door the app does (program exists, not revoked, on the approved list)
    and adds the code. Must run before any read of that program. Admins read
    everything already, so they skip the round trip. */
-const ADMIN_EMAILS=['charlie@jadin-jones.com','lucas@jadin-jones.com','review@jadin-jones.com'];
+/* lucas@ signs in as a member (Dec 2026); Studio is charlie@ and review@. */
+const ADMIN_EMAILS=['charlie@jadin-jones.com','review@jadin-jones.com'];
 const isAdminEmail=e=>ADMIN_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
 /* Who gets "Admin view": a member of every Playbook group by default (My
    groups lists them all), and a circle beside each locked fundamental that
