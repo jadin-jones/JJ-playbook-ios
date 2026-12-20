@@ -71,7 +71,30 @@ const ok = (name, cond, detail) => { n++; if (cond) console.log('PASS', name); e
      "      // org:CODE (including its leads list), events:CODE, updates:CODE,\n"
      + "      // challenges:CODE (Completed Items challenges posted to that org):\n"
      + "      // program members read, only admins write.\n"
-     + "      function perOrgKind() { return kind() in ['org','events','updates','challenges']; }\n"]];
+     + "      function perOrgKind() { return kind() in ['org','events','updates','challenges']; }\n"],
+    // Prepared Dec 2026: direct messages (dms/, written only by /api/members) and each
+    // member's own on/off switch (dmprefs/{email}).
+    ["    match /rateLimits/{id}       { allow read, write: if false; }\n",
+     "    match /rateLimits/{id}       { allow read, write: if false; }\n" 
+     + "\n" 
+     + "    // Direct messages: dms/{CODE__idkeyA__idkeyB}. Written only by\n" 
+     + "    // /api/members (dm-send, dm-delete), which checks both people are in the\n" 
+     + "    // program and both have direct messages switched on. The two people in a\n" 
+     + "    // conversation read it; admins read every one (the Studio report).\n" 
+     + "    match /dms/{id} {\n" 
+     + "      allow read: if isAdmin()\n" 
+     + "        || (signedIn() && resource.data.participants is list && userEmail() in resource.data.participants);\n" 
+     + "      allow write: if false;\n" 
+     + "    }\n" 
+     + "    // Each member's own direct-messages switch: { off: bool, updatedAt }.\n" 
+     + "    match /dmprefs/{email} {\n" 
+     + "      allow read: if isAdmin() || (signedIn() && email == userEmail());\n" 
+     + "      allow create, update: if signedIn() && email == userEmail()\n" 
+     + "        && request.resource.data.keys().hasOnly(['off', 'updatedAt'])\n" 
+     + "        && request.resource.data.off is bool\n" 
+     + "        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int);\n" 
+     + "      allow delete: if false;\n" 
+     + "    }\n"]];
   const want = PUBLISHED.reduce((b, [a, z]) => (b.split(a).length === 2 ? b.replace(a, z) : ''), base);
   ok('rules: main\'s rules (c3c8dd6) are readable', !!base);
   ok('rules: main\'s rules are unchanged apart from the listed changes, in order, at the top',

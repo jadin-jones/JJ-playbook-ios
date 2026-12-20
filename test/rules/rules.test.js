@@ -53,6 +53,9 @@ const V=o=>({value:JSON.stringify(o)});
     // dual@a.com is in the Playbook's T1 and Twin Thieves' TT36.
     await setDoc(doc(d,'members','dual@a.com'),{orgs:['T1']}); await setDoc(doc(d,'ttmembers','dual@a.com'),{orgs:['TT36']});
     await setDoc(J('ttm:TT36:dual-a-com'),Object.assign(V({name:'Dual',progress:{}}),{ownerEmail:'dual@a.com'}));
+    // Direct messages: ann and dual talk in T1; bob is not part of it.
+    await setDoc(doc(d,'dms','T1__ann-a-com__dual-a-com'),{code:'T1',idkeys:['ann-a-com','dual-a-com'],participants:['ann@a.com','dual@a.com'],messages:[{id:'aa11bb',from:'ann-a-com',body:'hi'}],lastAt:1});
+    await setDoc(doc(d,'dmprefs','bob@a.com'),{off:true,updatedAt:1});
   });
   const who=(uid,email,prov)=>env.authenticatedContext(uid,{email,email_verified:true,firebase:{sign_in_provider:prov||'google.com'}}).firestore();
   const ann=who('uid-ann','ann@a.com'), bob=who('uid-bob','bob@a.com'), adm=who('uid-c','charlie@jadin-jones.com'),
@@ -188,9 +191,36 @@ const V=o=>({value:JSON.stringify(o)});
    ['member writes members doc',false,()=>setDoc(doc(ann,'members','ann@a.com'),{orgs:['T1','T2']})],
    ['member reads another members doc',false,()=>getDoc(doc(ann,'members','bob@a.com'))],
   ];
+  const DMQ=(db,email)=>getDocs(query(collection(db,'dms'),where('participants','array-contains',email)));
+  const DM=[
+   ['DM: participant reads the conversation',true,()=>getDoc(doc(ann,'dms','T1__ann-a-com__dual-a-com'))],
+   ['DM: the other participant reads it',true,()=>getDoc(doc(dual,'dms','T1__ann-a-com__dual-a-com'))],
+   ['DM: someone else in the group reads it',false,()=>getDoc(doc(bob,'dms','T1__ann-a-com__dual-a-com'))],
+   ['DM: Twin Thieves student reads it',false,()=>getDoc(doc(tia,'dms','T1__ann-a-com__dual-a-com'))],
+   ['DM: signed out reads it',false,()=>getDoc(doc(env.unauthenticatedContext().firestore(),'dms','T1__ann-a-com__dual-a-com'))],
+   ['DM: member lists own conversations (the inbox query)',true,()=>DMQ(ann,'ann@a.com')],
+   ['DM: member lists someone else\'s conversations',false,()=>DMQ(bob,'ann@a.com')],
+   ['DM: member lists every conversation',false,()=>getDocs(collection(ann,'dms'))],
+   ['DM: admin lists every conversation (Studio report)',true,()=>getDocs(query(collection(adm,'dms'),where('code','==','T1')))],
+   ['DM: admin through Microsoft lists every conversation',false,()=>getDocs(collection(admMs,'dms'))],
+   ['DM: participant writes the conversation directly',false,()=>setDoc(doc(ann,'dms','T1__ann-a-com__dual-a-com'),{messages:[]},{merge:true})],
+   ['DM: member starts a conversation directly',false,()=>setDoc(doc(ann,'dms','T1__ann-a-com__bob-a-com'),{code:'T1',participants:['ann@a.com','bob@a.com'],messages:[]})],
+   ['DM: participant deletes the conversation',false,()=>deleteDoc(doc(ann,'dms','T1__ann-a-com__dual-a-com'))],
+   ['DM: admin writes a conversation from the app',false,()=>setDoc(doc(adm,'dms','T1__x__y'),{code:'T1'})],
+   ['DM switch: member turns own off',true,()=>setDoc(doc(ann,'dmprefs','ann@a.com'),{off:true,updatedAt:Date.now()})],
+   ['DM switch: member turns own back on',true,()=>setDoc(doc(ann,'dmprefs','ann@a.com'),{off:false,updatedAt:Date.now()})],
+   ['DM switch: member reads own',true,()=>getDoc(doc(ann,'dmprefs','ann@a.com'))],
+   ['DM switch: member reads someone else\'s',false,()=>getDoc(doc(ann,'dmprefs','bob@a.com'))],
+   ['DM switch: member turns someone else\'s on',false,()=>setDoc(doc(ann,'dmprefs','bob@a.com'),{off:false,updatedAt:1})],
+   ['DM switch: extra field',false,()=>setDoc(doc(ann,'dmprefs','ann@a.com'),{off:true,updatedAt:1,admin:true})],
+   ['DM switch: off is not true/false',false,()=>setDoc(doc(ann,'dmprefs','ann@a.com'),{off:'no'})],
+   ['DM switch: member deletes own',false,()=>deleteDoc(doc(ann,'dmprefs','ann@a.com'))],
+   ['DM switch: Microsoft member, unconfirmed, sets own',false,()=>setDoc(doc(mm1,'dmprefs','mm@a.com'),{off:true})],
+   ['DM switch: admin reads a member\'s',true,()=>getDoc(doc(adm,'dmprefs','bob@a.com'))],
+  ];
   let bad=0;
-  const ALL=tests.concat(TT);
+  const ALL=tests.concat(TT,DM);
   for(const [name,ok,fn] of ALL){ try{ await (ok?assertSucceeds:assertFails)(fn()); console.log('PASS',name); }catch(e){ bad++; console.log('FAIL',name,'expected',ok?'allowed':'refused', String(e.message).slice(0,150)); } }
-  console.log(bad?bad+' FAILED':'ALL '+ALL.length+' PASSED ('+tests.length+' Playbook + '+TT.length+' Twin Thieves)');
+  console.log(bad?bad+' FAILED':'ALL '+ALL.length+' PASSED ('+tests.length+' Playbook + '+TT.length+' Twin Thieves + '+DM.length+' direct messages)');
   await env.cleanup(); process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(2);});

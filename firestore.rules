@@ -129,6 +129,25 @@ service cloud.firestore {
     match /msVerifyPending/{uid} { allow read, write: if false; }
     match /rateLimits/{id}       { allow read, write: if false; }
 
+    // Direct messages: dms/{CODE__idkeyA__idkeyB}. Written only by
+    // /api/members (dm-send, dm-delete), which checks both people are in the
+    // program and both have direct messages switched on. The two people in a
+    // conversation read it; admins read every one (the Studio report).
+    match /dms/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.participants is list && userEmail() in resource.data.participants);
+      allow write: if false;
+    }
+    // Each member's own direct-messages switch: { off: bool, updatedAt }.
+    match /dmprefs/{email} {
+      allow read: if isAdmin() || (signedIn() && email == userEmail());
+      allow create, update: if signedIn() && email == userEmail()
+        && request.resource.data.keys().hasOnly(['off', 'updatedAt'])
+        && request.resource.data.off is bool
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int);
+      allow delete: if false;
+    }
+
     // Nothing in this app or the Twin Thieves site uses these two (checked
     // 8 Oct 2026: no code on any branch, no live page, no function). Under the
     // Sept 25 rules they were open to anyone. Admin-only until something needs
