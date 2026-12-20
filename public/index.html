@@ -640,6 +640,12 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjmine-y .jjmine-txt{color:#0C2647!important}
 .jjsb .jjmine-y .jjmine-note{color:#4A3D00!important}
 .jjsb .jjmine-y .jjmine-none{color:#6B5A10!important}
+/* My commitment: the logo's light blue, so it reads apart from the team goal. */
+.jjsb .jjmine-y .jjmine-c{background:#00A3E0;border-color:transparent!important}
+.jjsb .jjmine-y .jjmine-c .jjk{color:#FFFFFF!important;opacity:.92}
+.jjsb .jjmine-y .jjmine-c .jjmine-txt{color:#FFFFFF!important;text-shadow:0 1px 1px rgba(6,32,58,.18)}
+.jjsb .jjmine-y .jjmine-c .jjmine-note{color:#FFFFFF!important;font-weight:600}
+.jjsb .jjmine-y .jjmine-c .jjmine-none{color:#FFFFFF!important;opacity:.9}
 /* Monthly commitments: a navy bar per team, then each leader on three lines:
    name, this month's commitment, and every month's score. */
 .jjcm{overflow:hidden}
@@ -7531,6 +7537,42 @@ Or upload an image
 </sc-if>
 </div>
 </sc-if>
+<button sc-camel-on-click="{{ o.sec.calls.onToggle }}" style="{{ o.sec.calls.rowStyle }}"><span style="flex:1;min-width:0;text-align:left">Call links</span><span style="flex:none;color:#9DAAB8">{{ o.sec.calls.caret }}</span></button>
+<sc-if value="{{ o.sec.calls.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding:6px 0 12px">
+<sc-if value="{{ o.callAdmin.loading }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px;color:#7E8D9C;margin:8px 0">Loading&hellip;</p></sc-if>
+<sc-if value="{{ o.callAdmin.hasErr }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px;line-height:1.5;color:#8F2D13;margin:8px 0">{{ o.callAdmin.err }} <button sc-camel-on-click="{{ o.callAdmin.onRetry }}" style="border:none;background:none;padding:0 6px;min-height:40px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline;color:#0C2647">Try again</button></p></sc-if>
+<sc-if value="{{ o.callAdmin.ready }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="background:#F2F8FD;border:1px solid #CFE3F2;border-radius:12px;padding:12px;margin-top:8px">
+<div style="font-weight:800;font-size:12.5px;color:#0C1B2E">Results sheet &middot; share on Zoom</div>
+<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:3px 0 0">Looks like a spreadsheet with a tab for each month and fills in as people score. View only. The same link every call, until you make a new one or turn it off.</p>
+<sc-if value="{{ o.callAdmin.hasSheet }}" hint-placeholder-val="{{ false }}"><div>
+<input type="text" readonly value="{{ o.callAdmin.sheet }}" sc-camel-on-click="{{ o.callAdmin.onSelect }}" aria-label="Results sheet link" style="display:block;box-sizing:border-box;width:100%;margin-top:6px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 10px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;color:#0C1B2E">
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button sc-camel-on-click="{{ o.callAdmin.onCopySheet }}" style="border:none;border-radius:8px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ o.callAdmin.copySheet }}</button><button sc-camel-on-click="{{ o.callAdmin.onOpenSheet }}" style="border:1px solid #C6D4E2;border-radius:8px;padding:0 12px;min-height:40px;font-family:inherit;font-weight:800;font-size:11.5px;cursor:pointer;background:#fff;color:#0C2647">Open it</button><button sc-camel-on-click="{{ o.callAdmin.onRenewSheet }}" style="border:none;background:none;padding:0 6px;min-height:40px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline;color:#5A6B7E">New link</button><button sc-camel-on-click="{{ o.callAdmin.onOffSheet }}" style="border:none;background:none;padding:0 6px;min-height:40px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline;color:#8F2D13">Turn off</button></div>
+</div></sc-if>
+<sc-if value="{{ o.callAdmin.noSheet }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ o.callAdmin.onMakeSheet }}" style="border:none;border-radius:8px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff;margin-top:8px">Make the results sheet link</button></sc-if>
+</div>
+<div style="background:#FFFBEA;border:1px solid #F0DC8A;border-radius:12px;padding:12px;margin-top:10px">
+<div style="font-weight:800;font-size:12.5px;color:#0C1B2E">Today&rsquo;s links &middot; send in the Zoom chat</div>
+<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:3px 0 0">The scoring link: people type their name and score last month green, yellow or red. The commitments link: they set this month&rsquo;s. Both stop at midnight Central.</p>
+<sc-if value="{{ o.callAdmin.hasCall }}" hint-placeholder-val="{{ false }}"><div>
+<div style="font-weight:800;font-size:12.5px;color:#0C1B2E;margin-top:10px">1 &middot; Scoring link</div>
+<input type="text" readonly value="{{ o.callAdmin.rate }}" sc-camel-on-click="{{ o.callAdmin.onSelect }}" aria-label="Scoring link" style="display:block;box-sizing:border-box;width:100%;margin-top:6px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 10px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;color:#0C1B2E">
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button sc-camel-on-click="{{ o.callAdmin.onCopyRate }}" style="border:none;border-radius:8px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ o.callAdmin.copyRate }}</button></div>
+<sc-if value="{{ o.callAdmin.hasSet }}" hint-placeholder-val="{{ false }}"><div>
+<div style="font-weight:800;font-size:12.5px;color:#0C1B2E;margin-top:12px">2 &middot; Commitments link</div>
+<input type="text" readonly value="{{ o.callAdmin.set }}" sc-camel-on-click="{{ o.callAdmin.onSelect }}" aria-label="Commitments link" style="display:block;box-sizing:border-box;width:100%;margin-top:6px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 10px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;color:#0C1B2E">
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button sc-camel-on-click="{{ o.callAdmin.onCopySet }}" style="border:none;border-radius:8px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff">{{ o.callAdmin.copySet }}</button></div>
+</div></sc-if>
+<button sc-camel-on-click="{{ o.callAdmin.onOffCall }}" style="border:none;background:none;padding:0 6px;min-height:40px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline;color:#8F2D13;margin-top:6px;padding-left:0">Turn today&rsquo;s links off</button>
+</div></sc-if>
+<sc-if value="{{ o.callAdmin.noCall }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ o.callAdmin.onMakeCall }}" style="border:none;border-radius:8px;padding:0 14px;min-height:40px;font-family:inherit;font-weight:900;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:#0C2647;color:#fff;margin-top:8px">Make today&rsquo;s links</button></sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
 <button sc-camel-on-click="{{ o.sec.dates.onToggle }}" style="{{ o.sec.dates.rowStyle }}"><span style="flex:1;min-width:0;text-align:left">Fundamental release dates</span><span style="flex:none;color:#9DAAB8">{{ o.sec.dates.caret }}</span></button>
 <sc-if value="{{ o.sec.dates.open }}" hint-placeholder-val="{{ false }}">
 <div style="padding:4px 0 10px">
@@ -9571,25 +9613,7 @@ Or upload an image
 <button sc-camel-on-click="{{ sbLive.onSendCommit }}" style="{{ sbLive.commitBtnStyle }}">{{ sbLive.commitBtn }}</button>
 </div>
 <p style="font-size:12.5px;line-height:1.5;color:#37475C;margin:10px 0 0">{{ sbLive.adminNote }}</p>
-<div style="border-top:1px solid #EAF1F8;margin-top:14px;padding-top:12px">
-<div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#946800">&#9733; Send this one to everyone &middot; no sign-in</div>
-<sc-if value="{{ sbLive.hasLink }}" hint-placeholder-val="{{ false }}">
-<div>
-<input type="text" readonly value="{{ sbLive.link }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#FFFBEA;border:1.5px solid #FADA01;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopy }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#FADA01;color:#0C1B2E">{{ sbLive.copyBtn }}</button><button sc-camel-on-click="{{ sbLive.onLinkOff }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#D5502B;border:1.5px solid #F0C4B6">Turn the link off</button></div>
-</div>
-</sc-if>
-<sc-if value="{{ sbLive.hasLink }}" hint-placeholder-val="{{ false }}">
-<div style="border-top:1px solid #EAF1F8;margin-top:14px;padding-top:12px">
-<div style="font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Results screen only &middot; not for the group</div>
-<input type="text" readonly value="{{ sbLive.viewLink }}" sc-camel-on-click="{{ sbLive.onSelect }}" style="display:block;box-sizing:border-box;width:100%;margin-top:8px;background:#F6F9FC;border:1px solid #C6D4E2;border-radius:10px;padding:11px 12px;font-family:inherit;font-size:12.5px;color:#0C1B2E;min-height:44px">
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button sc-camel-on-click="{{ sbLive.onCopyView }}" style="border:1.5px solid #C6D4E2;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:#fff;color:#37475C">{{ sbLive.copyViewBtn }}</button></div>
-<p style="font-size:12px;line-height:1.5;color:#946800;font-weight:700;margin:8px 0 0">View only &mdash; doesn&rsquo;t let anyone score. Send this to whoever is presenting, never to the whole group.</p>
-</div>
-</sc-if>
-<sc-if value="{{ sbLive.noLink }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ sbLive.onLinkOn }}" style="border:none;border-radius:12px;padding:0 16px;min-height:46px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:8px;background:#fff;color:#0C2647;border:1.5px solid #C6D4E2">Make today’s link</button></sc-if>
-<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:8px 0 0">{{ sbLive.linkNote }}</p>
-</div>
+<p style="font-size:12px;line-height:1.5;color:#5A6B7E;margin:12px 0 0;border-top:1px solid #EAF1F8;padding-top:10px">Scoring, commitments and results sheet links: Studio &rarr; this group &rarr; Call links.</p>
 </div>
 </sc-if>
 <div style="display:flex;gap:8px;margin-top:14px">
@@ -15652,6 +15676,30 @@ class Component extends DCLogic {
     if(!r.ok){ this.setState({dmBusy:false}); this.toast(r.error||'Could not change that — check your connection',true); return; }
     this.setState({dmOff:!!off,dmBusy:false});
     this.toast(off?'Direct messages are off. Nobody can message you, and you cannot send.':'Direct messages are on');
+  }
+  /* Studio: a group's call links, read and changed through /api/scoreboard
+     as an admin (any group, whichever one the Studio has open). */
+  async sbAdmFetch(code,body){
+    try{
+      await authReady();
+      const r=body?await authFetch('/api/scoreboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({code},body))},15000)
+        :await authFetch('/api/scoreboard?code='+encodeURIComponent(code),{},15000);
+      let j={}; try{ j=await r.json(); }catch(e){}
+      if(r.ok&&j.ok) return j;
+      return {ok:false,error:j.code==='off'?'Turn the Scoreboard on for this group first (Scoreboard settings), then make its call links here.':(j.error||'Could not reach the Scoreboard. Try again.')};
+    }catch(e){ return {ok:false,error:'Could not reach the Scoreboard. Check your connection.'}; }
+  }
+  sbAdmSet(code,patch){ const all=Object.assign({},this.state.sbAdm||{}); all[code]=Object.assign({},all[code]||{},patch); this.setState({sbAdm:all}); }
+  async sbAdmLoad(code){
+    this.sbAdmSet(code,{loading:true,err:''});
+    const j=await this.sbAdmFetch(code);
+    this.sbAdmSet(code,j.ok?{loading:false,data:j,err:''}:{loading:false,err:j.error});
+  }
+  async sbAdmAct(code,body,okMsg){
+    this.sbAdmSet(code,{busy:true});
+    const j=await this.sbAdmFetch(code,body);
+    if(!j.ok){ this.sbAdmSet(code,{busy:false}); this.toast(j.error,true); return; }
+    this.sbAdmSet(code,{busy:false}); this.toast(okMsg); this.sbAdmLoad(code);
   }
   /* Studio: every direct message in one group, newest first. */
   loadOrgDms(code,again){
@@ -22293,7 +22341,9 @@ class Component extends DCLogic {
             const setTok=(b&&b.call&&b.call.set)||'';
             const setLink=setTok?(location.origin+'/call.html?c='+encodeURIComponent(b.code)+'&t='+encodeURIComponent(setTok)):'';
             const copy=(txt,k)=>{ try{ navigator.clipboard.writeText(txt); }catch(e){} this.setState({[k]:true}); setTimeout(()=>this.setState({[k]:false}),2500); };
-            return {show:!!me.isAdmin, open:!!s.sb2Call, onToggle:()=>this.setState({sb2Call:!s.sb2Call}),
+            /* Call links live in the Studio (the group's Call links section),
+               never on a member screen, admins signed in as members included. */
+            return {show:false, open:false, onToggle:()=>{},
               btn:s.sb2Call?'Close call links':'Call links',
               hasLink:!!tok, noLink:!tok, link, onSelect:e=>{ try{ e.target.select(); }catch(x){} },
               onMake:()=>this.sbAct({action:'call-link'},'Today\u2019s links are ready'),
@@ -26845,7 +26895,7 @@ class Component extends DCLogic {
             +'font-weight:800;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;'
             +'color:'+(danger?'#8F2D13':'#0C1B2E')+';cursor:pointer;min-height:46px'});
         const out={};
-        ['momentum','people','released','wording','welcome','rubric','setup','brand','access','values','chat','dms','dates','learn']
+        ['momentum','people','released','wording','welcome','rubric','setup','brand','access','values','chat','dms','calls','dates','learn']
           .forEach(k=>{ out[k]=mk(k); });
         out.danger=mk('danger',true);
         return out;
@@ -27209,6 +27259,30 @@ class Component extends DCLogic {
       })(),
       /* Direct messages, for monitoring: every message between members of
          this organization, newest first, who to whom. Delete removes one. */
+      /* Call links for this group's monthly call: the scoring link and the
+         commitments link (today only), and the standing results sheet link. */
+      callAdmin:(()=>{
+        const so=s.secOpen||{}, st=(s.sbAdm||{})[o.code];
+        if(so[o.code+':calls']&&st===undefined) this.sbAdmLoad(o.code);
+        const j=(st&&st.data)||{}, cl=j.call||null, bd=j.board||null, base=location.origin+'/call.html?c='+encodeURIComponent(o.code);
+        const rate=cl&&cl.token?base+'&t='+encodeURIComponent(cl.token):'', set=cl&&cl.set?base+'&t='+encodeURIComponent(cl.set):'';
+        const sheet=bd&&bd.view?base+'&v='+encodeURIComponent(bd.view):'';
+        const cp=(txt,k)=>{ try{ navigator.clipboard.writeText(txt); }catch(e){} this.setState({sbAdmCopied:o.code+':'+k}); setTimeout(()=>this.setState({sbAdmCopied:''}),2500); };
+        const lbl=(k,t)=>s.sbAdmCopied===o.code+':'+k?'Copied':t;
+        return {loading:!st||!!st.loading, hasErr:!!(st&&st.err), err:(st&&st.err)||'', ready:!!(st&&st.data),
+          busy:!!(st&&st.busy),
+          hasCall:!!rate, noCall:!rate, rate, set, hasSet:!!set,
+          onMakeCall:()=>this.sbAdmAct(o.code,{action:'call-link'},'Today’s links are ready'),
+          onOffCall:()=>{ if(window.confirm('Turn today’s scoring and commitments links off?')) this.sbAdmAct(o.code,{action:'call-link',off:true},'Today’s links are off'); },
+          copyRate:lbl('r','Copy scoring link'), onCopyRate:()=>cp(rate,'r'),
+          copySet:lbl('s','Copy commitments link'), onCopySet:()=>cp(set,'s'),
+          hasSheet:!!sheet, noSheet:!sheet, sheet, copySheet:lbl('v','Copy results sheet link'), onCopySheet:()=>cp(sheet,'v'),
+          onOpenSheet:()=>{ try{ window.open(sheet,'_blank','noopener'); }catch(e){} },
+          onMakeSheet:()=>this.sbAdmAct(o.code,{action:'board-link'},'Results sheet link is ready'),
+          onRenewSheet:()=>{ if(window.confirm('Make a new results sheet link?\n\nThe current one stops working for anyone who has it.')) this.sbAdmAct(o.code,{action:'board-link',renew:true},'New results sheet link is ready'); },
+          onOffSheet:()=>{ if(window.confirm('Turn the results sheet link off?')) this.sbAdmAct(o.code,{action:'board-link',off:true},'Results sheet link is off'); },
+          onSelect:e=>{ try{ e.target.select(); }catch(x){} }, onRetry:()=>this.sbAdmLoad(o.code)};
+      })(),
       dmAdmin:(()=>{
         const so=s.secOpen||{}, convs=(s.orgDms||{})[o.code];
         if(so[o.code+':dms']&&convs===undefined) this.loadOrgDms(o.code);
