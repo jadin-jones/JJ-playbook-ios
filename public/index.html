@@ -633,6 +633,13 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjmine{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
 .jjsb .jjmine>div{padding:20px 22px}
 .jjsb .jjmine-c{border-left:1px solid #EEF3F8}
+/* The team goal and this month's commitment: brand yellow, so they stand out. */
+.jjsb .jjsoft.jjmine-y{background:#FADA01;box-shadow:0 1px 2px rgba(12,27,46,.06),0 6px 18px rgba(180,138,0,.18)}
+.jjsb .jjmine-y .jjk{color:#5C4A00!important}
+.jjsb .jjmine-y .jjmine-c{border-color:rgba(12,38,71,.16)!important}
+.jjsb .jjmine-y .jjmine-txt{color:#0C2647!important}
+.jjsb .jjmine-y .jjmine-note{color:#4A3D00!important}
+.jjsb .jjmine-y .jjmine-none{color:#6B5A10!important}
 @media (max-width:640px){.jjsb .jjmine{grid-template-columns:1fr}.jjsb .jjmine-c{border-left:0;border-top:1px solid #EEF3F8}}
 .jjsb .jjrhythm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:hidden}
 .jjsb .jjrh{display:flex;flex-direction:column;gap:6px;padding:14px 16px}
@@ -4793,17 +4800,17 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb2.isBoard }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-direction:column;gap:14px">
 <sc-if value="{{ sb2.loop.show }}" hint-placeholder-val="{{ false }}">
-<section class="jjsoft jjmine">
+<section class="jjsoft jjmine jjmine-y">
 <div>
 <div class="jjk" style="color:#7E8D9C">Team goal &middot; {{ sb2.top.team }}</div>
-<sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div style="margin-top:6px;font-weight:800;font-size:17px;line-height:1.4;color:#0C1B2E;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></sc-if>
-<sc-if value="{{ sb2.top.noGoal }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;font-size:14px;color:#9DAAB8">Your coach sets your team goal. It will show here.</div></sc-if>
+<sc-if value="{{ sb2.top.hasGoal }}" hint-placeholder-val="{{ true }}"><div class="jjmine-txt" style="margin-top:6px;font-weight:800;font-size:17px;line-height:1.4;color:#0C1B2E;overflow-wrap:anywhere">{{ sb2.top.goal }}</div></sc-if>
+<sc-if value="{{ sb2.top.noGoal }}" hint-placeholder-val="{{ false }}"><div class="jjmine-none" style="margin-top:8px;font-size:14px;color:#9DAAB8">Your coach sets your team goal. It will show here.</div></sc-if>
 </div>
 <div class="jjmine-c">
 <div class="jjk" style="color:#7E8D9C">{{ sb2.loop.t1 }}</div>
-<sc-if value="{{ sb2.loop.commitHas }}" hint-placeholder-val="{{ true }}"><div style="margin-top:6px;font-weight:800;font-size:21px;line-height:1.35;color:#00709C;overflow-wrap:anywhere">{{ sb2.loop.commitText }}</div></sc-if>
-<sc-if value="{{ sb2.loop.commitNone }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;font-weight:700;font-size:19px;font-style:italic;color:#9DAAB8">Not set yet</div></sc-if>
-<div style="margin-top:6px;font-size:12.5px;color:#5A6B7E">{{ sb2.loop.commitNote }}</div>
+<sc-if value="{{ sb2.loop.commitHas }}" hint-placeholder-val="{{ true }}"><div class="jjmine-txt" style="margin-top:6px;font-weight:800;font-size:21px;line-height:1.35;color:#00709C;overflow-wrap:anywhere">{{ sb2.loop.commitText }}</div></sc-if>
+<sc-if value="{{ sb2.loop.commitNone }}" hint-placeholder-val="{{ false }}"><div class="jjmine-none" style="margin-top:8px;font-weight:700;font-size:19px;font-style:italic;color:#9DAAB8">Not set yet</div></sc-if>
+<div class="jjmine-note" style="margin-top:6px;font-size:12.5px;color:#5A6B7E">{{ sb2.loop.commitNote }}</div>
 </div>
 </section>
 </sc-if>
