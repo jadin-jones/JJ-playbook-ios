@@ -438,6 +438,32 @@ const call = async (who, method, body, code) => {
       assert.deepStrictEqual([p.s, p.b.view, p.b.teams.length, p.b.teams[0].name], [200, true, 1, 'Foth']);
       assert.deepStrictEqual(p.b.teams[0].rows.map(r => [r.name, r.last, r.rating]), [['Bill', 'September thing', ''], ['Gina', 'Gina September', 'green']]);
       assert.strictEqual(JSON.stringify(p.b).indexOf('foth.com'), -1);
+      /* the results sheet: every month of the year, a cell a month per leader */
+      assert.ok(p.b.months.indexOf('2027-01') === 0 && p.b.months.indexOf('2027-12') === 11, 'year of months');
+      assert.deepStrictEqual(p.b.teams[0].rows[1].cells['2027-08'], { t: 'Gina August', r: 'red' });
+      assert.deepStrictEqual(p.b.teams[0].rows[1].cells['2027-09'], { t: 'Gina September', r: 'green' });
+      assert.strictEqual(p.b.standing, false);
+      /* the standing results link: admins only, the same until renewed, and it
+         keeps working on later days, when today's link has stopped */
+      assert.strictEqual((await hc('bill@foth.com', 'POST', { action: 'board-link' })).s, 403);
+      let bl = await hc('charlie@jadin-jones.com', 'POST', { action: 'board-link' });
+      const bk = bl.b.board.view; assert.ok(bk.length >= 20 && bk !== vk && bk !== tok);
+      assert.strictEqual((await hc('charlie@jadin-jones.com', 'POST', { action: 'board-link' })).b.board.view, bk);   // kept
+      assert.strictEqual((await hc('bill@foth.com', 'GET')).b.board, undefined);                                       // members never see it
+      assert.strictEqual((await pub('GET', { code: H, t: bk })).s, 404);                                                // it cannot score
+      assert.strictEqual((await pub('POST', { code: H, t: bk, who: g.who, name: 'Gina', action: 'rate', rating: 'green' })).s, 404);
+      const saveClock = clock; clock += 3 * 86400000;
+      assert.strictEqual((await pub('GET', { code: H, v: vk })).s, 404);                                                // today's is over
+      p = await pub('GET', { code: H, v: bk });
+      assert.deepStrictEqual([p.s, p.b.view, p.b.standing, p.b.teams[0].rows.length], [200, true, true, 2]);
+      assert.strictEqual(JSON.stringify(p.b).indexOf('foth.com'), -1);
+      bl = await hc('charlie@jadin-jones.com', 'POST', { action: 'board-link', renew: true });
+      assert.ok(bl.b.board.view !== bk);
+      assert.strictEqual((await pub('GET', { code: H, v: bk })).s, 404);                                                // the old one stops
+      assert.strictEqual((await pub('GET', { code: H, v: bl.b.board.view })).s, 200);
+      bl = await hc('charlie@jadin-jones.com', 'POST', { action: 'board-link', off: true });
+      assert.strictEqual(bl.b.board, null);
+      clock = saveClock;
       assert.strictEqual((await pub('POST', { code: H, t: vk, who: g.who, name: 'Gina', action: 'rate', rating: 'red' })).s, 404);
       await hc('charlie@jadin-jones.com', 'POST', { action: 'call-link', off: true });
       assert.strictEqual((await pub('GET', { code: H, t: tok })).s, 404);                         // turned off

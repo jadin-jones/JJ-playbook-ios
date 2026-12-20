@@ -115,6 +115,61 @@ button[disabled]{opacity:.55;cursor:default}
   .pr .pn,.pr .pt{display:block;max-width:none;margin-left:0}
   .pr .pt{margin-top:1px}
 }
+
+/* ---- The results sheet ---- */
+body.sheet{background:#fff;color:#0C1B2E}
+body.sheet #app{max-width:none;margin:0;padding:0}
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid #DADCE0}
+.topbar .mk{flex:none;background:#fff;border:1px solid #E3E8EF;border-radius:8px;padding:5px 8px}.topbar .mk img{display:block;height:24px}
+.topbar .tt{flex:1;min-width:200px}.topbar .tt small{display:block;font-weight:800;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#7E8D9C}
+.topbar .tt b{display:block;font-weight:900;font-size:19px;color:#0C2647;margin-top:1px}
+.live{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:9.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#D5502B;vertical-align:3px}
+.live i{width:8px;height:8px;border-radius:50%;background:#D5502B;animation:lp 1.8s ease-out infinite}
+@keyframes lp{0%{box-shadow:0 0 0 0 rgba(213,80,43,.5)}70%{box-shadow:0 0 0 7px rgba(213,80,43,0)}100%{box-shadow:0 0 0 0 rgba(213,80,43,0)}}
+.tally{display:flex;gap:8px;flex-wrap:wrap}
+.tally span{display:inline-flex;align-items:baseline;gap:6px;border:1px solid #E3E8EF;border-radius:8px;padding:6px 10px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5A6B7E}
+.tally b{font-size:18px;font-weight:900;color:#0C2647;letter-spacing:0}
+.tally .tg b{color:#2E9E5B}.tally .ty b{color:#B48A00}.tally .tr b{color:#D5502B}
+.sheetwrap{overflow:auto;height:calc(100vh - 64px - 44px);-webkit-overflow-scrolling:touch}
+table.gs{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+.gs th,.gs td{border-right:1px solid #E2E3E3;border-bottom:1px solid #E2E3E3;padding:0 10px;height:40px;text-align:center;white-space:nowrap}
+.gs thead th{position:sticky;z-index:3;background:#F8F9FA;color:#5F6368;font-weight:600}
+.gs tr.letters th{top:0;height:22px;font-size:11px;font-weight:500;letter-spacing:.02em}
+.gs tr.hd th{top:22px;height:34px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5A6B7E;background:#F8F9FA}
+.gs tr.hd th.now{background:#FADA01;color:#0C2647;font-weight:900}
+.gs tr.hd th.fut{color:#B0B8C3}
+.gs .rn{position:sticky;left:0;z-index:2;width:40px;min-width:40px;padding:0;background:#F8F9FA;color:#80868B;font-size:11px;font-weight:500;text-align:center}
+.gs thead .rn{z-index:4}
+.gs .lead{position:sticky;left:40px;z-index:1;text-align:left;min-width:240px;max-width:340px;background:#fff;white-space:normal;padding:6px 12px}
+.gs thead .lead{z-index:4;background:#F8F9FA}
+.gs td.lead b{display:block;font-weight:800;font-size:13.5px}
+.gs td.lead small{display:block;margin-top:2px;font-size:11px;color:#5A6B7E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+.gs td.empty{font-style:italic;color:#9DAAB8}
+.gs tr.band th:not(.rn){background:#0C2647;color:#fff;text-align:left;padding:8px 12px;position:sticky;left:40px}
+.gs tr.band .rn{background:#F8F9FA}
+.bn{font-weight:900;font-size:14px;margin-right:12px}
+.bg{font-size:12px;color:#C9D6E4;font-weight:500;white-space:normal}.bg em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8FD3F4;margin-right:6px}
+.bp{float:right;font-weight:900;font-size:14px;color:#FADA01;margin-left:14px}.bp i{font-style:normal;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#9DB4CC;margin-left:5px}
+.gs td.yc{min-width:58px}
+.gs td.now{box-shadow:inset 2px 0 0 #FADA01,inset -2px 0 0 #FADA01}
+.gs td.fut{background:repeating-linear-gradient(135deg,#FAFBFC 0 6px,#F3F5F8 6px 12px);min-width:58px}
+.sd{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:900;vertical-align:middle}
+.sd.sp{border:1.5px dashed #9AABC2;width:20px;height:20px;box-sizing:border-box}
+.gs td.cm{text-align:left;white-space:normal;min-width:280px;max-width:520px;line-height:1.4;padding:8px 12px;font-weight:600}
+.gs td.cm.none{color:#9DAAB8;font-style:italic;font-weight:500}
+.gs td.st{min-width:150px;text-align:left;font-weight:800}
+.gs td.st span{margin-left:8px}.gs td.st .wait{color:#9DAAB8;font-weight:600;font-style:italic}
+.gs td.flash{outline:3px solid #0C2647;outline-offset:-3px;animation:fl 1.2s ease 2}
+@keyframes fl{50%{outline-color:#FADA01}}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;height:44px;display:flex;align-items:stretch;gap:2px;padding:0 8px;background:#F1F3F4;border-top:1px solid #DADCE0;overflow-x:auto;white-space:nowrap}
+nav.tabs button{flex:none;border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:600;color:#3C4043;padding:0 16px;cursor:pointer;border-radius:0 0 6px 6px;margin-top:-1px}
+nav.tabs button:hover{background:#E8EAED}
+nav.tabs button.on{background:#fff;color:#0C2647;font-weight:900;box-shadow:inset 0 -3px 0 #FADA01,0 1px 3px rgba(60,64,67,.25)}
+nav.tabs button.later{color:#9AA0A6}
+nav.tabs button.scoring:not(.on){box-shadow:inset 0 -3px 0 #FADA01}
+nav.tabs .upd{margin-left:auto;align-self:center;padding:0 10px;font-size:11px;color:#80868B}
+@media (max-width:700px){.topbar .tt b{font-size:16px}.gs .lead{min-width:160px}.gs td.cm{min-width:200px}.tally b{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.live i,.gs td.flash{animation:none}}
 </style>
 </head>
 <body>
@@ -200,55 +255,86 @@ button[disabled]{opacity:.55;cursor:default}
     else if(b.dataset.late) late();
     else if(b.dataset.save){ var c=document.getElementById('cm'); if(c) draft=c.value; save(); }
     else if(b.dataset.back){ person=null; typed=''; draft=''; err=''; render(); } });
-  /* The results page (its own link): every organization, its goal, and how
-     each leader's commitment for the month went, filling in as they score. */
+  /* The results sheet (its own link: today's results link, or the standing
+     one that works on every call). It reads like a spreadsheet: a Year tab
+     with every month, and a tab per month along the bottom, filling in as
+     people score. Read-only. */
   if(CODE&&V){
-    var logos=null, bd=null, bgone='';
-    document.body.className='board';
-    var DOT={green:['#3E9E6A','#fff','\u2713'],yellow:['#FADA01','#0C1B2E','~'],red:['#D5502B','#fff','\u2715']};
-    var RT={green:'#E7F5EC',yellow:'#FDF2DA',red:'#FBE7E1'}, RB={green:'#3E9E6A',yellow:'#E0A100',red:'#D5502B'};
-    var dot=function(r){ var d=DOT[r]; return d?'<span class="dot" style="background:'+d[0]+';color:'+d[1]+'">'+d[2]+'</span>':'<span class="dot" style="border:1.5px dashed #9DAAB8"></span>'; };
+    var bd=null, bgone='', tab=(location.hash||'').slice(1), seen=null, flash={}, firstTabSet=!!tab;
+    document.body.className='board sheet';
+    app.className='';
+    var DOT={green:['#2E9E5B','#fff','\u2713'],yellow:['#F2C200','#5C4500','~'],red:['#D5502B','#fff','\u2715']};
+    var FILL={green:'#E7F5EC',yellow:'#FFF6CF',red:'#FBE7E1'}, WORD={green:'Done',yellow:'Partly done',red:'Missed'};
+    var dot=function(r,set){ var d=DOT[r]; return d?'<i class="sd" style="background:'+d[0]+';color:'+d[1]+'">'+d[2]+'</i>':(set?'<i class="sd sp"></i>':''); };
+    var short=function(m){ return new Date(Number(m.slice(0,4)),Number(m.slice(5))-1,1).toLocaleDateString(undefined,{month:'short'}); };
+    var col=function(n){ var s2=''; n++; while(n>0){ var r=(n-1)%26; s2=String.fromCharCode(65+r)+s2; n=Math.floor((n-1)/26); } return s2; };
     var draw=function(){
-      if(bgone&&!bd){ app.className='bw'; app.innerHTML='<div class="hero"><span class="mk"><img alt="Jadin | Jones" src="/assets/jj-lockup.png"></span><div class="tt"><small>Scoreboard</small><b>This link is not active</b></div></div><p style="margin:16px 4px 0">'+esc(bgone)+'</p>'; return; }
+      if(bgone&&!bd){ app.innerHTML='<div class="bw"><div class="hero"><span class="mk"><img alt="Jadin | Jones" src="/assets/jj-lockup.png"></span><div class="tt"><small>Scoreboard</small><b>This link is not active</b></div></div><p style="margin:16px 4px 0">'+esc(bgone)+'</p></div>'; return; }
       if(!bd) return;
-      var last=mname(bd.prev), all=[]; bd.teams.forEach(function(t){ t.rows.forEach(function(r){ if(r.last) all.push(r); }); });
-      var c=function(k){ return all.filter(function(r){return r.rating===k;}).length; };
-      var n=function(v,l){ return '<div><b>'+v+'</b><span>'+l+'</span></div>'; };
-      var h='<div class="hero"><span class="mk"><img alt="Jadin | Jones" src="/assets/jj-lockup.png"></span><div class="tt"><small>'+esc(bd.org)+' \u00b7 Scoreboard</small><b>'+esc(last)+' commitments</b></div>'
-        +'<div class="sum">'+n(c('green'),'Done')+n(c('yellow'),'Partly done')+n(c('red'),'Missed')+n(all.filter(function(r){return !r.rating;}).length,'Still to score')+'</div></div>';
-      h+='<div class="teams-grid">';
+      var months=bd.months||[], cur=bd.month, prev=bd.prev, yr=cur.slice(0,4);
+      if(!tab||(tab!=='year'&&months.indexOf(tab)<0)) tab=prev&&months.indexOf(prev)>=0?prev:'year';
+      var rows=[]; bd.teams.forEach(function(t){ t.rows.forEach(function(r){ rows.push(r); }); });
+      var tm=tab==='year'?prev:tab, inM=rows.map(function(r){ return (r.cells||{})[tm]; }).filter(Boolean);
+      var cnt=function(k){ return inM.filter(function(c){ return c.r===k; }).length; };
+      var scored=tm<cur;
+      var title=tab==='year'?('Year '+yr):(mname(tab)+' '+tab.slice(0,4));
+      var h='<div class="topbar"><span class="mk"><img alt="Jadin | Jones" src="/assets/jj-lockup.png"></span>'
+        +'<div class="tt"><small>'+esc(bd.org)+' \u00b7 Scoreboard</small><b>'+esc(title)+(tm===prev?'<span class="live"><i></i>Live</span>':'')+'</b></div>'
+        +'<div class="tally"><span class="tg"><b>'+cnt('green')+'</b>Done</span><span class="ty"><b>'+cnt('yellow')+'</b>Partly done</span><span class="tr"><b>'+cnt('red')+'</b>Missed</span>'
+        +'<span><b>'+(scored?inM.filter(function(c){return !c.r;}).length:inM.length)+'</b>'+(scored?'Still to score':'Set')+'</span>'
+        +(tab==='year'?'':'')+'</div></div>';
+      h+='<div class="sheetwrap"><table class="gs">';
+      if(tab==='year'){
+        h+='<thead><tr class="letters"><th class="rn"></th><th>A</th>'+months.map(function(m,i){return '<th>'+col(i+1)+'</th>';}).join('')+'</tr>'
+          +'<tr class="hd"><th class="rn">1</th><th class="lead">Team \u00b7 Leader</th>'+months.map(function(m){ return '<th class="'+(m===prev?'now':(m>cur?'fut':''))+'">'+esc(short(m))+'</th>'; }).join('')+'</tr></thead><tbody>';
+      } else {
+        h+='<thead><tr class="letters"><th class="rn"></th><th>A</th><th>B</th><th>C</th></tr>'
+          +'<tr class="hd"><th class="rn">1</th><th class="lead">Team \u00b7 Leader</th><th class="cm">'+esc(mname(tab))+' commitment</th><th class="st">'+(scored?'Score':'Status')+'</th></tr></thead><tbody>';
+      }
+      var n=1, span=tab==='year'?months.length+1:3;
       bd.teams.forEach(function(t){
-        var had=t.rows.filter(function(r){return r.last;}), done=had.filter(function(r){return r.rating==='green';}).length, lg=logos&&logos[t.name];
-        h+='<div class="team" data-team="'+esc(t.name)+'"><div class="th">'+(lg?'<span class="lg"><img alt="" src="'+esc(lg)+'"></span>':'')
-          +'<div class="info">'+(lg?'':'<div class="k">Organization</div>')+'<span class="nm">'+esc(t.name)+'</span><span class="gl'+(t.goal?'':' unset')+'">'+esc(t.goal||'Goal not set yet')+'</span></div>'
-          +'<span class="pc">'+(had.length?Math.round(done*100/had.length)+'% completed':'No commitments')+'</span></div>'
-          +(t.rows.length?'<div class="colh"><span>Leader \u00b7 '+esc(last)+' commitment</span><span>'+esc(last.slice(0,3))+'</span></div>'+t.rows.map(function(r){ var rated=r.last&&r.rating; return '<div class="pr"'+(rated?' style="background:'+RT[r.rating]+';border-left:4px solid '+RB[r.rating]+'"':'')+'><div style="flex:1;min-width:0"><span class="pn">'+esc(r.name)+'</span>'
-            +'<span class="pt" title="'+esc(r.last||'')+'">'+esc(r.last||'No commitment')+'</span></div>'
-            +(r.last?dot(r.rating):'')+'</div>'; }).join('')
-            :'<div class="pr" style="font-size:13px;font-style:italic;color:#9DAAB8">No leaders on this team yet.</div>')+'</div>';
-      });
-      h+='</div>';
-      h+='<div class="key"><span>'+dot('green')+'Done</span><span>'+dot('yellow')+'Partly done</span><span>'+dot('red')+'Missed</span><span>'+dot('')+'Not scored yet</span></div>';
-      // Capture where each organization's card sits now, so that after the
-      // re-sort we can animate it sliding into its new spot (FLIP), instead
-      // of the list just jumping.
-      var prevRects={};
-      Array.prototype.forEach.call(app.querySelectorAll('.team'),function(el){ prevRects[el.getAttribute('data-team')]=el.getBoundingClientRect(); });
-      app.className='bw'; app.innerHTML=h+'<p class="foot">Updates as scores come in.</p>';
-      requestAnimationFrame(function(){
-        Array.prototype.forEach.call(app.querySelectorAll('.team'),function(el){
-          var old=prevRects[el.getAttribute('data-team')]; if(!old) return;
-          var neu=el.getBoundingClientRect(), dx=old.left-neu.left, dy=old.top-neu.top;
-          if(!dx&&!dy) return;
-          el.style.transition='none'; el.style.transform='translate('+dx+'px,'+dy+'px)';
-          requestAnimationFrame(function(){ el.style.transition='transform .45s cubic-bezier(.2,.7,.3,1)'; el.style.transform=''; });
+        var had=t.rows.map(function(r){return (r.cells||{})[tm];}).filter(function(c){return c&&c.r;}), g=had.filter(function(c){return c.r==='green';}).length;
+        n++; h+='<tr class="band"><th class="rn">'+n+'</th><th colspan="'+span+'"><span class="bn">'+esc(t.name)+'</span>'+(t.goal?'<span class="bg"><em>Team goal</em>'+esc(t.goal)+'</span>':'')
+          +(had.length?'<span class="bp">'+Math.round(g*100/had.length)+'%<i>'+esc(short(tm))+' done</i></span>':'')+'</th></tr>';
+        if(!t.rows.length){ n++; h+='<tr><th class="rn">'+n+'</th><td class="lead empty" colspan="'+span+'">No leaders on this team yet.</td></tr>'; }
+        t.rows.forEach(function(r){
+          n++; var cells=r.cells||{};
+          h+='<tr><th class="rn">'+n+'</th><td class="lead"><b>'+esc(r.name)+'</b>'+(tab==='year'&&cells[prev]?'<small>'+esc(short(prev))+' \u00b7 '+esc(cells[prev].t)+'</small>':'')+'</td>';
+          if(tab==='year'){
+            months.forEach(function(m){ var c=cells[m], k=t.name+'|'+r.name+'|'+m;
+              if(m>cur){ h+='<td class="fut"></td>'; return; }
+              h+='<td class="yc'+(m===prev?' now':'')+(flash[k]?' flash':'')+'" style="'+(c&&c.r?'background:'+FILL[c.r]:'')+'" title="'+esc(c?(c.t+(c.r?' \u2014 '+WORD[c.r]:'')):'No commitment')+'">'+(c?dot(c.r,true):'')+'</td>'; });
+          } else {
+            var c=cells[tab], k=t.name+'|'+r.name+'|'+tab;
+            h+='<td class="cm'+(c?'':' none')+'">'+esc(c?c.t:(tab>cur?'':'No commitment'))+'</td>'
+              +'<td class="st'+(flash[k]?' flash':'')+'" style="'+(c&&c.r?'background:'+FILL[c.r]:'')+'">'+(c?(c.r?dot(c.r)+'<span>'+WORD[c.r]+'</span>':(scored?'<i class="sd sp"></i><span class="wait">Not scored yet</span>':'<span class="wait">Set</span>')):'')+'</td>';
+          }
+          h+='</tr>';
         });
       });
+      h+='</tbody></table></div>';
+      h+='<nav class="tabs" aria-label="Months"><button data-tab="year" class="'+(tab==='year'?'on':'')+'">Year '+esc(yr)+'</button>'
+        +months.map(function(m){ return '<button data-tab="'+m+'" class="'+(tab===m?'on':'')+(m>cur?' later':'')+(m===prev?' scoring':'')+'">'+esc(short(m))+(m.slice(0,4)!==yr?' '+m.slice(2,4):'')+'</button>'; }).join('')
+        +'<span class="upd">Updates live</span></nav>';
+      var sw=app.querySelector('.sheetwrap'), sx=sw?sw.scrollLeft:0, sy=sw?sw.scrollTop:0;
+      app.innerHTML=h;
+      var nw=app.querySelector('.sheetwrap'); if(nw){ nw.scrollLeft=sx; nw.scrollTop=sy; }
+      var on=app.querySelector('.tabs .on'); if(on&&!draw._tabbed){ draw._tabbed=1; try{ on.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){} }
     };
+    app.addEventListener('click',function(e){ var b=e.target.closest('button[data-tab]'); if(!b) return;
+      tab=b.dataset.tab; try{ history.replaceState(null,'','#'+tab); }catch(er){} draw(); });
+    /* A cell whose score just changed is outlined for a few seconds. */
+    var track=function(j){ var now=Date.now(), map={};
+      j.teams.forEach(function(t){ t.rows.forEach(function(r){ Object.keys(r.cells||{}).forEach(function(m){ map[t.name+'|'+r.name+'|'+m]=(r.cells[m].r||'')+'/'+(r.cells[m].t?1:0); }); }); });
+      if(seen) Object.keys(map).forEach(function(k){ if(seen[k]!==map[k]) flash[k]=now; });
+      Object.keys(flash).forEach(function(k){ if(now-flash[k]>5000) delete flash[k]; });
+      seen=map; };
     var pull=function(first){ if(document.hidden&&!first) return;
-      fetch('/api/scoreboard?code='+encodeURIComponent(CODE)+'&v='+encodeURIComponent(V)+(first?'&logos=1':'')).then(function(r){ return r.json().then(function(j){ j._s=r.status; return j; }); })
-        .then(function(j){ if(j.ok){ bd=j; bgone=''; if(j.logos) logos=j.logos; draw(); } else if(j._s===404){ bd=null; bgone=j.error||'This link is not active.'; draw(); } }).catch(function(){}); };
-    app.innerHTML='<div class="bw"><p>Loading\u2026</p></div>'; pull(true); setInterval(function(){ pull(false); },3000); return;
+      fetch('/api/scoreboard?code='+encodeURIComponent(CODE)+'&v='+encodeURIComponent(V)).then(function(r){ return r.json().then(function(j){ j._s=r.status; return j; }); })
+        .then(function(j){ if(j.ok){ track(j); bd=j; bgone=''; draw(); } else if(j._s===404){ bd=null; bgone=j.error||'This link is not active.'; draw(); } }).catch(function(){}); };
+    app.innerHTML='<div class="bw"><p>Loading\u2026</p></div>'; pull(true); setInterval(function(){ pull(false); },3000);
+    setInterval(function(){ if(Object.keys(flash).length) draw(); },1500);
+    return;
   }
   if(!CODE||!T){ gone='This link is not complete. Ask for today\u2019s link.'; render(); return; }
   render();
