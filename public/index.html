@@ -5626,8 +5626,74 @@ sc-if,sc-for{display:none!important}
 
 <sc-if value="{{ hubIsChat }}" hint-placeholder-val="{{ false }}">
 <div>
+<sc-if value="{{ dmShowSwitch }}" hint-placeholder-val="{{ false }}">
+<div role="tablist" aria-label="Chat" style="display:flex;gap:4px;background:#EAF1F8;border-radius:12px;padding:4px;margin:0 0 14px">
+<button role="tab" sc-camel-on-click="{{ onChatSegGroup }}" style="{{ chatSegGroupStyle }}">Group chat<span style="{{ chatSegGroupBadgeStyle }}">{{ chatSegGroupBadge }}</span></button>
+<button role="tab" sc-camel-on-click="{{ onChatSegDm }}" style="{{ chatSegDmStyle }}">Direct messages<span style="{{ chatSegDmBadgeStyle }}">{{ chatSegDmBadge }}</span></button>
+</div>
+</sc-if>
+<sc-if value="{{ dmMeOff }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px;background:#FFF8D6;border:1px solid #F0DC8A;border-radius:12px;padding:11px 12px;margin-bottom:12px">
+<span style="flex:1;min-width:0;font-size:13px;line-height:1.45;color:#6B5600">Your direct messages are off. Nobody can message you, and you can't send.</span>
+<button sc-camel-on-click="{{ onDmTurnOn }}" style="flex:none;background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:9px 13px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#0C2647;cursor:pointer;min-height:40px">Turn on</button>
+</div>
+</sc-if>
+<sc-if value="{{ dmInboxOpen }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;gap:10px;margin:0 0 10px">
+<span style="flex:1;min-width:0;font-weight:900;font-size:17px;color:#0C1B2E">Your messages</span>
+<button sc-camel-on-click="{{ onDmNew }}" style="flex:none;background:#0C2647;color:#FFFFFF;border:none;border-radius:10px;padding:10px 14px;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;min-height:42px">+ New message</button>
+</div>
+<sc-if value="{{ dmEmpty }}" hint-placeholder-val="{{ true }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:22px 16px;text-align:center">
+<p style="margin:0;font-weight:800;font-size:15px;color:#0C1B2E">No direct messages yet</p>
+<p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:#7E8D9C">Tap New message to start a conversation with someone in your group.</p>
+</div>
+</sc-if>
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;overflow:hidden">
+<sc-for list="{{ dmRows }}" as="dr" hint-placeholder-count="0">
+<button sc-camel-on-click="{{ dr.onTap }}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-family:inherit;background:none;border:none;border-bottom:1px solid #EAF1F8;padding:12px 14px;cursor:pointer;min-height:64px">
+<span style="{{ dr.avStyle }}"><sc-if value="{{ dr.hasPhoto }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ dr.photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{ dr.noPhoto }}" hint-placeholder-val="{{ true }}">{{ dr.initials }}</sc-if></span>
+<span style="flex:1;min-width:0">
+<span style="display:flex;align-items:baseline;gap:8px"><span style="flex:1;min-width:0"><span style="{{ dr.nameStyle }}">{{ dr.name }}</span></span><span style="flex:none;font-size:11px;color:#9DAAB8">{{ dr.when }}</span></span>
+<span style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0"><span style="{{ dr.snipStyle }}">{{ dr.snippet }}</span></span><sc-if value="{{ dr.hasUnread }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#D5502B;color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 6px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center">{{ dr.unread }}</span></sc-if></span>
+</span>
+</button>
+</sc-for>
+</div>
+<p style="color:#9DAAB8;font-size:11.5px;line-height:1.55;margin:12px 2px 0">{{ dmNotice }}</p>
+</div>
+</sc-if>
+<sc-if value="{{ dmPickOpen }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;gap:10px;margin:0 0 10px">
+<button sc-camel-on-click="{{ onDmPickBack }}" style="flex:none;background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:9px 13px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#0C2647;cursor:pointer;min-height:40px">&larr; Back</button>
+<span style="flex:1;min-width:0;font-weight:900;font-size:17px;color:#0C1B2E">New message</span>
+</div>
+<input type="search" value="{{ dmPickQ }}" sc-camel-on-change="{{ onDmPickQ }}" placeholder="Search your group by name" aria-label="Search your group by name" style="width:100%;box-sizing:border-box;background:#fff;border:1px solid #C6D4E2;border-radius:11px;padding:12px 13px;font-size:16px;font-family:inherit;margin-bottom:10px">
+<sc-if value="{{ dmPickLoading }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#7E8D9C;margin:10px 2px">Loading your group…</p></sc-if>
+<sc-if value="{{ dmPickNone }}" hint-placeholder-val="{{ false }}"><p style="font-size:13px;color:#7E8D9C;margin:10px 2px">{{ dmPickNoneText }}</p></sc-if>
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:0 12px">
+<sc-for list="{{ dmPickRows }}" as="pr" hint-placeholder-count="0">
+<button sc-camel-on-click="{{ pr.onTap }}" style="{{ pr.rowStyle }}">
+<span style="{{ pr.avStyle }}"><sc-if value="{{ pr.hasPhoto }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ pr.photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{ pr.noPhoto }}" hint-placeholder-val="{{ true }}">{{ pr.initials }}</sc-if></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:15px;color:#0C1B2E">{{ pr.name }}</span><sc-if value="{{ pr.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:12px;color:#7E8D9C;margin-top:2px">{{ pr.sub }}</span></sc-if></span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ dmConvOpen }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px;margin:0 0 10px">
+<button sc-camel-on-click="{{ onDmBack }}" aria-label="All messages" style="flex:none;background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:9px 13px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#0C2647;cursor:pointer;min-height:40px">&larr; All</button>
+<span style="{{ dmWith.avStyle }}"><sc-if value="{{ dmWith.hasPhoto }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ dmWith.photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{ dmWith.noPhoto }}" hint-placeholder-val="{{ true }}">{{ dmWith.initials }}</sc-if></span>
+<span style="flex:1;min-width:0;font-weight:900;font-size:16px;line-height:1.25;color:#0C1B2E">{{ dmWithName }}</span>
+</div>
+</sc-if>
+<sc-if value="{{ chatGroupMode }}" hint-placeholder-val="{{ true }}">
 <p style="color:#37475C;font-size:13px;line-height:1.6;margin:0 0 10px">Group chat for everyone in {{ hubOrgName }}. Be kind — everyone here sees this.</p>
 <p style="color:#9DAAB8;font-size:11.5px;line-height:1.5;margin:0 0 12px">Hold a message to react or reply &middot; swipe it sideways to quote it.</p>
+</sc-if>
 <sc-if value="{{ hasPinned }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:flex-start;gap:10px;background:#FFF8D6;border:1px solid #F0DC8A;border-radius:12px;padding:11px 12px;margin-bottom:10px">
 <span style="flex:none;font-size:14px;line-height:1.3">📌</span>
@@ -5643,9 +5709,13 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ never }}" hint-placeholder-val="{{ false }}">
 <button sc-camel-on-click="{{ onJumpUnread }}" style="width:100%;background:#0C2647;color:#FFFFFF;border:none;border-radius:10px;padding:10px;font-family:inherit;font-weight:900;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;margin-bottom:10px;min-height:42px">{{ unreadJumpLabel }} ↓</button>
 </sc-if>
+<sc-if value="{{ chatRoomOn }}" hint-placeholder-val="{{ true }}">
 <div ref="{{ chatScrollRef }}" style="{{ chatPaneStyle }}">
-<sc-if value="{{ chatEmpty }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ chatGroupEmpty }}" hint-placeholder-val="{{ true }}">
 <p style="text-align:center;font-size:13px;color:#7E8D9C;font-style:italic;margin:22px 0">No messages yet — say hello.</p>
+</sc-if>
+<sc-if value="{{ dmConvEmpty }}" hint-placeholder-val="{{ false }}">
+<p style="text-align:center;font-size:13px;color:#7E8D9C;font-style:italic;margin:22px 0">{{ dmConvStartText }}</p>
 </sc-if>
 <sc-for list="{{ chatBubbles }}" as="cm" hint-placeholder-count="0">
 <sc-if value="{{ cm.showDay }}" hint-placeholder-val="{{ false }}">
@@ -5694,7 +5764,9 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ cm.onToggleMenu }}" title="More" style="{{ cm.dotStyle }}">⋯</button>
 <sc-if value="{{ cm.menuOpen }}" hint-placeholder-val="{{ false }}">
 <div style="{{ cm.menuStyle }}">
+<sc-if value="{{ cm.canReply }}" hint-placeholder-val="{{ true }}">
 <button sc-camel-on-click="{{ cm.onReply }}" style="{{ cm.replyStyle }}">Reply</button>
+</sc-if>
 <button sc-camel-on-click="{{ cm.onCopy }}" style="{{ cm.copyStyle }}">Copy</button>
 <sc-if value="{{ cm.canEdit }}" hint-placeholder-val="{{ false }}">
 <button sc-camel-on-click="{{ cm.onEdit }}" style="{{ cm.editStyle }}">Edit</button>
@@ -5727,12 +5799,14 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 </div>
 </sc-if>
+<sc-if value="{{ cm.hasQuick }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ cm.menuOpen }}" hint-placeholder-val="{{ false }}">
 <div style="flex:none;display:flex;flex-wrap:nowrap;gap:4px;margin-top:6px;background:#fff;border:1px solid #DCE6F0;border-radius:999px;padding:5px 8px">
 <sc-for list="{{ cm.quick }}" as="qk" hint-placeholder-count="5">
 <button sc-camel-on-click="{{ qk.onTap }}" style="flex:none;width:32px;height:32px;background:transparent;border:none;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;font-family:inherit">{{ qk.ch }}</button>
 </sc-for>
 </div>
+</sc-if>
 </sc-if>
 </div>
 </div>
@@ -5768,6 +5842,13 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 </div>
 </sc-if>
+<sc-if value="{{ dmBlocked }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px;background:#FFFFFF;border-radius:14px;padding:11px 13px;min-height:48px">
+<span style="flex:1;min-width:0;font-size:13px;line-height:1.45;color:#37475C">{{ dmBlockedText }}</span>
+<sc-if value="{{ dmBlockedCanTurnOn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ onDmTurnOn }}" style="flex:none;background:#fff;border:1px solid #DCE6F0;border-radius:10px;padding:9px 13px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#0C2647;cursor:pointer;min-height:40px">Turn on</button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ chatCanType }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;gap:7px;align-items:center;width:100%">
 <div style="flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;gap:1px;background:#FFFFFF;border-radius:25px;padding:5px 5px 5px 3px;min-height:48px;box-shadow:0 1px .5px rgba(0,0,0,.08)">
 <button sc-camel-on-click="{{ onToggleEmoji }}" title="Emoji" style="flex:none;width:40px;height:40px;border:none;background:transparent;border-radius:50%;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center">
@@ -5792,7 +5873,9 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 </button>
 </div>
+</sc-if>
 </div>
+</sc-if>
 
 </div>
 </sc-if>
@@ -6223,6 +6306,13 @@ sc-if,sc-for{display:none!important}
 </sc-if>
 
 
+<sc-if value="{{ dmProfileShow }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:16px;margin-bottom:12px">
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Direct messages</div>
+<p style="margin:6px 0 0;font-size:13.5px;color:#0C1B2E;line-height:1.55">Let people in your group send you private messages. Turn this off and nobody can message you, and you can't send any.</p>
+<button sc-camel-on-click="{{ onToggleDm }}" role="switch" aria-checked="{{ dmAria }}" style="display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;background:#F6F9FC;border:1.5px solid #DCE6F0;border-radius:11px;padding:12px 13px;font-family:inherit;text-align:left;cursor:pointer;min-height:52px"><span style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ dmSwitchLabel }}</span><span style="display:block;font-size:12px;color:#7E8D9C;margin-top:2px">{{ dmSwitchSub }}</span></span><span style="{{ dmTrackStyle }}"><span style="{{ dmKnobStyle }}"></span></span></button>
+</div>
+</sc-if>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:16px;margin-bottom:12px">
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Notifications</div>
 <p style="margin:6px 0 0;font-size:13.5px;color:#0C1B2E;line-height:1.55">Get new sessions, check-ins and team messages on your lock screen.</p>
@@ -7296,6 +7386,7 @@ Or upload an image
 <p style="font-size:12px;line-height:1.55;color:#7E8D9C;margin:7px 0 0">Sets the header, the score ring and the primary buttons for everyone in this organization.</p>
 <div style="margin-top:14px">
 <button sc-camel-on-click="{{ o.onToggleChat }}" style="{{ o.chatStyle }}">{{ o.chatLabel }}</button>
+<button sc-camel-on-click="{{ o.onToggleDm }}" style="{{ o.dmStyle }}">{{ o.dmLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleCompleted }}" style="{{ o.completedStyle }}">{{ o.completedLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleMap }}" style="{{ o.mapStyle }}">{{ o.mapLabel }}</button>
 <button sc-camel-on-click="{{ o.onToggleCal }}" style="{{ o.calStyle }}">{{ o.calLabel }}</button>
@@ -7356,6 +7447,42 @@ Or upload an image
 </div>
 </sc-for>
 <button sc-camel-on-click="{{ o.chatAdmin.onClear }}" style="margin-top:12px;background:#fff;border:1px solid #F0C9BE;border-radius:9px;padding:10px 14px;font-family:inherit;font-weight:800;font-size:12px;color:#8F2D13;cursor:pointer">Delete every message</button>
+</sc-if>
+</div>
+</sc-if>
+<button sc-camel-on-click="{{ o.sec.dms.onToggle }}" style="{{ o.sec.dms.rowStyle }}"><span style="flex:1;min-width:0;text-align:left">Direct messages report</span><span style="flex:none;color:#9DAAB8">{{ o.sec.dms.caret }}</span></button>
+<sc-if value="{{ o.sec.dms.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding:4px 0 10px">
+<p style="font-size:12px;color:#9DAAB8;line-height:1.5;margin:10px 0 10px">Every direct message between members of this organization, newest first. Members are told the Jadin | Jones team can review direct messages. Deleting one removes it for both people and cannot be undone.</p>
+<sc-if value="{{ o.dmAdmin.loading }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:12.5px;color:#7E8D9C;margin:0 0 10px">Loading…</p>
+</sc-if>
+<sc-if value="{{ o.dmAdmin.empty }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:12.5px;color:#7E8D9C;margin:0 0 10px">No direct messages in this organization yet.</p>
+</sc-if>
+<sc-if value="{{ o.dmAdmin.hasRows }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px;margin:0 0 8px">
+<span style="flex:1;min-width:0;font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">{{ o.dmAdmin.countNote }}</span>
+<button sc-camel-on-click="{{ o.dmAdmin.onRefresh }}" style="flex:none;background:#fff;border:1px solid #DCE6F0;border-radius:8px;padding:7px 11px;font-family:inherit;font-weight:700;font-size:11.5px;color:#0C2647;cursor:pointer">Refresh</button>
+</div>
+<input type="search" value="{{ o.dmAdmin.q }}" sc-camel-on-change="{{ o.dmAdmin.onQ }}" placeholder="Search by name or words" style="width:100%;box-sizing:border-box;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 11px;font-size:14px;font-family:inherit;margin-bottom:6px">
+<sc-if value="{{ o.dmAdmin.noMatch }}" hint-placeholder-val="{{ false }}">
+<p style="font-size:12.5px;color:#7E8D9C;margin:6px 0">No messages match that search.</p>
+</sc-if>
+<sc-for list="{{ o.dmAdmin.rows }}" as="dmr" hint-placeholder-count="4">
+<div style="display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #EAF1F8">
+<div style="flex:1;min-width:0">
+<div style="font-size:11.5px;color:#7E8D9C"><b style="color:#0C1B2E;font-weight:800">{{ dmr.who }}</b> · {{ dmr.when }}</div>
+<sc-if value="{{ dmr.hasBody }}" hint-placeholder-val="{{ true }}">
+<div style="font-size:13px;line-height:1.45;color:#0C1B2E;margin-top:3px;white-space:pre-wrap;word-break:break-word">{{ dmr.body }}</div>
+</sc-if>
+<sc-if value="{{ dmr.hasPhoto }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ dmr.onPhoto }}" style="display:inline-block;margin-top:3px;background:none;border:none;padding:0;font-family:inherit;font-size:12px;font-weight:700;color:#0C2647;text-decoration:underline;cursor:pointer">View photo</button>
+</sc-if>
+</div>
+<button sc-camel-on-click="{{ dmr.onDelete }}" style="flex:none;background:#fff;border:1px solid #F0C9BE;border-radius:8px;padding:7px 11px;font-family:inherit;font-weight:800;font-size:11.5px;color:#8F2D13;cursor:pointer">Delete</button>
+</div>
+</sc-for>
 </sc-if>
 </div>
 </sc-if>
@@ -12182,7 +12309,7 @@ class Component extends DCLogic {
     this.stopVerifyWatch();
     (this._zoomLock||[]).forEach(([n,fn,opt])=>document.removeEventListener(n,fn,opt));
     this._zoomLock=null;
-    this.stopChat(); this.stopPeerWatch(); }
+    this.stopChat(); this.stopDm(); this.stopPeerWatch(); }
   // Roll the day over at local midnight without a reload, and re-check whenever
   // the app comes back to the foreground (phones suspend timers when backgrounded).
   /* Raised a beat after the app settles, so it never lands mid-navigation, and
@@ -13484,6 +13611,17 @@ class Component extends DCLogic {
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()) this.openSb();
+      return;
+    } else if(go.indexOf('dm:')===0){
+      /* A direct message: dm:CODE:IDKEY opens that conversation, switching
+         group first for someone who is in several. */
+      const parts=go.split(':'), c2=parts[1]||'', who=parts[2]||'';
+      const tryIt=n=>{
+        const g=(this.state.myGroups||[]).find(x=>x.code===c2);
+        if(g){ this._afterSwitch={view:'hub',tab:'chat',hubTab:'chat',chatMode:'dm',dmWith:who}; this.switchGroup(g); }
+        else if(n>0) setTimeout(()=>tryIt(n-1),500);
+      };
+      if(c2&&c2!==this.state.code) tryIt(12); else if(this.dmOn()) this.openDm(who);
       return;
     } else if(go.indexOf('chat:')===0){
       /* The daily chat email's button: chat:CODE. Opens that group's chat,
@@ -15351,6 +15489,124 @@ class Component extends DCLogic {
     this._chatUnsub=()=>{ stopped=true; clearTimeout(this._chatPoll); };
   }
   stopChat(){ if(this._chatUnsub){ this._chatUnsub(); this._chatUnsub=null; } }
+  /* ---- Direct messages ----
+     One person to one person inside a group. The server (/api/members,
+     dm-send) writes every message after checking both people are in the
+     group and both have direct messages on; the app only listens. Each
+     member's own switch is dmprefs/{email}. Off: they can neither send nor
+     receive. The Studio's report reads every conversation, and members are
+     told so on the Direct messages screen. */
+  dmOn(o){ o=o||this.state.org;
+    return !!(o&&o.dmEnabled===true)&&this.chatOn()&&!this.isTT(); }
+  dmConvId(a,b){ return (this.state.code||'')+'__'+[a,b].sort().join('__'); }
+  myEmailLower(){ return String(this.state.email||currentUserEmail()||'').trim().toLowerCase(); }
+  startDm(code){
+    this.stopDm();
+    if(this._dmCode!==code){ this._dmCode=code; this.setState({dmList:[]}); }
+    if(!this.dmOn()){ this.setState({dmList:[]}); return; }
+    const db=fb(), em=this.myEmailLower();
+    if(!db||!em) return;
+    db.collection('dmprefs').doc(em).get()
+      .then(d=>this.setState({dmOff:!!(d.exists&&(d.data()||{}).off===true)}))
+      .catch(e=>console.error('dmprefs',e));
+    let seen=null;
+    this._dmUnsub=db.collection('dms').where('participants','array-contains',em).onSnapshot(q=>{
+      const me=this.state.idkey;
+      const list=q.docs.map(d=>Object.assign({id:d.id},d.data()||{}))
+        .filter(c=>c.code===code&&Array.isArray(c.idkeys))
+        .sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
+      const ids=new Set();
+      list.forEach(c=>(c.messages||[]).forEach(m=>m&&ids.add(c.id+'/'+m.id)));
+      if(seen){
+        list.forEach(c=>(c.messages||[]).forEach(m=>{
+          if(!m||seen.has(c.id+'/'+m.id)||m.from===me) return;
+          if(this.dmLooking(m.from)&&document.visibilityState==='visible') return;
+          const nm=(c.names||{})[m.from]||'Someone';
+          this.feedToast(nm+' sent you a message',{id:'dm-'+m.id,body:m.body||'Sent a photo',go:'dm:'+code+':'+m.from});
+        }));
+      }
+      seen=ids;
+      this.setState({dmList:list},()=>{ if(this.dmLooking()){ this.markDmSeen(); this.scrollChat(true); } });
+    },err=>console.error('dms',err));
+  }
+  stopDm(){ if(this._dmUnsub){ this._dmUnsub(); this._dmUnsub=null; } }
+  /* On the conversation with `who` (or any conversation, without it). */
+  dmLooking(who){ const s=this.state;
+    return s.view==='hub'&&s.hubTab==='chat'&&s.chatMode==='dm'&&!!s.dmWith&&(!who||s.dmWith===who); }
+  dmConv(other){ const s=this.state; const id=this.dmConvId(s.idkey,other);
+    return (s.dmList||[]).find(c=>c.id===id)||null; }
+  openDm(idkey){
+    if(!idkey) return;
+    this.setState({view:'hub',tab:'chat',hubTab:'chat',chatMode:'dm',dmWith:idkey,dmPick:false,dmPickQ:'',
+      chatDraft:'',chatImage:null,chatReply:null,chatEditing:null,chatMenu:'',emojiOpen:false},
+      ()=>{ this.markDmSeen(); this.scrollChat(true); });
+    if(!(this.state.members||[]).length) this.loadMembers(this.state.code);
+    try{ window.scrollTo(0,0); }catch(e){}
+  }
+  setChatMode(mode){
+    this.setState({chatMode:mode,dmWith:'',dmPick:false,chatDraft:'',chatImage:null,chatReply:null,chatEditing:null,chatMenu:''},
+      ()=>{ if(mode==='group'){ this.markSeen('chat'); this.scrollChat(true); } });
+    if(mode==='dm') this.loadMembers(this.state.code);
+  }
+  markDmSeen(){
+    const s=this.state, r=s.resp; if(!s.dmWith||!r) return;
+    const c=this.dmConv(s.dmWith); if(!c) return;
+    const seen=Object.assign({},r.dmSeen||{});
+    if((seen[c.id]||0)>=(c.lastAt||0)) return;
+    seen[c.id]=Math.max(Date.now(),c.lastAt||0);
+    r.dmSeen=seen; this.setState({resp:r}); this.saveResp();
+  }
+  dmUnreadIn(c){ const s=this.state, at=((s.resp&&s.resp.dmSeen)||{})[c.id]||0;
+    return (c.messages||[]).filter(m=>m&&m.from!==s.idkey&&(m.createdAt||0)>at).length; }
+  dmUnread(){ if(!this.dmOn()) return 0;
+    return (this.state.dmList||[]).reduce((n,c)=>n+this.dmUnreadIn(c),0); }
+  async sendDm(){
+    const s=this.state, text=(s.chatDraft||'').trim(), pic=s.chatImage||null, to=s.dmWith;
+    if(!to||(!text&&!pic)||s.chatSending) return;
+    if(s.dmOff){ this.toast('Your direct messages are off. Turn them on to send.',true); return; }
+    this.setState({chatSending:true,chatDraft:'',chatImage:null,emojiOpen:false});
+    if(this._chatBox){ this._chatBox.style.height='24px'; this._chatBox.style.overflowY='hidden'; }
+    const r=await this.membersPost({action:'dm-send',code:s.code,to,body:text,imageUrl:pic});
+    this.setState({chatSending:false});
+    if(!r.ok){ this.setState({chatDraft:text,chatImage:pic});
+      this.toast(r.error||'Could not send — check your connection',true); return; }
+    /* Show it at once; the listener brings the stored copy a moment later. */
+    const id=r.id||this.dmConvId(s.idkey,to);
+    const list=(this.state.dmList||[]).slice();
+    let c=list.find(x=>x.id===id);
+    if(!c){ c={id,code:s.code,idkeys:[s.idkey,to].sort(),names:{},messages:[]}; list.unshift(c); }
+    if(r.message&&!(c.messages||[]).some(m=>m.id===r.message.id)){
+      c.messages=(c.messages||[]).concat([r.message]); c.lastAt=r.message.createdAt; c.lastFrom=s.idkey;
+      c.lastBody=text||'Photo'; }
+    this.setState({dmList:list},()=>{ this.markDmSeen(); this.scrollChat(true); });
+  }
+  async deleteDm(convId,msgId,code){
+    const r=await this.membersPost({action:'dm-delete',code:code||this.state.code,id:convId,msgId});
+    if(!r.ok){ this.toast(r.error||'Could not delete that message',true); return false; }
+    this.toast('Message deleted'); return true;
+  }
+  async setDmOff(off){
+    const db=fb(), em=this.myEmailLower();
+    if(!db||!em||this.state.dmBusy) return;
+    this.setState({dmBusy:true});
+    try{
+      await db.collection('dmprefs').doc(em).set({off:!!off,updatedAt:Date.now()});
+      this.setState({dmOff:!!off,dmBusy:false});
+      this.toast(off?'Direct messages are off. Nobody can message you, and you cannot send.':'Direct messages are on');
+    }catch(e){ console.error('setDmOff',e); this.setState({dmBusy:false}); this.toast('Could not change that — check your connection',true); }
+  }
+  /* Studio: every direct message in one group, newest first. */
+  loadOrgDms(code,again){
+    this._orgDmBusy=this._orgDmBusy||{};
+    if(this._orgDmBusy[code]&&!again) return;
+    this._orgDmBusy[code]=true;
+    const done=v=>{ this._orgDmBusy[code]=false;
+      this.setState({orgDms:Object.assign({},this.state.orgDms||{},{[code]:v})}); };
+    const db=fb(); if(!db){ done([]); return; }
+    db.collection('dms').where('code','==',code).get()
+      .then(q=>done(q.docs.map(d=>Object.assign({id:d.id},d.data()||{}))))
+      .catch(e=>{ console.error('loadOrgDms',e); done([]); this.toast('Could not load direct messages',true); });
+  }
   /* One writer for every in-place change to a message — a reaction, a pin.
      Reads the list, changes the one message, writes it back whole, so two
      people acting at once cannot clobber each other. */
@@ -15438,6 +15694,7 @@ class Component extends DCLogic {
   cancelChatEdit(){ this.setState({chatEditing:null,chatDraft:''});
     if(this._chatBox){ this._chatBox.style.height='24px'; this._chatBox.style.overflowY='hidden'; } }
   async sendChat(){
+    if(this.dmLooking()) return this.sendDm();
     const s=this.state, text=(s.chatDraft||'').trim();
     if(s.chatEditing){ return this.saveChatEdit(s.chatEditing.id,text); }
     const pic=s.chatImage||null;
@@ -15842,7 +16099,7 @@ class Component extends DCLogic {
   }
   afterLeaderIn(code){
     this.resumePush().catch(()=>{});
-    this.loadFeeds(code); this.startChat(code); this.watchFeeds(code); this.startReleaseWatch();
+    this.loadFeeds(code); this.startChat(code); this.startDm(code); this.watchFeeds(code); this.startReleaseWatch();
     this.loadCoachDoc(code,this.state.idkey).catch(()=>{});
     this.loadMyGroups(this.state.email).catch(()=>{});
     if(this.isClientCoach()) this.loadCoachClients(code).catch(()=>{});
@@ -16182,7 +16439,7 @@ class Component extends DCLogic {
     if(!ok){ this._signingOut=false; this.toast('Could not sign out. Try again.',true); }
   }
   signOut(){ this._editUnlocked=false; this._mineSubscribed=undefined; try{ localStorage.removeItem('jj_session'); }catch(e){}
-    this.stopFeedWatch(); this.stopChat(); this.stopReleaseWatch(); clearTimeout(this._fiveSTimer);
+    this.stopFeedWatch(); this.stopChat(); this.stopDm(); this.stopReleaseWatch(); clearTimeout(this._fiveSTimer);
     /* The previous account's nudges must not fire for whoever signs in next. */
     clearTimeout(this._deepT); (this._actT||[]).forEach(t=>clearTimeout(t)); this._actT=[];
     let known=null; try{ known=JSON.parse(localStorage.getItem('jj_known_leader')||'null'); }catch(e){}
@@ -17992,7 +18249,7 @@ class Component extends DCLogic {
     this._justJoined=false;
     try{ localStorage.setItem('jj_session',JSON.stringify({role:'leader',code,idkey,name:rec.name,email:rec.email,product:'tt'})); }catch(e){}
     // Leaving a Playbook program for this one: its live listeners stop.
-    try{ this.stopFeedWatch(); this.stopChat(); this.stopReleaseWatch(); clearTimeout(this._fiveSTimer); }catch(e){}
+    try{ this.stopFeedWatch(); this.stopChat(); this.stopDm(); this.stopReleaseWatch(); clearTimeout(this._fiveSTimer); }catch(e){}
     this.setState({booting:false,role:'leader',view:'tthome',tab:'lessons',org,program:null,resp:null,code,idkey,
       name:rec.name,email:rec.email,ttRec:rec,ttProg:rec.progress||{},ttLib:lib&&Array.isArray(lib.lessons)?lib:null,
       previewMode:false,ttDemo:false,drafts:{}},()=>{ this.loadMyGroups(rec.email).catch(()=>{}); });
@@ -22258,7 +22515,11 @@ class Component extends DCLogic {
 
     v.chatScrollRef=this.chatRef();
     {
-      const onChat=s.view==='hub'&&s.hubTab==='chat'&&this.chatOn();
+      const onChat0=s.view==='hub'&&s.hubTab==='chat'&&this.chatOn();
+      /* Direct messages: the inbox has no thread or field; a conversation
+         uses the same room as the group chat. */
+      const dmMode0=onChat0&&this.dmOn()&&s.chatMode==='dm';
+      const onChat=onChat0&&(!dmMode0||!!s.dmWith);
       const W3=!!s.wide;
       v.chatDocked=onChat;
       v.showContactJJ=v.showTabs&&!onChat;
@@ -22288,17 +22549,23 @@ class Component extends DCLogic {
        Newest at the bottom, an unread line where they last looked, and every
        message carrying its own reactions, reply and menu. */
     {
-      const all=(s.chatMsgs||[]).slice().sort((x,y)=>(x.createdAt||0)-(y.createdAt||0));
+      /* In a direct message the room shows that conversation, with only Copy
+         and (your own) Delete: no reactions, replies, pins or edits. */
+      const dmView=this.dmOn()&&s.chatMode==='dm'&&!!s.dmWith;
+      const dmC=dmView?this.dmConv(s.dmWith):null;
+      const dmMsgs=dmC?(dmC.messages||[]).filter(Boolean).map(m=>({id:m.id,authorIdkey:m.from,
+        authorName:(dmC.names||{})[m.from]||'',body:m.body||'',imageUrl:m.imageUrl||null,createdAt:m.createdAt||0})):[];
+      const all=(dmView?dmMsgs:(s.chatMsgs||[])).slice().sort((x,y)=>(x.createdAt||0)-(y.createdAt||0));
       const seenAt=Number((s.seen&&s.seen.chat)||0);
-      const firstUnread=all.find(m=>(m.createdAt||0)>seenAt&&m.authorIdkey!==s.idkey);
-      const unreadCount=all.filter(m=>(m.createdAt||0)>seenAt&&m.authorIdkey!==s.idkey).length;
-      const QUICK=['👍','🔥','💪','🙌','✅'];
-      const pinned=all.find(m=>m.pinned)||null;
+      const firstUnread=dmView?null:all.find(m=>(m.createdAt||0)>seenAt&&m.authorIdkey!==s.idkey);
+      const unreadCount=dmView?0:all.filter(m=>(m.createdAt||0)>seenAt&&m.authorIdkey!==s.idkey).length;
+      const QUICK=dmView?[]:['👍','🔥','💪','🙌','✅'];
+      const pinned=dmView?null:(all.find(m=>m.pinned)||null);
       v.hasPinned=!!pinned;
       v.pinnedWho=pinned?(pinned.authorName||'Someone'):'';
       v.pinnedBody=pinned?(pinned.body||'Photo'):'';
       v.onUnpin=()=>{ if(pinned) this.pinChatMsg(pinned.id); };
-      v.canPin=(s.role==='admin'||!!s.previewMode||this.isClientCoach());
+      v.canPin=!dmView&&(s.role==='admin'||!!s.previewMode||this.isClientCoach());
       const dayKey=ts=>{ const d=new Date(ts||0);
         return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(); };
       const dayLabel=ts=>{ const d=new Date(ts||0), n=new Date();
@@ -22347,14 +22614,16 @@ class Component extends DCLogic {
           unreadLabel:unreadCount+' new',
           /* Your own message, or any message for a program admin, whether
              they came in through the Studio or signed in as a member. */
-          canDelete:(s.role==='admin'||!!s.previewMode||mine||isAdminEmail(s.email)),
-          onDelete:()=>{ if(window.confirm(mine?'Delete your message?':'Delete this message for everyone?')) this.deleteChatMsgX(s.code,m.id); },
+          canDelete:dmView?(mine||isAdminEmail(s.email)):(s.role==='admin'||!!s.previewMode||mine||isAdminEmail(s.email)),
+          onDelete:()=>{ if(dmView){ if(dmC&&window.confirm('Delete this message? It goes for both of you.')) this.deleteDm(dmC.id,m.id); return; }
+            if(window.confirm(mine?'Delete your message?':'Delete this message for everyone?')) this.deleteChatMsgX(s.code,m.id); },
+          canReply:!dmView, hasQuick:!dmView,
           delStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           onReply:()=>this.setState({chatReply:{id:m.id,who:m.authorName||'Teammate',body:m.body||'Photo'}}),
           replyStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           onCopy:()=>this.copyText('Message',m.body||''),
           /* Only the person who wrote it can change the words. */
-          canEdit:mine&&!isPrompt&&!!String(m.body||'').trim(),
+          canEdit:!dmView&&mine&&!isPrompt&&!!String(m.body||'').trim(),
           onEdit:()=>{ this.setState({chatEditing:{id:m.id},chatDraft:m.body||'',chatReply:null,chatImage:null,chatMenu:''},()=>{
               const b=this._chatBox; if(b){ b.focus(); this.growChatBox(b); try{ b.setSelectionRange(b.value.length,b.value.length); }catch(err){} } }); },
           editStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
@@ -22384,7 +22653,7 @@ class Component extends DCLogic {
             const face=faceBy[m.authorIdkey]||'';
             return {
               initials:ini, hasPhoto:!!face, noPhoto:!face, photo:face||BLANK_IMG,
-              showAvatar:!mine&&!isPrompt,
+              showAvatar:!mine&&!isPrompt&&!dmView,
               avatarStyle:'flex:none;width:30px;height:30px;border-radius:50%;display:flex;'
                 +'align-items:center;justify-content:center;font-weight:900;font-size:11px;'
                 +'color:#FFFFFF;margin-top:2px;overflow:hidden;background:'+(face?'#EAF1F8':col),
@@ -22406,7 +22675,7 @@ class Component extends DCLogic {
               /* Sent, delivered, read — grey, grey-grey, then blue. Read means
                  somebody else's last-seen stamp is past this message. */
               ...(()=>{
-                if(!mine||isPrompt) return {showTick:false,tick:'',tickStyle:'display:none'};
+                if(!mine||isPrompt||dmView) return {showTick:false,tick:'',tickStyle:'display:none'};
                 const read=(v.chatSeenAt||0)>=(m.createdAt||0);
                 const delivered=!!m.id;
                 return {showTick:true,
@@ -22420,7 +22689,7 @@ class Component extends DCLogic {
               spacerStyle:'display:inline-block;width:'+((mine?62:40)+(m.editedAt?40:0))+'px;height:1px'
             };
           })(),
-          showWho:!mine&&!isPrompt, hasImage:!!m.imageUrl, imageUrl:m.imageUrl||BLANK_IMG,
+          showWho:!mine&&!isPrompt&&!dmView, hasImage:!!m.imageUrl, imageUrl:m.imageUrl||BLANK_IMG,
           showDay:newDay, dayLabel:dayLabel(m.createdAt),
           rowStyle:'display:flex;flex-direction:column;align-items:'+(mine?'flex-end':'flex-start')
             +';margin-bottom:'+(runStart?'3px':'3px')+';margin-top:'+(runStart&&mi?'9px':'0')
@@ -22453,7 +22722,7 @@ class Component extends DCLogic {
             const dx=tt.clientX-this._press.x, dy=tt.clientY-this._press.y;
             if(Math.abs(dx)>10||Math.abs(dy)>10) this._press.moved=true;
             /* A short pull toward the middle of the screen means reply. */
-            if(Math.abs(dy)<26&&(mine?dx<-52:dx>52)){
+            if(!dmView&&Math.abs(dy)<26&&(mine?dx<-52:dx>52)){
               clearTimeout(this._pressT); this._press=null;
               this.setState({chatReply:{id:m.id,who:m.authorName||'Teammate',
                 body:m.body||'Photo'},chatMenu:''});
@@ -22479,6 +22748,82 @@ class Component extends DCLogic {
         if(el&&el.parentElement) el.parentElement.scrollTop=el.offsetTop-60; };
     }
     v.chatEmpty=!v.chatBubbles.length;
+    /* ---- Direct messages: the switch at the top of Chat, the inbox, the
+       new-message picker and the conversation's header. ---- */
+    {
+      const onChatTab=s.view==='hub'&&s.hubTab==='chat'&&this.chatOn();
+      const dmOn=this.dmOn(), dmMode=onChatTab&&dmOn&&s.chatMode==='dm';
+      v.dmShowSwitch=onChatTab&&dmOn;
+      v.chatGroupMode=!dmMode;
+      v.dmInboxOpen=dmMode&&!s.dmWith&&!s.dmPick;
+      v.dmPickOpen=dmMode&&!s.dmWith&&!!s.dmPick;
+      v.dmConvOpen=dmMode&&!!s.dmWith;
+      v.chatRoomOn=!dmMode||!!s.dmWith;
+      const seg=on=>'position:relative;flex:1;border:none;border-radius:9px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;min-height:42px;background:'+(on?'#0C2647':'transparent')+';color:'+(on?'#FFFFFF':'#5B6B82');
+      const badge=n=>n>0?'position:absolute;top:-6px;right:-2px;background:#D5502B;color:#FFFFFF;border-radius:999px;min-width:17px;height:17px;padding:0 4px;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center':'display:none';
+      const nGroup=this.unreadChat(), nDm=this.dmUnread();
+      v.chatSegGroupStyle=seg(!dmMode); v.chatSegDmStyle=seg(dmMode);
+      v.chatSegGroupBadge=nGroup>9?'9+':String(nGroup); v.chatSegGroupBadgeStyle=badge(dmMode?nGroup:0);
+      v.chatSegDmBadge=nDm>9?'9+':String(nDm); v.chatSegDmBadgeStyle=badge(dmMode&&!s.dmWith?0:nDm);
+      v.onChatSegGroup=()=>{ if(dmMode) this.setChatMode('group'); };
+      v.onChatSegDm=()=>{ if(!dmMode||s.dmWith||s.dmPick) this.setChatMode('dm'); };
+      v.dmNotice='Messages here are between you and one other person in '+(v.hubOrgName||'your group')+'. The Jadin | Jones team can review direct messages to keep the community safe.';
+      v.dmMeOff=dmMode&&!!s.dmOff;
+      v.onDmTurnOn=()=>this.setDmOff(false);
+      const byKey={}; (s.members||[]).forEach(m=>{ if(m&&m.idkey) byKey[m.idkey]=m; });
+      const PAL=['#C2185B','#1565C0','#2E7D32','#6A1B9A','#EF6C00','#00838F','#AD1457','#4527A0'];
+      const face=(name,photo)=>{ const nm=String(name||'Member');
+        let h=0; for(let k=0;k<nm.length;k++) h=(h*31+nm.charCodeAt(k))>>>0;
+        return {initials:nm.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?',
+          hasPhoto:!!photo, noPhoto:!photo, photo:photo||BLANK_IMG,
+          avStyle:'flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#FFFFFF;background:'+(photo?'#EAF1F8':PAL[h%PAL.length])}; };
+      const when=t=>{ if(!t) return ''; const d=new Date(t), n=new Date();
+        if(d.toDateString()===n.toDateString()) return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+        return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
+      v.dmRows=(s.dmList||[]).filter(c=>(c.messages||[]).length).map(c=>{
+        const other=(c.idkeys||[]).find(k=>k!==s.idkey)||'';
+        const m=byKey[other]||{};
+        const name=m.name||(c.names||{})[other]||'Member';
+        const un=this.dmUnreadIn(c);
+        return Object.assign(face(name,m.avatar),{name, when:when(c.lastAt),
+          snippet:(c.lastFrom===s.idkey?'You: ':'')+(c.lastBody||''),
+          hasUnread:un>0, unread:un>9?'9+':String(un),
+          nameStyle:'display:block;font-size:15px;line-height:1.3;color:#0C1B2E;font-weight:'+(un?'900':'700'),
+          snipStyle:'display:block;font-size:13px;line-height:1.4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:'+(un?'#0C1B2E':'#7E8D9C')+';font-weight:'+(un?'700':'400'),
+          onTap:()=>this.openDm(other)}); });
+      v.dmEmpty=!v.dmRows.length;
+      v.onDmNew=()=>{ this.setState({dmPick:true,dmPickQ:''}); this.loadMembers(s.code); };
+      v.dmNewDisabled=!!s.dmOff;
+      v.dmPickQ=s.dmPickQ||'';
+      v.onDmPickQ=e=>this.setState({dmPickQ:e.target.value});
+      v.onDmPickBack=()=>this.setState({dmPick:false,dmPickQ:''});
+      const q=String(s.dmPickQ||'').trim().toLowerCase();
+      v.dmPickRows=(s.members||[]).filter(m=>m&&m.idkey&&m.name&&m.idkey!==s.idkey&&(!q||String(m.name).toLowerCase().indexOf(q)>=0))
+        .map(m=>Object.assign(face(m.name,m.avatar),{name:m.name,
+          sub:m.dmOff?'Not taking direct messages':'', hasSub:!!m.dmOff,
+          rowStyle:'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-family:inherit;background:none;border:none;border-bottom:1px solid #EAF1F8;padding:11px 2px;cursor:pointer;min-height:56px;opacity:'+(m.dmOff?'.55':'1'),
+          onTap:()=>{ if(m.dmOff){ this.toast(String(m.name).split(' ')[0]+' has turned off direct messages',true); return; } this.openDm(m.idkey); }}));
+      v.dmPickLoading=!!s.membersLoading&&!(s.members||[]).length;
+      v.dmPickNone=!v.dmPickLoading&&!v.dmPickRows.length;
+      v.dmPickNoneText=q?'Nobody in this group matches "'+(s.dmPickQ||'').trim()+'".':'Nobody else is in this group yet.';
+      /* The conversation's header, and what replaces the field when one of
+         the two has direct messages off. */
+      const other=s.dmWith||'';
+      const om=byKey[other]||{}, oc=other?this.dmConv(other):null;
+      const oName=om.name||(oc&&(oc.names||{})[other])||'Member';
+      Object.assign(v,{dmWith:face(oName,om.avatar)});
+      v.dmWithName=oName;
+      v.onDmBack=()=>this.setState({dmWith:'',chatDraft:'',chatImage:null,emojiOpen:false,chatMenu:''});
+      const themOff=!!om.dmOff;
+      v.dmBlocked=v.dmConvOpen&&(!!s.dmOff||themOff);
+      v.dmBlockedText=s.dmOff?'Your direct messages are off, so you cannot send or receive them.'
+        :(oName.split(' ')[0]+' has turned off direct messages, so you cannot send them a message right now.');
+      v.dmBlockedCanTurnOn=v.dmConvOpen&&!!s.dmOff;
+      v.chatCanType=!v.dmBlocked;
+      v.dmConvEmpty=v.dmConvOpen&&!v.chatBubbles.length;
+      v.chatGroupEmpty=!dmMode&&!v.chatBubbles.length;
+      v.dmConvStartText='This is the start of your conversation with '+oName.split(' ')[0]+'.';
+    }
     v.chatDraft=s.chatDraft;
     v.onChatFocus=()=>this.setState({chatTyping:true},()=>this.scrollChat(true));
     v.onChatBlur=()=>this.setState({chatTyping:false});
@@ -25572,6 +25917,17 @@ class Component extends DCLogic {
     v.pushTrackStyle='flex:none;position:relative;width:48px;height:28px;border-radius:999px;transition:background .18s ease;background:'+(pOn?'#3E9E6A':'#C6D4E2')+(s.pushBusy?';opacity:.6':'');
     v.pushKnobStyle='position:absolute;top:3px;left:'+(pOn?'23px':'3px')+';width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .18s ease';
     v.onTogglePush=()=>{ if(s.pushBusy) return; if(pOn) this.disablePush(); else this.enablePush(true); };
+    /* Direct messages on/off (dmprefs/{email}); only where the group has them. */
+    { const dOn=!s.dmOff;
+      v.dmProfileShow=this.dmOn()&&s.role==='leader'&&!s.previewMode;
+      v.dmAria=dOn?'true':'false';
+      v.dmSwitchLabel=dOn?'Direct messages are on':'Direct messages are off';
+      v.dmSwitchSub=dOn?'People in your group can message you':'Nobody can message you, and you can\'t send';
+      v.dmTrackStyle='flex:none;position:relative;width:48px;height:28px;border-radius:999px;transition:background .18s ease;background:'+(dOn?'#3E9E6A':'#C6D4E2')+(s.dmBusy?';opacity:.6':'');
+      v.dmKnobStyle='position:absolute;top:3px;left:'+(dOn?'23px':'3px')+';width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .18s ease';
+      v.onToggleDm=()=>{ if(s.dmBusy) return;
+        if(dOn&&!window.confirm('Turn off direct messages?\n\nNobody in your group will be able to message you, and you will not be able to send any. You can turn them back on any time.')) return;
+        this.setDmOff(dOn); }; }
     {
       /* Any Accountability Bump they can actually be sent — the wording is
          taken from the module itself, not invented, so the test is the thing. */
@@ -26413,7 +26769,7 @@ class Component extends DCLogic {
             +'font-weight:800;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;'
             +'color:'+(danger?'#8F2D13':'#0C1B2E')+';cursor:pointer;min-height:46px'});
         const out={};
-        ['momentum','people','released','wording','welcome','rubric','setup','brand','access','values','chat','dates','learn']
+        ['momentum','people','released','wording','welcome','rubric','setup','brand','access','values','chat','dms','dates','learn']
           .forEach(k=>{ out[k]=mk(k); });
         out.danger=mk('danger',true);
         return out;
@@ -26554,6 +26910,13 @@ class Component extends DCLogic {
         return 'width:100%;border-radius:9px;padding:12px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
           +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
       onToggleChat:()=>this.stageOrg(o.code,{chatEnabled:!this.orgVal(o,'chatEnabled',false)}),
+      /* Direct messages: off until an admin turns them on for this group,
+         and only shown to members where team chat is on too. */
+      dmLabel:this.orgVal(o,'dmEnabled',false)===true?'Direct messages are ON':'Direct messages are OFF',
+      dmStyle:(()=>{ const on=this.orgVal(o,'dmEnabled',false)===true;
+        return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
+          +(on?'#3E9E6A':'#C6D4E2')+';background:'+(on?'#3E9E6A':'transparent')+';color:'+(on?'#FFFFFF':'#7E8D9C'); })(),
+      onToggleDm:()=>this.stageOrg(o.code,{dmEnabled:this.orgVal(o,'dmEnabled',false)!==true}),
       completedLabel:this.orgVal(o,'completedEnabled',false)?'Completed Files tab is ON':'Completed Files tab is OFF',
       completedStyle:(()=>{ const on=!!this.orgVal(o,'completedEnabled',false);
         return 'width:100%;margin-top:8px;border-radius:9px;padding:12px;font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid '
@@ -26767,6 +27130,38 @@ class Component extends DCLogic {
           onRefresh:()=>this.loadOrgChat(o.code,true),
           onClear:this.guardHard('delete every chat message in '+(o.name||o.code),
             ()=>this.adminChatEdit(o.code,()=>[],'Chat cleared'))};
+      })(),
+      /* Direct messages, for monitoring: every message between members of
+         this organization, newest first, who to whom. Delete removes one. */
+      dmAdmin:(()=>{
+        const so=s.secOpen||{}, convs=(s.orgDms||{})[o.code];
+        if(so[o.code+':dms']&&convs===undefined) this.loadOrgDms(o.code);
+        const when=t=>{ if(!t) return ''; const d=new Date(t);
+          return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '
+            +d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); };
+        const rows=[];
+        (convs||[]).forEach(c=>{ const nm=c.names||{}, ks=c.idkeys||[];
+          (c.messages||[]).forEach(m=>{ if(!m) return;
+            const to=ks.find(k=>k!==m.from)||'';
+            rows.push({c,m,from:nm[m.from]||'Member',to:nm[to]||'Member'}); }); });
+        rows.sort((a,b)=>(b.m.createdAt||0)-(a.m.createdAt||0));
+        const q=String((s.dmAdminQ||{})[o.code]||'').trim().toLowerCase();
+        const shown=q?rows.filter(r=>(r.from+' '+r.to+' '+(r.m.body||'')).toLowerCase().indexOf(q)>=0):rows;
+        const people=new Set(); (convs||[]).forEach(c=>(c.idkeys||[]).forEach(k=>people.add(k)));
+        return {
+          loading:convs===undefined, empty:convs!==undefined&&!rows.length, hasRows:rows.length>0,
+          countNote:rows.length+(rows.length===1?' message':' messages')+' · '+(convs||[]).length+((convs||[]).length===1?' conversation':' conversations')
+            +' · '+people.size+(people.size===1?' person':' people')+(shown.length>300?' · showing the newest 300':''),
+          q:(s.dmAdminQ||{})[o.code]||'',
+          onQ:e=>this.setState({dmAdminQ:Object.assign({},s.dmAdminQ||{},{[o.code]:e.target.value})}),
+          noMatch:!!q&&!shown.length&&rows.length>0,
+          rows:shown.slice(0,300).map(r=>({
+            who:r.from+' → '+r.to, when:when(r.m.createdAt),
+            body:r.m.body||'', hasBody:!!r.m.body, hasPhoto:!!r.m.imageUrl, photoUrl:r.m.imageUrl||'',
+            onPhoto:()=>{ if(r.m.imageUrl) this.setState({photoView:r.m.imageUrl}); },
+            onDelete:()=>{ if(window.confirm('Delete this direct message from '+r.from+' to '+r.to+'?\n\nIt disappears for both of them and cannot be brought back.'))
+              this.deleteDm(r.c.id,r.m.id,o.code).then(ok=>{ if(ok) this.loadOrgDms(o.code,true); }); }})),
+          onRefresh:()=>this.loadOrgDms(o.code,true)};
       })(),
       onDelete:this.guardHard('delete this organization',()=>this.deleteOrg(o.code))}));
     const nof=(label,key,ph,type)=>({label,placeholder:ph,type:type||'text',value:s[key],onChange:e=>this.setState({[key]:e.target.value})});
@@ -28740,7 +29135,7 @@ class Component extends DCLogic {
           /* Chat is its own tab, right after Toolkit, only where chat is on.
              Assessment now lives under Resources; Completed Files is opt-in
              per organization from the Studio. */
-          .concat(this.chatOn()?[{k:'chat',g:'💬',l:this.wordFor('tabChat','Chat'),v:'hub',ht:'chat',n:nc,gc:'#00A3E0'}]:[])
+          .concat(this.chatOn()?[{k:'chat',g:'💬',l:this.wordFor('tabChat','Chat'),v:'hub',ht:'chat',n:nc+this.dmUnread(),gc:'#00A3E0'}]:[])
           .concat(this.completedOn()?[{k:'completed',g:'✓',l:this.wordFor('tabCompleted',W?'Completed Files':'Completed'),v:'completed',n:0}]:[])
           .concat([{k:'hub',g:'✉',l:this.wordFor('tabHub',this.ccGroup()?'Inbox':'Resources'),v:'hub',ht:'events',n:ne,mail:true}])
           .concat(v.hasCoachTab?[{k:'notes',g:'✎',l:v.coachTabLabel,v:'notes',
@@ -28828,6 +29223,9 @@ class Component extends DCLogic {
           const ns={tab:t.k,view:dest,q:'',fundId:t.k==='playbook'?s.fundId:null,itemId:null,toolFundId:null};
           // Chat and Resources both open the hub; t.ht picks the sub-tab.
           if(t.ht) ns.hubTab=t.ht;
+          /* Chat always opens on the group chat; Direct messages is the
+             switch at its top. */
+          if(t.k==='chat'){ ns.chatMode='group'; ns.dmWith=''; ns.dmPick=false; }
           this.setState(ns,()=>{
             // Twin Thieves is solo: no member list, coach file or feeds to load.
             if(this.isTT()) return;

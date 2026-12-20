@@ -33,6 +33,11 @@
  *                 (the caller's first name) and byId (their idkey).
  *   'team-round'  { token }: set org:CODE's teamRound to a team round the
  *                 caller owns (members may not write org:CODE).
+ *   'dm-send'     { to, body, imageUrl }: a direct message to another member
+ *                 of the program (netlify/lib/dm.js). Refused when the group
+ *                 has direct messages off, or either person has switched
+ *                 theirs off (dmprefs/{email}).
+ *   'dm-delete'   { id, msgId }: the writer's own message, or any for admins.
  *   'remove-access' { idkey, emails }: admins only. Studio's Remove: takes
  *                 CODE out of members/{email}.orgs for every address the
  *                 person's access could be under, and reads each back. The app
@@ -45,6 +50,7 @@ const { admin, db, auth, missingEnv, tokenFailure } = require('../lib/firebase-a
 const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
 const { withCors } = require('../lib/http');
 const { ADMINS } = require('../lib/admins');
+const dm = require('../lib/dm');
 
 const COLL = 'jj_playbook';
 
@@ -180,6 +186,7 @@ async function list(c, code) {
   const lead = c.isAdmin || leads.indexOf(c.email) >= 0;
   const revoked = await revokedIn(code);
   const out = [];
+  const emailOf = {};
   for (const d of await prefix('resp:' + code + ':')) {
     const parts = d.id.split(':');
     if (parts.length !== 3) continue;
@@ -188,6 +195,7 @@ async function list(c, code) {
     if (!r || !r.name || k === c.idkey || k === '__preview__' || /^sample-/.test(k)) continue;
     if (revoked(k, r.email)) continue;
     r.idkey = k;
+    emailOf[k] = lower(d.get('ownerEmail')) || lower(r.email);
     const o = forMember(r, code);
     if (lead) forLead(o, r);
     out.push(o);
@@ -201,7 +209,15 @@ async function list(c, code) {
     if (pd) o.peerAgg = Object.assign({ token: newest.token }, aggregate(pd));
   }));
   out.sort((a, b) => a.name.localeCompare(b.name));
-  return reply(200, { ok: true, code, lead, members: out });
+  /* Direct messages: who has theirs switched off (dmprefs), so the app can
+     say so before anyone tries. Nothing else of the switch is shared. */
+  if (c.org && c.org.dmEnabled === true) {
+    try {
+      const off = await dm.offMap(Object.keys(emailOf).map(k => emailOf[k]));
+      out.forEach(o => { o.dmOff = !!off[emailOf[o.idkey]]; });
+    } catch (e) { console.error('members dmOff', e && e.code); }
+  }
+  return reply(200, { ok: true, code, lead, dm: !!(c.org && c.org.dmEnabled === true), members: out });
 }
 
 /* POST { action: 'evidence', code, idkey, goalId, text }: what the caller saw
@@ -310,6 +326,14 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
     if (body.action === 'evidence') return await addEvidence(c, code, body);
     if (body.action === 'team-round') return await setTeamRound(c, code, body);
     if (body.action === 'remove-access') return await removeAccess(c, code, body);
+    if (body.action === 'dm-send' || body.action === 'dm-delete') {
+      /* Links in the push and the email go to this site's own address
+         (Dev or live), as Momentum's do. */
+      const site = (String(process.env.RELEASE_EMAIL_SITE || '').trim() || (process.env.FIREBASE_PROJECT_ID === 'jj-playbook-dev'
+        ? 'https://dev.playbook.jadin-jones.com' : 'https://playbook.jadin-jones.com')).replace(/\/+$/, '');
+      const ctx = { reply, revokedIn, siteUrl: site, mailSite: site };
+      return await (body.action === 'dm-send' ? dm.send : dm.remove)(c, code, body, ctx);
+    }
     return reply(400, { error: 'Unknown action' });
   } catch (e) {
     console.error('members', code, e);
