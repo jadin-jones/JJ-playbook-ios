@@ -5628,7 +5628,7 @@ sc-if,sc-for{display:none!important}
 <div>
 <sc-if value="{{ dmShowSwitch }}" hint-placeholder-val="{{ false }}">
 <div role="tablist" aria-label="Chat" style="display:flex;gap:4px;background:#EAF1F8;border-radius:12px;padding:4px;margin:0 0 14px">
-<button role="tab" sc-camel-on-click="{{ onChatSegGroup }}" style="{{ chatSegGroupStyle }}">Group chat<span style="{{ chatSegGroupBadgeStyle }}">{{ chatSegGroupBadge }}</span></button>
+<button role="tab" sc-camel-on-click="{{ onChatSegGroup }}" style="{{ chatSegGroupStyle }}">Team chat<span style="{{ chatSegGroupBadgeStyle }}">{{ chatSegGroupBadge }}</span></button>
 <button role="tab" sc-camel-on-click="{{ onChatSegDm }}" style="{{ chatSegDmStyle }}">Direct messages<span style="{{ chatSegDmBadgeStyle }}">{{ chatSegDmBadge }}</span></button>
 </div>
 </sc-if>
@@ -5691,7 +5691,7 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 <sc-if value="{{ chatGroupMode }}" hint-placeholder-val="{{ true }}">
-<p style="color:#37475C;font-size:13px;line-height:1.6;margin:0 0 10px">Group chat for everyone in {{ hubOrgName }}. Be kind — everyone here sees this.</p>
+<p style="color:#37475C;font-size:13px;line-height:1.6;margin:0 0 10px">Team chat for everyone in {{ hubOrgName }}. Be kind — everyone here sees this.</p>
 <p style="color:#9DAAB8;font-size:11.5px;line-height:1.5;margin:0 0 12px">Hold a message to react or reply &middot; swipe it sideways to quote it.</p>
 </sc-if>
 <sc-if value="{{ hasPinned }}" hint-placeholder-val="{{ false }}">

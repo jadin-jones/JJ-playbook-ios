@@ -4,8 +4,8 @@ One member to another, inside one Playbook group. Twin Thieves never has them.
 
 ## What members see
 
-- **Chat** opens on the group chat as before. Where the group has direct
-  messages on, a switch at the top reads **Group chat | Direct messages**,
+- **Chat** opens on the team chat as before. Where the group has direct
+  messages on, a switch at the top reads **Team chat | Direct messages**,
   each with its own unread count. The Chat tab's badge counts both.
 - **Direct messages** lists their conversations, newest first, with unread
   counts. **+ New message** searches the group by name; someone who has
