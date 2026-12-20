@@ -640,6 +640,23 @@ sc-if,sc-for{display:none!important}
 .jjsb .jjmine-y .jjmine-txt{color:#0C2647!important}
 .jjsb .jjmine-y .jjmine-note{color:#4A3D00!important}
 .jjsb .jjmine-y .jjmine-none{color:#6B5A10!important}
+/* Monthly commitments: a navy bar per team, then each leader on three lines:
+   name, this month's commitment, and every month's score. */
+.jjcm{overflow:hidden}
+.jjcm-bar{background:#0C2647;color:#fff;padding:11px 14px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jjcm-tn{font-weight:900;font-size:15px;letter-spacing:.02em}
+.jjcm-yt{background:#FADA01;color:#0C2647;border-radius:999px;padding:3px 8px;font-size:8.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.jjcm-pc{margin-left:auto;font-weight:900;font-size:15px;color:#FADA01;white-space:nowrap}
+.jjcm-pc i{font-style:normal;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#9DB4CC;margin-left:5px;font-weight:800}
+.jjcm-goal{padding:10px 14px 12px;font-size:12.5px;line-height:1.45;color:#37475C;background:#fff}
+.jjcm-goal b{font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#9DAAB8;margin-right:6px}
+.jjcm-name{display:block;background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;font-weight:800;font-size:14.5px;color:#0C1B2E}
+.jjcm-you{display:inline-block;margin-left:6px;background:#FADA01;color:#0C2647;border-radius:999px;padding:2px 7px;font-size:8.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;vertical-align:2px}
+.jjcm-c{margin-top:5px;font-size:13px;font-weight:600;line-height:1.4;color:#37475C;overflow-wrap:anywhere}
+.jjcm-c i{display:inline-block;font-style:normal;background:#0C2647;color:#FADA01;border-radius:5px;padding:2px 6px;font-size:8.5px;font-weight:900;letter-spacing:.12em;margin-right:6px;vertical-align:1px}
+.jjcm-none{font-style:italic;font-weight:500;color:#9DAAB8}
+.jjcm-strip{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:8px}
+@media (max-width:640px){.jjcm-strip{grid-template-columns:repeat(6,1fr);row-gap:4px}}
 @media (max-width:640px){.jjsb .jjmine{grid-template-columns:1fr}.jjsb .jjmine-c{border-left:0;border-top:1px solid #EEF3F8}}
 .jjsb .jjrhythm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:hidden}
 .jjsb .jjrh{display:flex;flex-direction:column;gap:6px;padding:14px 16px}
@@ -4860,20 +4877,25 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ sb.loadingFirst }}" hint-placeholder-val="{{ false }}"><p style="font-size:13.5px;color:#7E8D9C;margin:4px 2px">Loading the scoreboard&hellip;</p></sc-if>
 <sc-if value="{{ sb.hasErr }}" hint-placeholder-val="{{ false }}"><div class="jjcard" style="padding:18px 16px"><p style="font-size:14px;line-height:1.5;color:#37475C;margin:0 0 12px">{{ sb.err }}</p><button sc-camel-on-click="{{ sb.onRetry }}" class="jjbtn jjbtn-n">Try again</button></div></sc-if>
 <sc-if value="{{ sb.ready }}" hint-placeholder-val="{{ false }}">
-<div class="jjsoft" style="overflow-x:auto">
-<table class="jjsheet">
-<thead><tr><th scope="col" class="jjsheet-lead">Team &middot; leader</th><sc-for list="{{ sb2.sheet.head }}" as="h" hint-placeholder-count="12"><th scope="col" style="{{ h.style }}">{{ h.label }}</th></sc-for></tr></thead>
-<tbody>
+<div class="jjsoft jjcm">
 <sc-for list="{{ sb2.sheet.rows }}" as="r" hint-placeholder-count="6">
 <sc-if value="{{ r.isTeam }}" hint-placeholder-val="{{ false }}">
-<tr class="jjsheet-team"><th scope="rowgroup" colspan="13" class="jjsheet-band"><div class="jjsheet-bandin"><span>{{ r.name }}</span><sc-if value="{{ r.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjtag">Your team</span></sc-if><span class="jjsheet-score">{{ r.score }}</span><sc-if value="{{ r.hasGoal }}" hint-placeholder-val="{{ false }}"><span class="jjsheet-goal">{{ r.goal }}</span></sc-if></div></th></tr>
+<div role="group" aria-label="{{ r.name }}">
+<div class="jjcm-bar"><span class="jjcm-tn">{{ r.name }}</span><sc-if value="{{ r.isMine }}" hint-placeholder-val="{{ false }}"><span class="jjcm-yt">Your team</span></sc-if><sc-if value="{{ r.hasPct }}" hint-placeholder-val="{{ false }}"><span class="jjcm-pc">{{ r.pct }}<i>Follow-through</i></span></sc-if></div>
+<sc-if value="{{ r.hasGoal }}" hint-placeholder-val="{{ false }}"><div class="jjcm-goal"><b>Goal</b>{{ r.goal }}</div></sc-if>
+</div>
 </sc-if>
 <sc-if value="{{ r.isLeader }}" hint-placeholder-val="{{ true }}">
-<tr><th scope="row" class="jjsheet-lead jjsheet-name"><button sc-camel-on-click="{{ r.onOpen }}" class="jjsheet-who"><span style="display:block">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span class="jjtag">You</span></sc-if></span><span style="{{ r.commitStyle }}">{{ r.commit }}</span></button></th><sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="12"><td style="{{ c.style }}"><button sc-camel-on-click="{{ c.onOpen }}" aria-label="{{ c.label }}" class="jjsheet-dot"><span style="{{ c.dot.style }}">{{ c.dot.mark }}</span></button></td></sc-for></tr>
+<div style="{{ r.rowStyle }}">
+<button sc-camel-on-click="{{ r.onOpen }}" class="jjcm-name">{{ r.name }}<sc-if value="{{ r.isMe }}" hint-placeholder-val="{{ false }}"><span class="jjcm-you">You</span></sc-if></button>
+<sc-if value="{{ r.hasCommit }}" hint-placeholder-val="{{ true }}"><div class="jjcm-c"><i>{{ r.tag }}</i>{{ r.commit }}</div></sc-if>
+<sc-if value="{{ r.noCommit }}" hint-placeholder-val="{{ false }}"><div class="jjcm-c jjcm-none">{{ r.noneText }}</div></sc-if>
+<div class="jjcm-strip">
+<sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="12"><button sc-camel-on-click="{{ c.onOpen }}" aria-label="{{ c.label }}" style="{{ c.wrap }}"><span style="{{ c.cdot.style }}">{{ c.cdot.mark }}</span><span style="{{ c.mlStyle }}">{{ c.ml }}</span></button></sc-for>
+</div>
+</div>
 </sc-if>
 </sc-for>
-</tbody>
-</table>
 </div>
 </sc-if>
 </div>
@@ -22170,12 +22192,21 @@ class Component extends DCLogic {
             const cell=(l,m)=>{ const x=(l.months||[]).find(z=>z.m===m)||{m,set:false,rating:''}, future=m>cur;
               const dot=future?{mark:'',style:''}:(x.set||x.rating?dotOf(x,18):{mark:'',style:base+'width:18px;height:18px;border:1.5px solid #E3EAF2'});
               return {dot, style:colBg(m), onOpen:e=>{ if(e&&e.stopPropagation) e.stopPropagation(); if(x.set) this.setState({sbDotPeek:l.idkey+'|'+m}); },
+                /* The leader card's month strip: every month labeled, this one
+                   highlighted, months still to come a faint dot. */
+                ml:short(m), now:m===cur, future,
+                cdot:future?{mark:'',style:'display:block;width:6px;height:6px;margin:8px 0;border-radius:50%;background:#D5DEE9'}:(x.set||x.rating?dotOf(x,22):{mark:'',style:base+'width:22px;height:22px;border:1.5px solid #E3EAF2'}),
+                wrap:'display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border:0;border-radius:10px;font-family:inherit;cursor:'+(x.set?'pointer':'default')+';background:'+(m===cur?'#FFF4C2':'transparent'),
+                mlStyle:'font-size:9px;letter-spacing:.06em;text-transform:uppercase;font-weight:'+(m===cur?'900;color:#0C2647':'700;color:#9DAAB8'),
                 label:mName(m)+': '+(x.late&&(x.rating==='red'||x.rating==='yellow')?'won back':x.rating==='green'?'green':x.rating==='yellow'?'yellow':x.rating==='red'?'red':x.set?'set, not scored yet':'no commitment')}; };
             const rows=[]; byScore.forEach(t=>{
-              rows.push({isTeam:true, isLeader:false, name:t.name, isMine:!!mine&&t.name===mine.name, score:t.raw!=null?t.raw+'% follow-through':'', hasGoal:!!t.goal, goal:t.goal||'', blank:ms.map(m=>({style:''}))});
+              rows.push({isTeam:true, isLeader:false, name:t.name, isMine:!!mine&&t.name===mine.name, score:t.raw!=null?t.raw+'% follow-through':'', hasGoal:!!t.goal, goal:t.goal||'', blank:ms.map(m=>({style:''})),
+                hasPct:t.raw!=null, pct:t.raw!=null?t.raw+'%':''});
               t.leaders.slice().sort((x,y)=>x.name.localeCompare(y.name)).forEach(l=>rows.push({isTeam:false, isLeader:true, name:l.name, isMe:l.idkey===me.idkey,
                 commit:l.commit||'Set on the '+monthName+' call', commitStyle:'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:3px;margin-top:2px;font-size:12px;font-weight:500;line-height:1.35;'+(l.commit?'color:#37475C':'color:#9DAAB8;font-style:italic'),
-                onOpen:()=>this.setState({sbWho:l.idkey}), cells:ms.map(m=>cell(l,m))})); });
+                onOpen:()=>this.setState({sbWho:l.idkey}), cells:ms.map(m=>cell(l,m)),
+                hasCommit:!!l.commit, noCommit:!l.commit, tag:short(cur).toUpperCase(), noneText:monthName+' commitment not set yet',
+                rowStyle:'padding:12px 14px 8px;border-top:1px solid #EEF3F8;'+(l.idkey===me.idkey?'background:#FFFBE6;box-shadow:inset 4px 0 0 #FADA01':'background:#fff')})); });
             return {year:yr, key, rows, head:ms.map(m=>({label:short(m), style:m===cur?'color:#0C1B2E;font-weight:900;background:#FADA01':''}))}; })(),
           loop, record, groupLine:(()=>{ const lm=allLeaders.map(l=>(l.months||[]).slice(-2)[0]).filter(x=>x&&x.set), lk=lm.reduce((a2,x)=>a2+creditOf(x),0), sc=lm.filter(x=>x.rating).length;
             return lm.length?('The group kept '+fmtN(lk)+' of '+lm.length+' '+lastName+' commitments'+(sc<lm.length?' ('+(lm.length-sc)+' still to score)':'')):'Follow-through shows here once a month has been scored'; })(),
