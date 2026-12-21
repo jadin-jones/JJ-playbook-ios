@@ -5887,6 +5887,27 @@ sc-if,sc-for{display:none!important}
 <sc-if value="{{ hasSeenLine }}" hint-placeholder-val="{{ false }}">
 <div style="text-align:right;font-size:11px;font-weight:700;color:#667781;margin:3px 6px 0">{{ seenLine }}</div>
 </sc-if>
+<sc-if value="{{ hasSeenFaces }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;align-items:flex-end;margin:3px 6px 0">
+<button sc-camel-on-click="{{ onToggleSeen }}" aria-label="See who has read this" style="display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:2px 0;cursor:pointer;font-family:inherit">
+<span style="font-size:11px;font-weight:700;color:#667781">Seen</span>
+<span style="display:inline-flex;align-items:center;padding-left:7px"><sc-for list="{{ seenFaces }}" as="sf" hint-placeholder-count="0"><span style="{{ sf.style }}"><sc-if value="{{ sf.hasPhoto }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ sf.photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{ sf.noPhoto }}" hint-placeholder-val="{{ true }}">{{ sf.initials }}</sc-if></span></sc-for></span>
+<span style="font-size:11px;font-weight:800;color:#667781">{{ seenMore }}</span>
+</button>
+<sc-if value="{{ seenOpen }}" hint-placeholder-val="{{ false }}">
+<div style="width:min(260px,100%);box-sizing:border-box;margin-top:4px;background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 4px 14px rgba(12,27,46,.12);text-align:left">
+<div style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7E8D9C;margin:0 0 4px">{{ seenCount }}</div>
+<sc-for list="{{ seenList }}" as="sr" hint-placeholder-count="0">
+<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;line-height:1.3;color:#0C1B2E">
+<span style="{{ sr.style }}"><sc-if value="{{ sr.hasPhoto }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ sr.photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{ sr.noPhoto }}" hint-placeholder-val="{{ true }}">{{ sr.initials }}</sc-if></span>
+<span style="flex:1;min-width:0;font-weight:700">{{ sr.name }}</span>
+<span style="flex:none;font-size:11px;color:#9DAAB8">{{ sr.when }}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
 <sc-if value="{{ hasTypers }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;align-items:flex-start;margin:7px 0 3px;animation:jjMsgIn .22s cubic-bezier(.2,.8,.3,1) both">
 <span style="font-size:11px;font-weight:700;color:#667781;margin:0 0 3px 6px">{{ typersLabel }}</span>
@@ -12271,7 +12292,7 @@ class Component extends DCLogic {
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'this', sbRosterFull:false, sbDotPeek:'',
-      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatTypers:[], chatSeenBy:{}, dmTypers:{}, chatReply:null, chatWho:"",
+      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatTypers:[], chatSeenBy:{}, chatSeenOpen:false, dmTypers:{}, chatReply:null, chatWho:"",
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
       schEvTitle:'', schEvGroup:'all', schEvDate:'', schEvTime:'08:00', schEvZoom:'', schEvDesc:'', schBusy:false,
@@ -23034,7 +23055,7 @@ class Component extends DCLogic {
       };
       /* Others' read marks for team chat: who, and how far. */
       const seenBy=Object.keys(s.chatSeenBy||{}).filter(k=>k!==s.idkey&&!this.isBlocked(k))
-        .map(k=>({k,n:String(s.chatSeenBy[k].n||'Someone'),up:s.chatSeenBy[k].up||0}));
+        .map(k=>({k,n:String(s.chatSeenBy[k].n||'Someone'),up:s.chatSeenBy[k].up||0,t:s.chatSeenBy[k].t||0}));
       v.chatSeenAt=seenBy.reduce((a,x)=>Math.max(a,x.up),0);
       /* Everyone's own profile photo beside their messages: the same photos the
          Members list shows, read once for the group (and again if it changes). */
@@ -23142,19 +23163,12 @@ class Component extends DCLogic {
               onOpenPhoto:()=>{ if(m.imageUrl) this.setState({photoView:m.imageUrl}); },
               /* Sent, delivered, read — grey, grey-grey, then blue. Read means
                  somebody else's last-seen stamp is past this message. */
-              ...(()=>{
-                if(!mine||isPrompt) return {showTick:false,tick:'',tickStyle:'display:none'};
-                const read=dmView?(dmSeenAt>=(m.createdAt||0)&&dmSeenAt>0):(v.chatSeenAt||0)>=(m.createdAt||0);
-                const delivered=!!m.id;
-                return {showTick:true,
-                  tick:(read||delivered)?'\u2713\u2713':'\u2713',
-                  tickStyle:'flex:none;font-size:11px;line-height:1;letter-spacing:-2px;color:'
-                    +(read?'#34B7F1':'#8696A0')};
-              })(),
+              /* No ticks: "Sent" and who has seen it sit under the newest message instead. */
+              showTick:false, tick:'', tickStyle:'display:none',
               metaStyle:'position:absolute;right:9px;bottom:5px;display:inline-flex;'
                 +'align-items:center;gap:3px;white-space:nowrap;'
                 +'font-size:10.5px;color:'+(isPrompt?'rgba(255,255,255,.6)':'#667781'),
-              spacerStyle:'display:inline-block;width:'+((mine?62:40)+(m.editedAt?40:0))+'px;height:1px'
+              spacerStyle:'display:inline-block;width:'+((mine?44:40)+(m.editedAt?40:0))+'px;height:1px'
             };
           })(),
           showWho:!mine&&!isPrompt&&!dmView, hasImage:!!m.imageUrl, imageUrl:m.imageUrl||BLANK_IMG,
@@ -23220,18 +23234,40 @@ class Component extends DCLogic {
       v.unreadJumpLabel='Jump to '+unreadCount+' new';
       v.onJumpUnread=()=>{ const el=document.querySelector('[data-unread-mark]');
         if(el&&el.parentElement) el.parentElement.scrollTop=el.offsetTop-60; };
-      /* The 'Seen' line under your last direct message. */
+      /* Under the newest message, right aligned: "Sent" until someone has read
+         it, then "Seen 4:41 PM" in a direct message, or in team chat the faces
+         of the people who have read it (tap for the full list). */
       {
         const lastM=all[all.length-1];
-        if(dmView){
-          v.hasSeenLine=!!(lastM&&lastM.authorIdkey===s.idkey&&dmSeenAt>=(lastM.createdAt||0)&&dmSeenAt>0);
-          v.seenLine=v.hasSeenLine?'Seen '+new Date(dmSeenAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
-        } else {
-          /* Team chat: who has read the newest message (not its author, not you). */
-          const who=lastM?seenBy.filter(x=>x.k!==lastM.authorIdkey&&x.up>=(lastM.createdAt||0)).map(x=>x.n.split(/\s+/)[0]):[];
-          v.hasSeenLine=who.length>0;
-          v.seenLine=!who.length?'':'Seen by '+(who.length<=3?(who.length===1?who[0]:who.slice(0,-1).join(', ')+' and '+who[who.length-1])
-            :who.slice(0,3).join(', ')+' and '+(who.length-3)+(who.length-3===1?' other':' others'));
+        const iAmLast=!!(lastM&&lastM.authorIdkey===s.idkey);
+        const clock=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+        const PALS=['#C2185B','#1565C0','#2E7D32','#6A1B9A','#EF6C00','#00838F','#AD1457','#4527A0'];
+        const faceOf=(k,nm,px,fs,i)=>{
+          let h=0; for(let q=0;q<nm.length;q++) h=(h*31+nm.charCodeAt(q))>>>0;
+          const ph=faceBy[k]||'';
+          return {name:nm, initials:nm.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?',
+            hasPhoto:!!ph, noPhoto:!ph, photo:ph||BLANK_IMG,
+            style:'flex:none;box-sizing:content-box;width:'+px+'px;height:'+px+'px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;'
+              +'font-weight:900;font-size:'+fs+'px;color:#fff;overflow:hidden;border:2px solid #fff;margin-left:'+(i?'-7px':'0')+';background:'+(ph?'#EAF1F8':PALS[h%PALS.length])};
+        };
+        v.hasSeenLine=false; v.seenLine=''; v.hasSeenFaces=false; v.seenFaces=[]; v.seenMore=''; v.seenOpen=false; v.seenList=[];
+        v.onToggleSeen=()=>this.setState({chatSeenOpen:!s.chatSeenOpen});
+        if(lastM){
+          if(dmView){
+            if(iAmLast){ v.hasSeenLine=true;
+              v.seenLine=(dmSeenAt>=(lastM.createdAt||0)&&dmSeenAt>0)?'Seen '+clock(dmSeenAt):'Sent'; }
+          } else {
+            const viewers=seenBy.filter(x=>x.k!==lastM.authorIdkey&&x.up>=(lastM.createdAt||0)).sort((a,b)=>(b.t||0)-(a.t||0));
+            if(viewers.length){
+              const nm=x=>nameBy[x.k]||x.n;
+              v.hasSeenFaces=true;
+              v.seenFaces=viewers.slice(0,5).map((x,i)=>faceOf(x.k,nm(x),20,8,i));
+              v.seenMore=viewers.length>5?'+'+(viewers.length-5):'';
+              v.seenOpen=!!s.chatSeenOpen;
+              v.seenCount=viewers.length+(viewers.length===1?' person has':' people have')+' read this';
+              v.seenList=viewers.map(x=>Object.assign(faceOf(x.k,nm(x),26,10,0),{when:x.t?'Seen '+clock(x.t):'Seen'}));
+            } else if(iAmLast){ v.hasSeenLine=true; v.seenLine='Sent'; }
+          }
         }
       }
     }
