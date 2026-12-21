@@ -218,7 +218,9 @@ async function send(c, code, body, ctx) {
       lastAt: msg.createdAt,
       lastFrom: c.idkey,
       lastBody: text ? text.slice(0, 140) : 'Photo',
-      mailedAt
+      mailedAt,
+      /* Who has read up to when (ms, per idkey). Sending counts as reading. */
+      seenAt: Object.assign({}, d.seenAt && typeof d.seenAt === 'object' ? d.seenAt : {}, { [c.idkey]: msg.createdAt })
     });
   });
   /* Sending ends "typing" at once, so the dots never outlive the message. */
@@ -266,6 +268,30 @@ async function typing(c, code, body, ctx) {
   return quiet();
 }
 
+/* POST { action:'dm-seen', code, to }: "I have opened this conversation".
+   Stamps the caller's read time on the pair's conversation. Always answers
+   ok, and writes nothing when either person has blocked the other or the
+   conversation does not exist, so a receipt never leaks past a block. */
+async function seen(c, code, body, ctx) {
+  const { reply } = ctx;
+  const quiet = () => reply(200, { ok: true });
+  if (!c.org || c.org.dmEnabled !== true) return quiet();
+  const to = String(body.to || '');
+  if (!/^[a-z0-9_-]{1,60}$/.test(to) || to === '__preview__' || /^sample-/.test(to) || to === c.idkey)
+    return reply(400, { error: 'Bad request', code: 'bad-to' });
+  const id = convId(code, c.idkey, to);
+  const ref = db().collection('dms').doc(id);
+  const s = await ref.get();
+  if (!s.exists) return quiet();
+  const d = s.data() || {};
+  if (d.code !== code || !Array.isArray(d.participants) || d.participants.indexOf(c.email) < 0) return quiet();
+  const tSnap = await db().collection(COLL).doc('resp:' + code + ':' + to).get();
+  const target = parseVal(tSnap);
+  if (holds(c.own && c.own.blocked, to) || holds(target && target.blocked, c.idkey)) return quiet();
+  await ref.set({ seenAt: { [c.idkey]: Date.now() } }, { merge: true });
+  return quiet();
+}
+
 /* POST { action:'dm-delete', code, id, msgId }: the person who wrote it, or
    an admin (the Studio report). Removes that one message. */
 async function remove(c, code, body, ctx) {
@@ -301,6 +327,7 @@ async function remove(c, code, body, ctx) {
 function forApp(id, d) {
   return { id, code: d.code, idkeys: Array.isArray(d.idkeys) ? d.idkeys : [], names: d.names || {},
     messages: Array.isArray(d.messages) ? d.messages : [], lastAt: d.lastAt || 0,
+    seen: d.seenAt && typeof d.seenAt === 'object' ? d.seenAt : {},
     lastFrom: d.lastFrom || '', lastBody: d.lastBody || '' };
 }
 
@@ -348,4 +375,4 @@ async function report(c, code, body, ctx) {
   return reply(200, { ok: true, convs: q.docs.map(d => forApp(d.id, d.data() || {})) });
 }
 
-module.exports = { send, typing, remove, list, setPref, report, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };
+module.exports = { send, typing, seen, remove, list, setPref, report, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };
