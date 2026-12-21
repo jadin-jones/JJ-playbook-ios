@@ -5807,6 +5807,11 @@ sc-if,sc-for{display:none!important}
 <span style="{{ cm.photoTimeStyle }}">{{ cm.time }}</span>
 </span>
 </sc-if>
+<sc-if value="{{ cm.hasVideo }}" hint-placeholder-val="{{ false }}">
+<span style="{{ cm.videoWrapStyle }}">
+<video sc-camel-src="{{ cm.videoSrc }}" controls="controls" sc-camel-plays-inline="{{ true }}" preload="metadata" style="display:block;width:100%;max-height:360px;border-radius:9px;background:#000"></video>
+</span>
+</sc-if>
 <span style="white-space:pre-wrap;overflow-wrap:anywhere">{{ cm.body }}</span><span style="{{ cm.spacerStyle }}"></span>
 <sc-if value="{{ cm.hasLink }}" hint-placeholder-val="{{ false }}">
 <a href="{{ cm.linkUrl }}" target="_blank" rel="noopener" style="{{ cm.linkStyle }}">
@@ -5895,6 +5900,18 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ onChatImageClear }}" style="flex:none;background:none;border:none;padding:6px;font-family:inherit;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#D5502B;cursor:pointer">Remove</button>
 </div>
 </sc-if>
+<sc-if value="{{ hasChatVideo }}" hint-placeholder-val="{{ false }}">
+<div style="margin-bottom:8px;background:#FFFFFF;border:1px solid #DDD8D2;border-radius:8px;padding:9px">
+<div style="display:flex;align-items:center;gap:10px">
+<video sc-camel-src="{{ chatVideoPreview }}" sc-camel-plays-inline="{{ true }}" preload="metadata" style="flex:none;width:54px;height:54px;object-fit:cover;border-radius:8px;background:#0C1B2E;display:block"></video>
+<span style="flex:1;min-width:0;font-size:12px;color:#37475C;overflow-wrap:anywhere">{{ chatVideoNote }}</span>
+<button sc-camel-on-click="{{ onChatVideoClear }}" style="flex:none;background:none;border:none;padding:6px;font-family:inherit;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#D5502B;cursor:pointer">Remove</button>
+</div>
+<sc-if value="{{ chatVideoBusy }}" hint-placeholder-val="{{ false }}">
+<div style="height:5px;border-radius:3px;background:#DCE6F0;margin-top:8px;overflow:hidden"><i style="{{ chatVideoBarStyle }}"></i></div>
+</sc-if>
+</div>
+</sc-if>
 <sc-if value="{{ emojiOpen }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:11px;max-height:150px;overflow-y:auto">
 <sc-for list="{{ emojis }}" as="em" hint-placeholder-count="20">
@@ -5923,6 +5940,12 @@ sc-if,sc-for{display:none!important}
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#54656F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4h3l1.4-2h6.2l1.4 2h3a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H3.5A1.5 1.5 0 012 18.4v-8a1.5 1.5 0 011.5-1.5z"></path><circle cx="12" cy="13.6" r="3.1"></circle></svg>
 <input type="file" accept="image/*" capture="environment" sc-camel-on-change="{{ onChatPick }}" style="display:none">
 </label>
+<sc-if value="{{ canAttachVideo }}" hint-placeholder-val="{{ true }}">
+<label title="Send a video" style="flex:none;width:40px;height:40px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#54656F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="6.2" width="13.2" height="11.6" rx="2.2"></rect><path d="M15.8 10.6l5.2-3v8.8l-5.2-3z"></path></svg>
+<input type="file" accept="video/*" sc-camel-on-change="{{ onChatVideoPick }}" style="display:none">
+</label>
+</sc-if>
 </div>
 <button sc-camel-on-click="{{ onSendChat }}" title="{{ sendTitle }}" style="{{ sendStyle }}">
 <sc-if value="{{ canSendChat }}" hint-placeholder-val="{{ false }}">
@@ -12168,6 +12191,10 @@ function fitGateZoom(){
   try{ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 })();
 const BLANK_IMG='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+/* Chat videos: the largest file one message may carry, and the only links the
+   chat will play (this project's own Storage, over https). */
+const CHAT_VIDEO_MAX=200*1024*1024;
+const chatVid=m=>{ const u=m&&m.videoUrl; return (typeof u==='string'&&/^https:\/\/firebasestorage\.(googleapis\.com|app)\//i.test(u))?u:''; };
 const BTN_GOLD='background:#FADA01;color:#0C2647;border:2px solid #FADA01;border-radius:10px;padding:13px 22px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 18px rgba(250,218,1,.35)';
 const BTN_GHOST='background:transparent;color:#0C1B2E;border:2px solid #C6D4E2;border-radius:8px;padding:10px 18px;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer';
 const LABELS_TABLE=[
@@ -12227,7 +12254,7 @@ class Component extends DCLogic {
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'this', sbRosterFull:false, sbDotPeek:'',
-      chatImage:null, chatEmoji:false, chatTyping:false, chatReply:null, chatWho:"",
+      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatReply:null, chatWho:"",
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
       schEvTitle:'', schEvGroup:'all', schEvDate:'', schEvTime:'08:00', schEvZoom:'', schEvDesc:'', schBusy:false,
@@ -13557,7 +13584,7 @@ class Component extends DCLogic {
             this.localNotify(head,
               {id:'grp-'+g.code+'-'+kind+'-'+x.id,
                body:String(x.body||x.note||'').slice(0,140)
-                 ||(x.imageUrl?'Sent a photo':'Tap to open this group.'),
+                 ||(x.imageUrl?'Sent a photo':(x.videoUrl?'Sent a video':'Tap to open this group.')),
                go:'group:'+g.code+':'+(kind==='chat'?'chat':(kind==='events'?'events':'updates'))});
           });
         },err=>console.error('other feed',err));
@@ -15663,13 +15690,13 @@ class Component extends DCLogic {
   openDm(idkey){
     if(!idkey) return;
     this.setState({view:'hub',tab:'chat',hubTab:'chat',chatMode:'dm',dmWith:idkey,dmPick:false,dmPickQ:'',
-      chatDraft:'',chatImage:null,chatReply:null,chatEditing:null,chatMenu:'',emojiOpen:false},
+      chatDraft:'',chatImage:null,chatVideo:null,chatReply:null,chatEditing:null,chatMenu:'',emojiOpen:false},
       ()=>{ this.markDmSeen(); this.scrollChat(true); });
     if(!(this.state.members||[]).length) this.loadMembers(this.state.code);
     try{ window.scrollTo(0,0); }catch(e){}
   }
   setChatMode(mode){
-    this.setState({chatMode:mode,dmWith:'',dmPick:false,chatDraft:'',chatImage:null,chatReply:null,chatEditing:null,chatMenu:''},
+    this.setState({chatMode:mode,dmWith:'',dmPick:false,chatDraft:'',chatImage:null,chatVideo:null,chatReply:null,chatEditing:null,chatMenu:''},
       ()=>{ if(mode==='group'){ this.markSeen('chat'); this.scrollChat(true); } });
     if(mode==='dm') this.loadMembers(this.state.code);
   }
@@ -15879,14 +15906,33 @@ class Component extends DCLogic {
     if(this.dmLooking()) return this.sendDm();
     const s=this.state, text=(s.chatDraft||'').trim();
     if(s.chatEditing){ return this.saveChatEdit(s.chatEditing.id,text); }
-    const pic=s.chatImage||null;
-    if((!text&&!pic)||s.chatSending) return;
-    this.setState({chatSending:true,chatDraft:'',chatImage:null,chatReply:null,chatEmoji:false});
+    const pic=s.chatImage||null, vid=s.chatVideo||null;
+    if((!text&&!pic&&!vid)||s.chatSending) return;
+    /* A video is too big to live inside the message, so it goes to Storage
+       first and the message carries only its link. A failed send keeps the
+       file and its link, so Send again does not upload it twice. */
+    let videoUrl=null;
+    if(vid){
+      this.setState({chatSending:true,chatUpPct:0});
+      try{
+        if(!vid.uploaded) vid.uploaded=await this.uploadChatVideo(vid.file,s.code,pct=>this.setState({chatUpPct:pct}));
+        videoUrl=vid.uploaded;
+      }catch(err){
+        console.error('chat video',err);
+        this.setState({chatSending:false,chatUpPct:0});
+        const c=(err&&err.code)||'';
+        this.toast(/unauthorized|unauthenticated/i.test(c)?'Video uploads are not switched on yet. Tell your admin.'
+          :'The video did not upload. Check your connection and try again.',true);
+        return;
+      }
+    }
+    this.setState({chatSending:true,chatDraft:'',chatImage:null,chatVideo:null,chatUpPct:0,chatReply:null,chatEmoji:false});
+    if(vid&&vid.preview){ try{ URL.revokeObjectURL(vid.preview); }catch(e){} }
     // Back to one line once it has gone.
     if(this._chatBox){ this._chatBox.style.height='24px'; this._chatBox.style.overflowY='hidden'; }
     const rep=s.chatReply||null;
     const msg={id:Math.random().toString(36).slice(2,9),authorName:s.name,authorIdkey:s.idkey,
-      body:text,imageUrl:pic,createdAt:Date.now(),reactions:{},
+      body:text,imageUrl:pic,...(videoUrl?{videoUrl}:{}),createdAt:Date.now(),reactions:{},
       replyTo:rep?{id:rep.id,who:rep.who,body:String(rep.body||'').slice(0,120)}:null,
       mentions:this.mentionsIn(text)};
     const db=fb(), key='chat:'+s.code;
@@ -15913,7 +15959,8 @@ class Component extends DCLogic {
       else { const list=(await sget(key))||[]; list.push(msg); ok=await sset(key,list); this.setState({chatMsgs:list},()=>this.scrollChat(true)); }
     }catch(e){ console.error('sendChat',e); why=(e&&e.message)||''; }
     this.setState({chatSending:false});
-    if(!ok){ this.setState({chatDraft:text,chatImage:pic,chatReply:rep});
+    if(!ok){ this.setState({chatDraft:text,chatImage:pic,chatReply:rep,
+        chatVideo:vid?Object.assign({},vid,{preview:vid.file?URL.createObjectURL(vid.file):''}):null});
       this.toast('Could not send'+(why?' — '+why:' — check your connection'),true); }
   }
   /* Both routes — the paperclip and a paste — land here. 900px wide at most,
@@ -15929,8 +15976,30 @@ class Component extends DCLogic {
       const c=document.createElement('canvas');
       c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      this.setState({chatImage:c.toDataURL('image/jpeg',0.72)});
+      this.setState({chatImage:c.toDataURL('image/jpeg',0.72),chatVideo:null});
     }catch(e){ this.toast('Could not read that image',true); }
+  }
+  /* A video from the phone or the computer. It is held here until Send, then
+     uploaded to this group's own folder in Storage (see uploadChatVideo). */
+  attachChatVideo(file){
+    if(!file) return;
+    const isVid=/^video\//.test(file.type||'')||/\.(mp4|mov|m4v|webm)$/i.test(file.name||'');
+    if(!isVid) return this.toast('Pick a video file',true);
+    const mb=Math.round(file.size/1048576);
+    if(file.size>CHAT_VIDEO_MAX) return this.toast('That video is '+mb+' MB. The limit is '+Math.round(CHAT_VIDEO_MAX/1048576)+' MB. Trim it or send a shorter clip.',true);
+    this.dropChatVideo();
+    this.setState({chatVideo:{file,name:file.name||'Video',size:file.size,preview:URL.createObjectURL(file),uploaded:''},chatImage:null});
+  }
+  dropChatVideo(){
+    const v=this.state.chatVideo;
+    if(v&&v.preview){ try{ URL.revokeObjectURL(v.preview); }catch(e){} }
+  }
+  async uploadChatVideo(file,code,onPct){
+    let f=file;
+    /* Some browsers leave .mov files without a type; Storage and the player need one. */
+    if(!f.type&&/\.mov$/i.test(f.name||'')) f=new File([file],file.name,{type:'video/quicktime'});
+    const folder='chat-videos/'+String(code||'group').replace(/[^\w\-]+/g,'_').slice(0,40);
+    return await this.uploadMedia(f,folder,onPct);
   }
   // Profile photo. Downscaled to 256px and stored on the leader's own record,
   // so it needs no file hosting and follows them to any device they sign in on.
@@ -22840,7 +22909,7 @@ class Component extends DCLogic {
             if(window.confirm(mine?'Delete your message?':'Delete this message for everyone?')) this.deleteChatMsgX(s.code,m.id); },
           canReply:!dmView, hasQuick:!dmView,
           delStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
-          onReply:()=>this.setState({chatReply:{id:m.id,who:m.authorName||'Teammate',body:m.body||'Photo'}}),
+          onReply:()=>this.setState({chatReply:{id:m.id,who:m.authorName||'Teammate',body:m.body||(m.videoUrl?'Video':'Photo')}}),
           replyStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           onCopy:()=>this.copyText('Message',m.body||''),
           /* Someone else's message: report it to the admins, or block the person. */
@@ -22917,14 +22986,20 @@ class Component extends DCLogic {
             };
           })(),
           showWho:!mine&&!isPrompt&&!dmView, hasImage:!!m.imageUrl, imageUrl:m.imageUrl||BLANK_IMG,
+          /* Only a file in this project's own Storage plays here; the #t makes
+             iPhone paint the first frame instead of a black box. */
+          hasVideo:!!chatVid(m), videoSrc:chatVid(m)?chatVid(m)+'#t=0.001':'',
+          videoWrapStyle:'display:block;margin:-2px 0 '+(String(m.body||'').trim()?'7px':'0'),
           showDay:newDay, dayLabel:dayLabel(m.createdAt),
           rowStyle:'display:flex;flex-direction:column;align-items:'+(mine?'flex-end':'flex-start')
             +';margin-bottom:'+(runStart?'3px':'3px')+';margin-top:'+(runStart&&mi?'9px':'0')
             +';animation:jjMsgIn .22s cubic-bezier(.2,.8,.3,1) both',
           /* The tail: the sender's top corner flattens on the first bubble of a
              run, so a block of messages reads as one turn in the conversation. */
-          bubbleStyle:'position:relative;'+(s.chatMenu===m.id?'min-width:min(78%,210px);':'')+'max-width:'+(m.imageUrl?'min(78%,260px)':'78%')
-            +';padding:'+(m.imageUrl&&!String(m.body||'').trim()?'4px':'7px 26px 7px 9px')
+          bubbleStyle:'position:relative;'+(s.chatMenu===m.id?'min-width:min(78%,210px);':'')+'max-width:'+(chatVid(m)?'min(78%,300px)':(m.imageUrl?'min(78%,260px)':'78%'))
+            +(chatVid(m)?';width:min(78%,300px)':'')
+            +';padding:'+(chatVid(m)&&!m.imageUrl&&!String(m.body||'').trim()?'4px 4px 21px'
+              :(m.imageUrl&&!String(m.body||'').trim()?'4px':'7px 26px 7px 9px'))
             +';font-size:14px;line-height:1.38;box-shadow:0 1px .5px rgba(0,0,0,.1);border-radius:'
             +(mine
               ? (runStart?'8px 2px 8px 8px':'8px')
@@ -23040,7 +23115,7 @@ class Component extends DCLogic {
       const oName=om.name||(oc&&(oc.names||{})[other])||'Member';
       Object.assign(v,{dmWith:face(oName,om.avatar)});
       v.dmWithName=oName;
-      v.onDmBack=()=>this.setState({dmWith:'',chatDraft:'',chatImage:null,emojiOpen:false,chatMenu:''});
+      v.onDmBack=()=>this.setState({dmWith:'',chatDraft:'',chatImage:null,chatVideo:null,emojiOpen:false,chatMenu:''});
       const themOff=!!om.dmOff;
       const iBlocked=this.isBlocked(other);
       v.dmBlocked=v.dmConvOpen&&(!!s.dmOff||themOff||iBlocked);
@@ -23062,6 +23137,9 @@ class Component extends DCLogic {
     v.onSendChat=()=>this.sendChat();
     v.onChatPick=e=>{ const f=e.target.files&&e.target.files[0];
       if(f) this.attachChatImage(f); e.target.value=''; };
+    v.onChatVideoPick=e=>{ const f=e.target.files&&e.target.files[0];
+      if(f) this.attachChatVideo(f); e.target.value=''; };
+    v.canAttachVideo=!this.dmLooking();
     /* A pasted screenshot is the common case on a laptop, so the paste event
        is read directly rather than making anyone find a button. */
     v.onChatPaste=e=>{ const items=(e.clipboardData&&e.clipboardData.items)||[];
@@ -23077,6 +23155,16 @@ class Component extends DCLogic {
     v.hasChatImage=!!s.chatImage;
     v.chatImagePreview=s.chatImage||BLANK_IMG;
     v.onChatImageClear=()=>this.setState({chatImage:null});
+    {
+      const cv=s.chatVideo, busy=!!(cv&&s.chatSending), pct=Math.max(0,Math.min(100,s.chatUpPct||0));
+      v.hasChatVideo=!!cv;
+      v.chatVideoPreview=(cv&&cv.preview)||'';
+      v.chatVideoBusy=busy;
+      v.chatVideoNote=cv?(busy?('Uploading video '+pct+'%. Keep this screen open.')
+        :((cv.name||'Video')+' · '+(cv.size/1048576).toFixed(cv.size<10485760?1:0)+' MB · ready to send')):'';
+      v.chatVideoBarStyle='display:block;height:100%;border-radius:3px;background:#0B7C6B;transition:width .25s;width:'+pct+'%';
+      v.onChatVideoClear=()=>{ if(s.chatSending) return; this.dropChatVideo(); this.setState({chatVideo:null}); };
+    }
     v.emojiOpen=!!s.chatEmoji;
     v.onToggleEmoji=()=>this.setState({chatEmoji:!s.chatEmoji});
     v.emojis=['👍','🔥','💪','🙌','👏','✅','🎯','💡','😂','😊','🙏','❤️',
@@ -23085,7 +23173,7 @@ class Component extends DCLogic {
     /* One round teal button: a microphone while the field is empty, a paper
        plane the moment there is something to send. */
     {
-      const ready=!!String(s.chatDraft||'').trim()||!!s.chatImage;
+      const ready=!!String(s.chatDraft||'').trim()||!!s.chatImage||!!s.chatVideo;
       v.canSendChat=ready; v.noSendChat=!ready;
       v.sendTitle=ready?'Send':'Hold to record a voice note';
       v.sendStyle='flex:none;width:48px;height:48px;border-radius:50%;border:none;cursor:pointer;'
@@ -27363,7 +27451,7 @@ class Component extends DCLogic {
           countNote:msgs.length+(msgs.length===1?' message':' messages')+(msgs.length>200?' · showing the newest 200':''),
           rows:msgs.slice(0,200).map(m=>({
             who:m.prompt?'Prompt':(m.authorName||'Member'), when:when(m.createdAt),
-            body:m.body||(m.imageUrl?'':'(empty message)'), hasBody:!!m.body||!m.imageUrl,
+            body:m.body||(m.imageUrl?'':(m.videoUrl?'[Video message]':'(empty message)')), hasBody:!!m.body||!m.imageUrl,
             hasPhoto:!!m.imageUrl, photoUrl:m.imageUrl||'',
             onDelete:()=>{ if(window.confirm('Delete this message for everyone in '+(o.name||o.code)+'?'))
               this.adminChatEdit(o.code,l=>l.filter(x=>x&&x.id!==m.id),'Message deleted'); }})),
