@@ -31,6 +31,7 @@ workflows:
           set_key NSCameraUsageDescription "The Playbook uses your camera so you can take a photo to share in your team chat or add as your profile picture."
           set_key NSPhotoLibraryUsageDescription "The Playbook uses your photos so you can share a picture in your team chat or add one as your profile picture."
           set_key NSMicrophoneUsageDescription "The Playbook uses your microphone only if you record a video to share."
+          set_key NSLocationWhenInUseUsageDescription "The Playbook uses your approximate location only if you choose Share my location, to show your city on your group map."
           echo "--- Info.plist usage descriptions ---"
           /usr/libexec/PlistBuddy -c "Print" "$PLIST" | grep UsageDescription
       - name: Generate app icons
