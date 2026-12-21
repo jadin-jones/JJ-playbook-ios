@@ -11,7 +11,13 @@ const ok = (name, cond, extra) => { n++; if (cond) console.log('PASS', name); el
 const docs = {}, pushes = [], mails = [];
 const key = (c, id) => c + '/' + id;
 const snap = (id, d) => ({ id, exists: !!d, get: k => (d ? d[k] : undefined), data: () => (d ? JSON.parse(JSON.stringify(d)) : undefined) });
-const ref = (c, id) => ({ c, id, get: async () => snap(id, docs[key(c, id)]), set: async v => { docs[key(c, id)] = clean(v); } });
+const ref = (c, id) => ({ c, id, get: async () => snap(id, docs[key(c, id)]), set: async (v, opt) => {
+    if (opt && opt.merge) {
+      const cur = docs[key(c, id)] || {}, add = clean(v), out = Object.assign({}, cur);
+      Object.keys(add).forEach(k => { out[k] = (add[k] && typeof add[k] === 'object' && !Array.isArray(add[k]) && cur[k] && typeof cur[k] === 'object') ? Object.assign({}, cur[k], add[k]) : add[k]; });
+      docs[key(c, id)] = out;
+    } else docs[key(c, id)] = clean(v);
+  } });
 const clean = v => { const o = {}; Object.keys(v).forEach(k => { o[k] = v[k] && v[k].__ts ? Date.now() : v[k]; }); return JSON.parse(JSON.stringify(o)); };
 const where = (c, f, op, v) => ({ get: async () => ({ docs: Object.keys(docs).filter(k => k.indexOf(c + '/') === 0)
   .map(k => ({ id: k.slice(c.length + 1), d: docs[k] }))
@@ -160,6 +166,40 @@ const conv = () => docs['dms/T1__ann-a-com__bob-a-com'];
   ok('report: members refused', r.statusCode === 403);
   r = await dm.report({ email: 'charlie@jadin-jones.com', isAdmin: true, org }, 'T1', {}, ctx);
   ok('report: admin sees every conversation in the group', r.statusCode === 200 && r.body.convs.length === 2);
+
+  // ---- "Name is typing" ----
+  const TY = 'dmtyping/T1__ann-a-com__bob-a-com';
+  r = await dm.typing(ann, 'T1', { to: 'bob-a-com', on: true }, ctx);
+  ok('typing: accepted', r.statusCode === 200 && r.body.ok === true);
+  ok('typing: stored for the pair, with a first name', docs[TY] && docs[TY].t['ann-a-com'] > 0 && docs[TY].names['ann-a-com'] === 'Ann' && docs[TY].idkeys.join() === 'ann-a-com,bob-a-com');
+  r = await dm.list(bob, 'T1', ctx);
+  ok('typing: the other person gets it in the inbox', r.body.typing && r.body.typing['ann-a-com'] && r.body.typing['ann-a-com'].n === 'Ann' && r.body.typing['ann-a-com'].t > 0);
+  r = await dm.list(ann, 'T1', ctx);
+  ok('typing: never echoed back to the typer', Object.keys(r.body.typing).length === 0);
+  await dm.typing(ann, 'T1', { to: 'bob-a-com', on: false }, ctx);
+  r = await dm.list(bob, 'T1', ctx);
+  ok('typing: stopping clears it', Object.keys(r.body.typing).length === 0);
+  await dm.typing(ann, 'T1', { to: 'bob-a-com', on: true }, ctx);
+  await send(ann, { to: 'bob-a-com', body: 'hello again' });
+  r = await dm.list(bob, 'T1', ctx);
+  ok('typing: sending ends it', Object.keys(r.body.typing).length === 0);
+  delete docs[TY];
+  docs['jj_playbook/resp:T1:bob-a-com'] = Object.assign(V({ name: 'Bob Ray', email: 'bob@a.com', blocked: [{ id: 'ann-a-com' }] }), { ownerEmail: 'bob@a.com' });
+  r = await dm.typing(ann, 'T1', { to: 'bob-a-com', on: true }, ctx);
+  ok('typing: someone who blocked you is told nothing and sees nothing', r.statusCode === 200 && !docs[TY]);
+  docs['jj_playbook/resp:T1:bob-a-com'] = Object.assign(V({ name: 'Bob Ray', email: 'bob@a.com' }), { ownerEmail: 'bob@a.com' });
+  docs['dmprefs/bob@a.com'] = { off: true };
+  r = await dm.typing(ann, 'T1', { to: 'bob-a-com', on: true }, ctx);
+  ok('typing: not sent to someone with direct messages off', r.statusCode === 200 && !docs[TY]);
+  delete docs['dmprefs/bob@a.com'];
+  r = await dm.typing(Object.assign({}, ann, { org: {} }), 'T1', { to: 'bob-a-com', on: true }, ctx);
+  ok('typing: group switched off writes nothing', r.statusCode === 200 && !docs[TY]);
+  r = await dm.typing(ann, 'T1', { to: 'ann-a-com', on: true }, ctx);
+  ok('typing: to yourself refused', r.statusCode === 400);
+  r = await dm.typing(ann, 'T1', { to: 'Bad Id!', on: true }, ctx);
+  ok('typing: bad id refused', r.statusCode === 400);
+  r = await dm.typing({ email: 'x@a.com', idkey: 'x-a-com', org, own: null }, 'T1', { to: 'bob-a-com', on: true }, ctx);
+  ok('typing: a stranger writes nothing', r.statusCode === 200 && !docs[TY]);
 
   docs['dmprefs/bob@a.com'] = { off: true };
   const off = await dm.offMap(['ann@a.com', 'BOB@a.com']);

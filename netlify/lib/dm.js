@@ -221,12 +221,49 @@ async function send(c, code, body, ctx) {
       mailedAt
     });
   });
+  /* Sending ends "typing" at once, so the dots never outlive the message. */
+  await clearTyping(id, c.idkey);
   await Promise.all([
     notify(code, to, firstName(myName), text, siteUrl, c.idkey),
     mailNow ? emailRecipient({ to: tEmail, toName: target.name, fromName: myName, orgName: str(c.org.name),
       code, fromIdkey: c.idkey, site: ctx.mailSite || siteUrl }) : Promise.resolve(false)
   ]);
   return reply(200, { ok: true, id, message: msg });
+}
+
+/* "Name is typing" for direct messages: dmtyping/{convId} = { code, idkeys,
+   t:{idkey: ms}, names:{idkey: first name} }. Server-written only (no rule
+   for it, so the app cannot touch it). t 0 means stopped. The app times each
+   person from when it saw t change, so clocks do not matter. */
+async function clearTyping(id, idkey) {
+  try { await db().collection('dmtyping').doc(id).set({ t: { [idkey]: 0 } }, { merge: true }); }
+  catch (e) { console.error('dm typing clear', e && e.message); }
+}
+
+/* POST { action:'dm-typing', code, to, on }. Always answers ok: a person who
+   is blocked, switched off, or not in the group learns nothing from it. */
+async function typing(c, code, body, ctx) {
+  const { reply } = ctx;
+  const quiet = () => reply(200, { ok: true });
+  if (!c.org || c.org.dmEnabled !== true) return quiet();
+  if ((!c.own || !c.own.name) && !c.isAdmin) return quiet();
+  const to = String(body.to || '');
+  if (!/^[a-z0-9_-]{1,60}$/.test(to) || to === '__preview__' || /^sample-/.test(to) || to === c.idkey)
+    return reply(400, { error: 'Bad request', code: 'bad-to' });
+  const id = convId(code, c.idkey, to);
+  if (body.on !== true) { await clearTyping(id, c.idkey); return quiet(); }
+  const tSnap = await db().collection(COLL).doc('resp:' + code + ':' + to).get();
+  const target = parseVal(tSnap);
+  const tEmail = lower(tSnap.exists ? tSnap.get('ownerEmail') : '') || lower(target && target.email);
+  if (!target || !target.name || !tEmail) return quiet();
+  if (holds(c.own && c.own.blocked, to) || holds(target.blocked, c.idkey)) return quiet();
+  const [meOff, themOff] = await Promise.all([isOff(c.email), isOff(tEmail)]);
+  if (meOff || themOff) return quiet();
+  const myName = String((c.own && c.own.name) || 'Jadin | Jones Team').trim();
+  await db().collection('dmtyping').doc(id).set({
+    code, idkeys: [c.idkey, to].sort(), t: { [c.idkey]: Date.now() }, names: { [c.idkey]: firstName(myName) }
+  }, { merge: true });
+  return quiet();
 }
 
 /* POST { action:'dm-delete', code, id, msgId }: the person who wrote it, or
@@ -279,7 +316,20 @@ async function list(c, code, ctx) {
   const convs = q.docs.map(d => ({ id: d.id, data: d.data() || {} }))
     .filter(x => x.data.code === code).map(x => forApp(x.id, x.data))
     .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
-  return reply(200, { ok: true, dm: true, off, convs });
+  /* Who is typing to the caller right now: { theirIdkey: { t, n } }. The
+     filter is on idkeys alone (no composite index); the program is checked here. */
+  const typing = {};
+  try {
+    const tq = await db().collection('dmtyping').where('idkeys', 'array-contains', c.idkey).get();
+    tq.docs.forEach(d => {
+      const x = d.data() || {};
+      if (x.code !== code) return;
+      const other = (Array.isArray(x.idkeys) ? x.idkeys : []).find(k => k !== c.idkey);
+      const t = other && x.t && x.t[other];
+      if (t) typing[other] = { t, n: String((x.names && x.names[other]) || '') };
+    });
+  } catch (e) { console.error('dm typing read', e && e.message); }
+  return reply(200, { ok: true, dm: true, off, convs, typing });
 }
 
 /* POST { action:'dm-pref', off }: the caller's own switch. */
@@ -298,4 +348,4 @@ async function report(c, code, body, ctx) {
   return reply(200, { ok: true, convs: q.docs.map(d => forApp(d.id, d.data() || {})) });
 }
 
-module.exports = { send, remove, list, setPref, report, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };
+module.exports = { send, typing, remove, list, setPref, report, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };
