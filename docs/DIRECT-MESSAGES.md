@@ -67,6 +67,25 @@ Tests: `node test/dm/run.js` (49 checks, no network);
 `npm --prefix test/rules test` adds 24 direct-message cases (needs the
 Firestore emulator).
 
+## Report and Block
+
+- **Report** (the message's ⋯ menu, on someone else's message, in team chat and
+  in a direct message): asks for an optional reason, then
+  `POST /api/members {action:'report', kind:'chat'|'dm', msgId, id, reason}`.
+  `netlify/lib/safety.js` reads the message itself (the app cannot send its
+  own text), saves a copy in `reports/{id}` (status `open`) and emails every
+  address in `netlify/lib/admins.js`. A mail failure does not lose the report.
+  A member may send 20 an hour. Admins remove a message with Delete in the
+  Studio (Team chat messages, or Direct messages report).
+- **Block** (the same menu): kept on the blocker's own record,
+  `resp.blocked = [{id, name, at}]`. Their app hides that person's team-chat
+  and direct messages, and drops the conversation from the inbox and the
+  New message list. `dm-send` refuses either way ("You blocked this person"
+  to the blocker; "You cannot message this person" to the other, who is not
+  told they were blocked). **My Profile -> Blocked people** lists them with
+  Unblock. Blocking does not report anyone.
+- Tests: `node test/safety/run.js`.
+
 ## To turn it on
 
 1. Deployed with the site (main → live, develop → Dev). Nothing to publish.

@@ -5824,6 +5824,10 @@ sc-if,sc-for{display:none!important}
 <button sc-camel-on-click="{{ cm.onReply }}" style="{{ cm.replyStyle }}">Reply</button>
 </sc-if>
 <button sc-camel-on-click="{{ cm.onCopy }}" style="{{ cm.copyStyle }}">Copy</button>
+<sc-if value="{{ cm.canReport }}" hint-placeholder-val="{{ false }}">
+<button sc-camel-on-click="{{ cm.onReport }}" style="{{ cm.reportStyle }}">Report</button>
+<button sc-camel-on-click="{{ cm.onBlock }}" style="{{ cm.blockStyle }}">Block</button>
+</sc-if>
 <sc-if value="{{ cm.canEdit }}" hint-placeholder-val="{{ false }}">
 <button sc-camel-on-click="{{ cm.onEdit }}" style="{{ cm.editStyle }}">Edit</button>
 </sc-if>
@@ -6367,6 +6371,15 @@ sc-if,sc-for{display:none!important}
 <div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Direct messages</div>
 <p style="margin:6px 0 0;font-size:13.5px;color:#0C1B2E;line-height:1.55">Let people in your group send you private messages. Turn this off and nobody can message you, and you can't send any.</p>
 <button sc-camel-on-click="{{ onToggleDm }}" role="switch" aria-checked="{{ dmAria }}" style="display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;background:#F6F9FC;border:1.5px solid #DCE6F0;border-radius:11px;padding:12px 13px;font-family:inherit;text-align:left;cursor:pointer;min-height:52px"><span style="flex:1;min-width:0"><span style="display:block;font-weight:800;font-size:13.5px;color:#0C1B2E">{{ dmSwitchLabel }}</span><span style="display:block;font-size:12px;color:#7E8D9C;margin-top:2px">{{ dmSwitchSub }}</span></span><span style="{{ dmTrackStyle }}"><span style="{{ dmKnobStyle }}"></span></span></button>
+</div>
+</sc-if>
+<sc-if value="{{ blockedShow }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:16px;margin-bottom:12px">
+<div style="font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C">Blocked people</div>
+<p style="margin:6px 0 0;font-size:13.5px;color:#0C1B2E;line-height:1.55">You don't see their messages, and neither of you can send the other a direct message.</p>
+<sc-for list="{{ blockedRows }}" as="bk" hint-placeholder-count="1">
+<div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;background:#F6F9FC;border:1.5px solid #DCE6F0;border-radius:11px"><span style="flex:1;min-width:0;font-weight:800;font-size:14px;color:#0C1B2E">{{ bk.name }}</span><button sc-camel-on-click="{{ bk.onUnblock }}" style="flex:none;background:#fff;border:1.5px solid #C6D4E2;border-radius:8px;padding:8px 13px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#0C1B2E;cursor:pointer;min-height:36px">Unblock</button></div>
+</sc-for>
 </div>
 </sc-if>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:16px;margin-bottom:12px">
@@ -15647,7 +15660,8 @@ class Component extends DCLogic {
   dmUnreadIn(c){ const s=this.state, at=((s.resp&&s.resp.dmSeen)||{})[c.id]||0;
     return (c.messages||[]).filter(m=>m&&m.from!==s.idkey&&(m.createdAt||0)>at).length; }
   dmUnread(){ if(!this.dmOn()) return 0;
-    return (this.state.dmList||[]).reduce((n,c)=>n+this.dmUnreadIn(c),0); }
+    const me=this.state.idkey;
+    return (this.state.dmList||[]).reduce((n,c)=>n+(this.isBlocked((c.idkeys||[]).find(k=>k!==me))?0:this.dmUnreadIn(c)),0); }
   async sendDm(){
     const s=this.state, text=(s.chatDraft||'').trim(), pic=s.chatImage||null, to=s.dmWith;
     if(!to||(!text&&!pic)||s.chatSending) return;
@@ -15673,6 +15687,39 @@ class Component extends DCLogic {
     const r=await this.membersPost({action:'dm-delete',code:code||this.state.code,id:convId,msgId});
     if(!r.ok){ this.toast(r.error||'Could not delete that message',true); return false; }
     this.toast('Message deleted'); if(this._dmPull) this._dmPull(); return true;
+  }
+  /* ---- Report and Block ----
+     Block is kept on the blocker's own record (resp.blocked = [{id,name}]):
+     their app hides that person's messages, and /api/members refuses a direct
+     message either way. Report goes to /api/members, which reads the message
+     itself, saves it for the admins and emails them. */
+  blockedList(){ const r=this.state.resp; return (r&&Array.isArray(r.blocked))?r.blocked.filter(b=>b&&b.id):[]; }
+  isBlocked(idkey){ return !!idkey&&this.blockedList().some(b=>b.id===idkey); }
+  blockPerson(idkey,name){
+    if(!idkey||idkey===this.state.idkey||!this.state.resp) return;
+    const who=String(name||'this person').trim()||'this person';
+    if(!window.confirm('Block '+who+'?\n\nYou will no longer see their messages, and neither of you can send the other a direct message. You can unblock them any time in My Profile. Blocking does not tell them, and does not report them.')) return;
+    const r=Object.assign({},this.state.resp);
+    r.blocked=this.blockedList().filter(b=>b.id!==idkey).concat([{id:idkey,name:who,at:Date.now()}]);
+    this.setState({resp:r,chatMenu:'',chatWho:''}); this.saveResp();
+    this.toast(who+' is blocked. Unblock them any time in My Profile.');
+  }
+  unblockPerson(idkey){
+    if(!idkey||!this.state.resp) return;
+    const r=Object.assign({},this.state.resp);
+    r.blocked=this.blockedList().filter(b=>b.id!==idkey);
+    this.setState({resp:r}); this.saveResp();
+    this.toast('Unblocked');
+  }
+  async reportMsg(kind,msgId,convId,authorName){
+    if(!msgId) return;
+    const who=String(authorName||'this person').trim()||'this person';
+    const why=window.prompt('Report this message from '+who+' to the Jadin | Jones team?\n\nThey review reports and remove anything that breaks the group\'s rules. Add a reason if you like (optional), then press OK.','');
+    if(why===null) return;
+    this.setState({chatMenu:''});
+    const r=await this.membersPost({action:'report',code:this.state.code,kind,msgId,id:convId||'',reason:String(why||'').trim().slice(0,300)});
+    if(!r.ok){ this.toast(r.error||'Could not send the report. Check your connection and try again.',true); return; }
+    this.toast('Thanks. The Jadin | Jones team has your report.');
   }
   async setDmOff(off){
     if(this.state.dmBusy) return;
@@ -15912,7 +15959,7 @@ class Component extends DCLogic {
   unreadEvents(){ const s=this.state, now=Date.now(), since=(s.resp&&s.resp.lastSeenEventsAt)||0;
     return (s.events||[]).filter(e=>e.createdAt>since&&(e.startsAt+2*3600000)>now).length; }
   unreadChat(){ const s=this.state, since=(s.resp&&s.resp.lastSeenChatAt)||0;
-    return (s.chatMsgs||[]).filter(m=>m.createdAt>since&&m.authorIdkey!==s.idkey).length; }
+    return (s.chatMsgs||[]).filter(m=>m.createdAt>since&&m.authorIdkey!==s.idkey&&!this.isBlocked(m.authorIdkey)).length; }
   downloadIcs(e){
     const loc=(e.format==='place')?(e.address||''):(e.zoomLink||'');
     const dt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');
@@ -22694,9 +22741,9 @@ class Component extends DCLogic {
          and (your own) Delete: no reactions, replies, pins or edits. */
       const dmView=this.dmOn()&&s.chatMode==='dm'&&!!s.dmWith;
       const dmC=dmView?this.dmConv(s.dmWith):null;
-      const dmMsgs=dmC?(dmC.messages||[]).filter(Boolean).map(m=>({id:m.id,authorIdkey:m.from,
+      const dmMsgs=dmC&&!this.isBlocked(s.dmWith)?(dmC.messages||[]).filter(Boolean).map(m=>({id:m.id,authorIdkey:m.from,
         authorName:(dmC.names||{})[m.from]||'',body:m.body||'',imageUrl:m.imageUrl||null,createdAt:m.createdAt||0})):[];
-      const all=(dmView?dmMsgs:(s.chatMsgs||[])).slice().sort((x,y)=>(x.createdAt||0)-(y.createdAt||0));
+      const all=(dmView?dmMsgs:(s.chatMsgs||[])).filter(x=>x&&!this.isBlocked(x.authorIdkey)).sort((x,y)=>(x.createdAt||0)-(y.createdAt||0));
       const seenAt=Number((s.seen&&s.seen.chat)||0);
       const firstUnread=dmView?null:all.find(m=>(m.createdAt||0)>seenAt&&m.authorIdkey!==s.idkey);
       const unreadCount=dmView?0:all.filter(m=>(m.createdAt||0)>seenAt&&m.authorIdkey!==s.idkey).length;
@@ -22763,6 +22810,12 @@ class Component extends DCLogic {
           onReply:()=>this.setState({chatReply:{id:m.id,who:m.authorName||'Teammate',body:m.body||'Photo'}}),
           replyStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),
           onCopy:()=>this.copyText('Message',m.body||''),
+          /* Someone else's message: report it to the admins, or block the person. */
+          canReport:!mine&&!isPrompt&&!!m.id&&!!m.authorIdkey,
+          onReport:()=>this.reportMsg(dmView?'dm':'chat',m.id,dmView&&dmC?dmC.id:'',m.authorName),
+          onBlock:()=>this.blockPerson(m.authorIdkey,m.authorName),
+          reportStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#B3261E',
+          blockStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#B3261E',
           /* Only the person who wrote it can change the words. */
           canEdit:!dmView&&mine&&!isPrompt&&!!String(m.body||'').trim(),
           onEdit:()=>{ this.setState({chatEditing:{id:m.id},chatDraft:m.body||'',chatReply:null,chatImage:null,chatMenu:''},()=>{
@@ -22921,7 +22974,7 @@ class Component extends DCLogic {
       const when=t=>{ if(!t) return ''; const d=new Date(t), n=new Date();
         if(d.toDateString()===n.toDateString()) return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
         return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
-      v.dmRows=(s.dmList||[]).filter(c=>(c.messages||[]).length).map(c=>{
+      v.dmRows=(s.dmList||[]).filter(c=>(c.messages||[]).length&&!this.isBlocked((c.idkeys||[]).find(k=>k!==s.idkey))).map(c=>{
         const other=(c.idkeys||[]).find(k=>k!==s.idkey)||'';
         const m=byKey[other]||{};
         const name=m.name||(c.names||{})[other]||'Member';
@@ -22939,7 +22992,7 @@ class Component extends DCLogic {
       v.onDmPickQ=e=>this.setState({dmPickQ:e.target.value});
       v.onDmPickBack=()=>this.setState({dmPick:false,dmPickQ:''});
       const q=String(s.dmPickQ||'').trim().toLowerCase();
-      v.dmPickRows=(s.members||[]).filter(m=>m&&m.idkey&&m.name&&m.idkey!==s.idkey&&(!q||String(m.name).toLowerCase().indexOf(q)>=0))
+      v.dmPickRows=(s.members||[]).filter(m=>m&&m.idkey&&m.name&&m.idkey!==s.idkey&&!this.isBlocked(m.idkey)&&(!q||String(m.name).toLowerCase().indexOf(q)>=0))
         .map(m=>Object.assign(face(m.name,m.avatar),{name:m.name,
           sub:m.dmOff?'Not taking direct messages':'', hasSub:!!m.dmOff,
           rowStyle:'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-family:inherit;background:none;border:none;border-bottom:1px solid #EAF1F8;padding:11px 2px;cursor:pointer;min-height:56px;opacity:'+(m.dmOff?'.55':'1'),
@@ -22956,9 +23009,11 @@ class Component extends DCLogic {
       v.dmWithName=oName;
       v.onDmBack=()=>this.setState({dmWith:'',chatDraft:'',chatImage:null,emojiOpen:false,chatMenu:''});
       const themOff=!!om.dmOff;
-      v.dmBlocked=v.dmConvOpen&&(!!s.dmOff||themOff);
+      const iBlocked=this.isBlocked(other);
+      v.dmBlocked=v.dmConvOpen&&(!!s.dmOff||themOff||iBlocked);
       v.dmBlockedText=s.dmOff?'Your direct messages are off, so you cannot send or receive them.'
-        :(oName.split(' ')[0]+' has turned off direct messages, so you cannot send them a message right now.');
+        :(iBlocked?'You blocked '+oName.split(' ')[0]+'. Unblock them in My Profile to message them.'
+        :(oName.split(' ')[0]+' has turned off direct messages, so you cannot send them a message right now.'));
       v.dmBlockedCanTurnOn=v.dmConvOpen&&!!s.dmOff;
       v.chatCanType=!v.dmBlocked;
       v.dmConvEmpty=v.dmConvOpen&&!v.chatBubbles.length;
@@ -26061,6 +26116,8 @@ class Component extends DCLogic {
     /* Direct messages on/off (dmprefs/{email}); only where the group has them. */
     { const dOn=!s.dmOff;
       v.dmProfileShow=this.dmOn()&&s.role==='leader'&&!s.previewMode;
+      v.blockedRows=this.blockedList().map(b=>({name:b.name||'Member',onUnblock:()=>this.unblockPerson(b.id)}));
+      v.blockedShow=v.blockedRows.length>0&&!s.previewMode;
       v.dmAria=dOn?'true':'false';
       v.dmSwitchLabel=dOn?'Direct messages are on':'Direct messages are off';
       v.dmSwitchSub=dOn?'People in your group can message you':'Nobody can message you, and you can\'t send';

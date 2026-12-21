@@ -40,6 +40,8 @@
  *   'dm-delete'   { id, msgId }: the writer's own message, or any for admins.
  *   'dm-pref'     { off }: the caller's own direct-messages switch.
  *   'dm-report'   admins only: every conversation in the program (Studio).
+ *   'report'      { kind:'chat'|'dm', msgId, id, reason }: report a message to the
+ *                 admins (netlify/lib/safety.js); saved in reports/ and emailed.
  * GET /api/members?code=CODE&dm=list: the caller's conversations and switch.
  *   'remove-access' { idkey, emails }: admins only. Studio's Remove: takes
  *                 CODE out of members/{email}.orgs for every address the
@@ -54,6 +56,7 @@ const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
 const { withCors } = require('../lib/http');
 const { ADMINS } = require('../lib/admins');
 const dm = require('../lib/dm');
+const safety = require('../lib/safety');
 
 const COLL = 'jj_playbook';
 
@@ -330,6 +333,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
     const dmCtx = { reply, revokedIn, siteUrl: site, mailSite: site };
     if (event.httpMethod === 'GET' && (event.queryStringParameters || {}).dm === 'list') return await dm.list(c, code, dmCtx);
     if (event.httpMethod === 'GET') return await list(c, code);
+    if (body.action === 'report') return await safety.report(c, code, body, dmCtx);
     if (body.action === 'dm-pref') return await dm.setPref(c, code, body, dmCtx);
     if (body.action === 'dm-report') return await dm.report(c, code, body, dmCtx);
     if (body.action === 'evidence') return await addEvidence(c, code, body);
