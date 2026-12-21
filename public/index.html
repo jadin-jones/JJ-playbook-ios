@@ -5861,7 +5861,7 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 </div>
 <sc-if value="{{ cm.whoOpen }}" hint-placeholder-val="{{ false }}">
-<div style="{{ cm.whoStyle }}">background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)">
+<div style="{{ cm.whoBoxStyle }}">
 <sc-for list="{{ cm.whoList }}" as="wr" hint-placeholder-count="0">
 <div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:13px;line-height:1.4;color:#0C1B2E">
 <span style="flex:none;font-size:16px;line-height:1.2">{{ wr.ch }}</span>
@@ -23052,7 +23052,7 @@ class Component extends DCLogic {
           linkHostStyle:'display:block;font-size:10.5px;margin-top:2px;color:'+(mine?'#4D6274':'#7E8D9C'),
           reacts, hasReacts:reacts.length>0,
           /* Opens toward the middle of the screen: your own messages keep their reactions on the left edge, others' on the right, so one fixed side ran off the screen. */
-          whoStyle:'position:absolute;top:100%;'+(mine?'left:0':'right:0')+';z-index:6;width:min(230px,calc(100vw - 110px));box-sizing:border-box;margin-top:6px;background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)',
+          whoBoxStyle:'position:absolute;top:100%;'+(mine?'left:0':'right:0')+';z-index:6;width:min(230px,calc(100vw - 110px));box-sizing:border-box;margin-top:6px;background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)',
           whoOpen:reacts.length>0&&s.chatWho===m.id, whoList:reacts.map(r=>({ch:r.ch,names:r.names,meIn:r.meIn,onRemove:r.onRemove})),
           quick:QUICK.map(ch=>({ch,onTap:()=>this.toggleChatReaction(m.id,ch)})),
           /* A colour per person, picked from their name so it is stable and
