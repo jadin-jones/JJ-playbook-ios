@@ -17,6 +17,14 @@
  *       tries at most (then the code is dropped and a new one is needed).
  *       Right → msVerified/{uid}, and /api/join and the rules let them in.
  *
+ *   { action: 'send', invite }   (invite = the secret from the emailed link)
+ *       When that invite is for a DIFFERENT address than this account's (a work
+ *       account whose sign-in name is not its mailbox), the code goes to the
+ *       invited address instead, and a right code records this account as
+ *       confirmed for that one invite (msVerified/{uid}.via). The answer says
+ *       where it went in masked form (sentTo). A bad, used or expired invite
+ *       is ignored: the code goes to the account's own address as usual.
+ *
  * Only Microsoft sign-ins use this; anything else is refused. It never makes
  * anyone an admin: isAdmin (rules) and the app refuse admin through Microsoft
  * whatever this says.
@@ -26,7 +34,7 @@
  */
 const crypto = require('crypto');
 const { db, auth, missingEnv, tokenFailure } = require('../lib/firebase-admin');
-const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
+const { isMicrosoft, isConfirmed, isConfirmedViaInvite, inviteFor, maskEmail } = require('../lib/ms-verify');
 const { withCors } = require('../lib/http');
 const { allow, clientIp, HOUR } = require('../lib/rate-limit');
 const mailer = require('../lib/mailer');
@@ -71,9 +79,21 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
   catch (e) { return reply(400, { error: 'Bad JSON' }); }
 
   try {
-    if (await isConfirmed(tok.uid, email)) return reply(200, { ok: true, verified: true });
     const ref = db().collection('msVerifyPending').doc(tok.uid);
     const now = Date.now();
+    if (await isConfirmed(tok.uid, email)) {
+      // Already confirmed for its own address. Only proving the mailbox of an
+      // invite sent to a DIFFERENT address still needs the code.
+      let more = false;
+      if (body.action === 'send' && body.invite) {
+        const inv = await inviteFor(body.invite);
+        more = !!inv && inv.email !== email && !(await isConfirmedViaInvite(tok.uid, email, inv.id));
+      } else if (body.action === 'verify') {
+        const ps = await ref.get();
+        more = ps.exists && !!ps.get('via') && !(await isConfirmedViaInvite(tok.uid, email, ps.get('via')));
+      }
+      if (!more) return reply(200, { ok: true, verified: true });
+    }
 
     if (body.action === 'status') return reply(200, { ok: true, verified: false });
 
@@ -90,19 +110,26 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
       if (sends >= MAX_SENDS)
         return reply(429, { error: 'Too many codes today. Try again tomorrow.', code: 'limit' });
 
+      // A different address than the invite's: prove the invited mailbox.
+      let sendTo = email, via = '';
+      if (body.invite) {
+        const inv = await inviteFor(body.invite);
+        if (inv && inv.email !== email) { sendTo = inv.email; via = inv.id; }
+      }
+
       const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
       try {
-        await mailer.sendMail({ to: email, subject: 'Your JJ Playbook code',
+        await mailer.sendMail({ to: sendTo, subject: 'Your JJ Playbook code',
           text: 'Your JJ Playbook code is ' + code + '. It expires in 10 minutes.' });
       } catch (e) {
         console.error('ms-verify send failed', tok.uid, e && e.message);
         return reply(502, { error: 'We could not send the email just now. Nothing was sent — try again in a moment.', code: 'send-failed' });
       }
       const salt = crypto.randomBytes(16).toString('hex');
-      await ref.set({ email, salt, hash: codeHash(salt, tok.uid, code), exp: now + CODE_MS,
+      await ref.set({ email, via, salt, hash: codeHash(salt, tok.uid, code), exp: now + CODE_MS,
         sentAt: now, sends: sends + 1, windowStart: fresh ? now : p.windowStart, fails: 0 });
-      console.log('ms-verify code sent', tok.uid);
-      return reply(200, { ok: true, sent: true, email, resendIn: RESEND_MS / 1000 });
+      console.log('ms-verify code sent', tok.uid, via ? 'to invited address' : '');
+      return reply(200, { ok: true, sent: true, email, sentTo: via ? maskEmail(sendTo) : '', resendIn: RESEND_MS / 1000 });
     }
 
     if (body.action === 'verify') {
@@ -126,7 +153,7 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
         const left = MAX_FAILS - fails;
         return reply(400, { error: 'That code is not right. ' + left + (left === 1 ? ' try' : ' tries') + ' left.', code: 'wrong', left });
       }
-      await db().collection('msVerified').doc(tok.uid).set({ email, at: now });
+      await db().collection('msVerified').doc(tok.uid).set(p.via ? { email, at: now, via: p.via } : { email, at: now });
       await ref.delete();
       return reply(200, { ok: true, verified: true });
     }

@@ -11136,6 +11136,15 @@ async function invJoinApi(invite,_again){
       out.error='Enter the 6-digit code we email to '+u.email+'.';
       if(_msCodeHook) _msCodeHook();
     }
+    /* Signed in as a different address than the one invited (a work account's
+       sign-in name is often not its mailbox): the code screen opens and the
+       code goes to the INVITED address (sendMsCode passes the invite), which
+       proves this is the invitee. The join runs again once the code is right. */
+    if(out.reason==='invite-email'&&!_again&&_isMsUser(u)&&_msCodeHook){
+      out.msCode=true;
+      out.error='Enter the 6-digit code we email to the address your invite was sent to.';
+      _msCodeHook();
+    }
     return out;
   }catch(e){ console.error('invJoinApi',e); return {ok:false,error:'Could not join. Check your connection and try again.'}; }
 }
@@ -16501,8 +16510,14 @@ class Component extends DCLogic {
   async sendMsCode(){
     const c=this.state.msCode; if(!c||c.busy||c.resendAt>Date.now()) return;
     this.patchMsCode({busy:true,err:'',msg:'Sending…'});
-    const r=await msVerifyApi({action:'send'});
+    /* With an invite waiting, the server may send the code to the address the
+       invite went to (sentTo, masked) instead of this account's own. */
+    const pinv=this.pendingInvite();
+    const r=await msVerifyApi(pinv?{action:'send',invite:pinv.secret}:{action:'send'});
     if(r.ok&&r.verified) return this.msCodeDone();
+    if(r.ok&&r.sentTo) return this.patchMsCode({busy:false,email:r.sentTo,
+      msg:'Code sent to the address your invite was emailed to. Check that inbox and Junk.',
+      resendAt:Date.now()+(Number(r.resendIn)||60)*1000});
     if(r.ok) return this.patchMsCode({busy:false,msg:'Code sent — check your inbox and Junk.',
       resendAt:Date.now()+(Number(r.resendIn)||60)*1000});
     // Asked again within the minute: the code already sent still stands.

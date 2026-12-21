@@ -30,7 +30,7 @@
  */
 const crypto = require('crypto');
 const { admin, db, auth, missingEnv } = require('../lib/firebase-admin');
-const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
+const { isMicrosoft, isConfirmed, isConfirmedViaInvite } = require('../lib/ms-verify');
 const { withCors } = require('../lib/http');
 const { allow, clientIp, HOUR } = require('../lib/rate-limit');
 const { sendMail } = require('../lib/mailer');
@@ -86,6 +86,7 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
     const hits = q.docs.filter(d => d.id.indexOf('inv:') === 0);
     if (hits.length !== 1) return bad('invite-invalid', "This invite link isn't valid any more. Use the join code from the email instead.");
     const iref = col.doc(hits[0].id);
+    const viaInvite = isMicrosoft(tok) && await isConfirmedViaInvite(tok.uid, email, hits[0].id);
     const claimed = await db().runTransaction(async tx => {
       const snap = await tx.get(iref);
       const inv = parseVal(snap);
@@ -93,7 +94,9 @@ exports.handler = withCors('POST, OPTIONS', 'Content-Type, Authorization', async
       if (inv.status === 'joined') return { code: 'invite-used', error: 'This invite has already been used. Enter your join code to open the Playbook.' };
       if (inv.status === 'cancelled') return { code: 'invite-cancelled', error: 'This invite was cancelled. Ask your program lead for a new one.' };
       if (!(inv.expiresAt > Date.now())) return { code: 'invite-expired', error: 'This invite has expired. Use the join code from the email, or ask for a new invite.' };
-      if (String(inv.email || '').toLowerCase() !== email) return { code: 'invite-email', error: 'This invite is for ' + inv.email + '. Sign in with that address, or use the join code from the email.' };
+      // Another sign-in address is fine once the account has proved it reads
+      // the INVITED mailbox for this very invite (see netlify/lib/ms-verify.js).
+      if (String(inv.email || '').toLowerCase() !== email && !viaInvite) return { code: 'invite-email', error: 'This invite is for ' + inv.email + '. Sign in with that address, or use the join code from the email.' };
       const code = String(inv.code || '');
       if (!code || hits[0].id.indexOf('inv:' + code + ':') !== 0) return { code: 'invite-invalid', error: "This invite link isn't valid." };
       const org = parseVal(await tx.get(col.doc('org:' + code)));
