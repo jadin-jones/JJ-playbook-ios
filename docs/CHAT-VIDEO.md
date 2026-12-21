@@ -13,16 +13,38 @@ browser's own player (tap play, no new tab).
 
 ## Storage rules (set in the Firebase console, not deployed from this repo)
 
-Add this inside `service firebase.storage { match /b/{bucket}/o { ... } }`
-next to the rules that already cover the Studio uploads:
+These replace the whole Storage rules editor (Storage > Rules). `get` is needed
+because the app asks Storage for a file's link right after uploading it; without
+it the upload succeeds but the app reports it as not allowed.
 
 ```
-match /chat-videos/{group}/{file} {
-  allow create: if request.auth != null
-    && request.resource.size < 200 * 1024 * 1024
-    && request.resource.contentType.matches('video/.*');
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function admin() {
+      return request.auth != null
+        && request.auth.token.email in ['charlie@jadin-jones.com', 'review@jadin-jones.com'];
+    }
+
+    // Studio uploads: admins only.
+    match /{folder}/{file} {
+      allow create, update, get: if admin()
+        && folder in ['challenge-videos', 'learn-more', 'session-thumbnails',
+                      'session-videos', 'welcome-videos'];
+    }
+
+    // Chat videos: any signed-in member, video files up to 200 MB.
+    match /chat-videos/{group}/{file} {
+      allow create: if request.auth != null
+        && request.resource.size < 200 * 1024 * 1024
+        && request.resource.contentType.matches('video/.*');
+      allow get: if request.auth != null;
+    }
+  }
 }
 ```
 
-Reads use the file's download link, which carries its own token, so no read
-rule is needed.
+Keep the admin list in step with `netlify/lib/admins.js`. Viewing a video uses
+the file's download link, which carries its own token, so no read rule is needed
+for playback.
