@@ -7149,9 +7149,18 @@ sc-if,sc-for{display:none!important}
 <span style="display:block;font-weight:800;font-size:14.5px;color:#0C1B2E;line-height:1.3">{{ mr.title }} <span style="font-weight:700;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7E8D9C">&middot; {{ mr.kind }}</span></span>
 <span style="{{ mr.statusStyle }}">{{ mr.status }}</span>
 <sc-if value="{{ mr.hasFailed }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:11.5px;color:#8F2D13;margin-top:4px;line-height:1.45;overflow-wrap:anywhere">Could not reach: {{ mr.failedText }}</span></sc-if>
+<sc-if value="{{ mr.hasSeen }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:12.5px;font-weight:700;color:#0C2647;margin-top:6px">{{ mr.seenLine }}</span></sc-if>
+<sc-if value="{{ mr.seenOpen }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:8px;border-top:1px solid #EAF1F8;padding-top:8px">
+<sc-for list="{{ mr.seenRows }}" as="sr" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;line-height:1.5;color:#0C1B2E"><span style="font-weight:700">{{ sr.name }}</span><span style="color:#7E8D9C;text-align:right">{{ sr.detail }}</span></div></sc-for>
+<sc-if value="{{ mr.hasNotSeen }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;font-size:12px;line-height:1.5;color:#8F2D13"><span style="font-weight:800">Not yet:</span> {{ mr.notSeenText }}</div></sc-if>
+<div style="margin-top:6px;font-size:11px;line-height:1.45;color:#9DAAB8">Counts when someone opens the message in the app, including from the email or phone notification. It cannot tell whether the email itself was read. Counting started when this feature went live.</div>
+</div>
+</sc-if>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
 <button sc-camel-on-click="{{ mr.onEdit }}" style="{{ mr.small }}">Edit</button>
 <button sc-camel-on-click="{{ mr.onTest }}" style="{{ mr.small }}">{{ mr.testLabel }}</button>
+<sc-if value="{{ mr.hasSeen }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ mr.onSeenToggle }}" style="{{ mr.small }}">{{ mr.seenBtn }}</button></sc-if>
 <sc-if value="{{ mr.canSend }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ mr.onSend }}" style="{{ mr.small }}">{{ mr.sendLabel }}</button></sc-if>
 <button sc-camel-on-click="{{ mr.onDelete }}" style="{{ mr.smallRed }}">Delete</button>
 </div>
@@ -15141,6 +15150,12 @@ class Component extends DCLogic {
     if(j.ok){ this._momAt=Date.now(); this._momCode=code; this.setState({mom:j,momErr:''}); }
     else if(!quiet||!this.state.mom) this.setState({momErr:j.error});
   }
+  momTrackOpen(code,id){ try{
+    const k=code+':'+id, now=Date.now(); this._momOpened=this._momOpened||{};
+    if(this._momOpened[k]) return;
+    this._momOpened[k]=now;
+    this.momCall('POST',{action:'seen',id},code);
+  }catch(e){} }
   momSeen(code){ try{ const a=JSON.parse(localStorage.getItem('jjMomSeen:'+code)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   momMarkSeen(code,id){ try{ const a=this.momSeen(code); if(a.indexOf(id)<0){ a.push(id); localStorage.setItem('jjMomSeen:'+code,JSON.stringify(a.slice(-200))); } }catch(e){} }
   /* Unread: out in the last two weeks and not opened on this device. */
@@ -21724,6 +21739,9 @@ class Component extends DCLogic {
         onTap:()=>this.openMom(m.id),
         style:'width:100%;display:flex;align-items:center;gap:12px;padding:13px 16px;border:none;background:none;font-family:inherit;text-align:left;cursor:pointer;color:#0C1B2E;min-height:56px;'+(i?'border-top:1px solid #EAF1F8':'')});
       const cur=momOn&&s.momOpen?msgs.find(m=>m.id===s.momOpen):null;
+      /* Tell the server this message was opened (once per page load per
+         message), so the Studio can show who has looked at it. */
+      if(cur) this.momTrackOpen(s.code,cur.id);
       const first=msgs[0]||null;
       let player={};
       if(cur&&cur.video){ const e=embedUrl(cur.video), direct=isDirectVideo(cur.video);
@@ -27296,6 +27314,15 @@ class Component extends DCLogic {
             return {title:m.title, kind:m.video?'Video':'Written', status:st,
               statusStyle:'display:block;font-size:12.5px;margin-top:3px;line-height:1.4;color:'+(m.missed?'#8F2D13':(m.status==='sent'?'#1F6A40':'#37475C'))+';font-weight:'+(m.status==='sent'?'600':'700'),
               hasFailed:failed>0, failedText:(m.failed||[]).join(' · '),
+              ...(()=>{ const out=m.status==='sent'&&Array.isArray(m.seen), open=!!((s.momSeenOpen||{})[m.id]);
+                const when=t=>{ const d=new Date(t); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); };
+                return { hasSeen:out, seenLine:out?('Opened by '+m.seen.length+' of '+m.audience+(m.audience?' ('+Math.round(m.seen.length*100/m.audience)+'%)':'')):'',
+                  seenBtn:open?'Hide who':'Who opened it',
+                  onSeenToggle:()=>this.setState({momSeenOpen:Object.assign({},s.momSeenOpen,{[m.id]:!open})}),
+                  seenOpen:out&&open,
+                  seenRows:out?m.seen.map(x=>({name:x.name, detail:'first '+when(x.first)+(x.count>1?' \u00b7 '+x.count+' times':'')})):[],
+                  hasSeenRows:out&&m.seen.length>0,
+                  notSeenText:out?m.notSeen.join(', '):'', hasNotSeen:out&&m.notSeen.length>0}; })(),
               canSend:m.status!=='sent'||(!m.sentTo&&!m.pushed), small, smallRed:small.replace('color:#0C1B2E','color:#D5502B'),
               sendLabel:busy===code+':send-now:'+m.id?'Sending…':'Send now',
               testLabel:busy===code+':test:'+m.id?'Sending…':'Test to me',
