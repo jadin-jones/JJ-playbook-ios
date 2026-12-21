@@ -23254,8 +23254,17 @@ class Component extends DCLogic {
         v.onToggleSeen=()=>this.setState({chatSeenOpen:!s.chatSeenOpen});
         if(lastM){
           if(dmView){
-            if(iAmLast){ v.hasSeenLine=true;
-              v.seenLine=(dmSeenAt>=(lastM.createdAt||0)&&dmSeenAt>0)?'Seen '+clock(dmSeenAt):'Sent'; }
+            if(iAmLast){
+              if(dmSeenAt>=(lastM.createdAt||0)&&dmSeenAt>0){
+                /* Same as team chat: "Seen" and their picture; tap for the time. */
+                const who=nameBy[s.dmWith]||((dmC&&dmC.names)||{})[s.dmWith]||'Them';
+                v.hasSeenFaces=true;
+                v.seenFaces=[faceOf(s.dmWith,who,20,8,0)];
+                v.seenOpen=!!s.chatSeenOpen;
+                v.seenCount='Read';
+                v.seenList=[Object.assign(faceOf(s.dmWith,who,26,10,0),{when:'Seen '+clock(dmSeenAt)})];
+              } else { v.hasSeenLine=true; v.seenLine='Sent'; }
+            }
           } else {
             const viewers=seenBy.filter(x=>x.k!==lastM.authorIdkey&&x.up>=(lastM.createdAt||0)).sort((a,b)=>(b.t||0)-(a.t||0));
             if(viewers.length){
