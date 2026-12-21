@@ -14,6 +14,11 @@
  *   'test'      { id }   email it, marked [Test], to the admin asking, and
  *                        send their own phone the notification
  *   'send-now'  { id }   send it to everyone straight away
+ * POST /api/momentum { action: 'seen', code, id }   any member of CODE
+ *   Records that the caller opened the message (first time, last time, how
+ *   many times) in momseen:CODE:ID:IDKEY. Admins opening a message are not
+ *   counted. The Studio's GET (admins) lists, for every message, who opened
+ *   it and who has not.
  *
  * Messages are records only these functions touch (mom:CODE:ID). The
  * scheduled sender is netlify/functions/momentum-send.js.
@@ -76,9 +81,31 @@ function shape(m, now, isAdmin) {
   }
   return o;
 }
+/* Who opened each message: { msgId: [{ idkey, name, at, first, count }] },
+   from the momseen records. Names come from the person's own record. */
+async function seenMap(code) {
+  const by = {};
+  (await M.prefix('momseen:' + code + ':')).forEach(d => {
+    const v = M.parseVal(d), parts = d.id.split(':');
+    if (!v || parts.length !== 4) return;
+    (by[parts[2]] = by[parts[2]] || []).push({ idkey: parts[3], name: v.name || '', at: v.at || 0, first: v.first || v.at || 0, count: v.count || 1 });
+  });
+  return by;
+}
 async function board(c, code, now) {
   const all = await M.list(code);
   const out = all.filter(m => c.isAdmin || m.at <= now).map(m => shape(m, now, c.isAdmin));
+  if (c.isAdmin) {
+    const [by, people] = await Promise.all([seenMap(code), M.audience(code)]);
+    const roster = {}; people.forEach(p => { roster[p.idkey] = p.name || p.email; });
+    out.forEach(o => {
+      const seen = (by[o.id] || []).filter(x => roster[x.idkey] !== undefined)
+        .map(x => ({ name: roster[x.idkey], at: x.at, first: x.first, count: x.count })).sort((a, b) => b.at - a.at);
+      const got = new Set((by[o.id] || []).map(x => x.idkey));
+      o.audience = people.length; o.seen = seen;
+      o.notSeen = people.filter(p => !got.has(p.idkey)).map(p => p.name || p.email).sort((a, b) => a.localeCompare(b));
+    });
+  }
   return reply(200, { ok: true, code, now, on: !!c.org.momentumEnabled, isAdmin: c.isAdmin, messages: out });
 }
 
@@ -91,8 +118,18 @@ async function thumb(q) {
 }
 
 async function post(c, code, body, now) {
-  if (!c.isAdmin) return reply(403, { error: 'Admins only' });
   const action = String(body.action || '');
+  if (action === 'seen') {
+    if (c.isAdmin) return reply(200, { ok: true, code, counted: false });   // the Studio's own previews do not count
+    const m = await M.one(code, body.id);
+    if (!m || !m.sentAt || m.at > now) return reply(404, { error: 'That message is not out' });
+    const ref = M.seenRef(code, m.id, c.idkey), prev = M.parseVal(await ref.get()) || {};
+    const own = M.parseVal(await db().collection(M.COLL).doc('resp:' + code + ':' + c.idkey).get()) || {};
+    await ref.set({ value: JSON.stringify({ first: prev.first || now, at: now, count: (prev.count || 0) + 1,
+      name: line(own.name || prev.name || '', 80), email: c.email }) });
+    return reply(200, { ok: true, code, counted: true });
+  }
+  if (!c.isAdmin) return reply(403, { error: 'Admins only' });
   if (action === 'save') {
     const title = line(body.title, 120);
     if (!title) return reply(400, { error: 'Give the message a title' });

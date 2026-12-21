@@ -121,6 +121,26 @@ const PNG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
   assert.deepStrictEqual([a.status, a.sentTo, a.pushed, a.failed.length], ['sent', 2, 1, 1]);
   assert.ok(/x@bad\.com/.test(a.failed[0]));
 
+  /* who opened it: members record an open, admins' own opens do not count */
+  assert.deepStrictEqual([a.audience, a.seen.length, a.notSeen], [3, 0, ['Bad', 'Bill', 'Jen']]);
+  assert.strictEqual((await call('', 'POST', { action: 'seen', id: v.id })).s, 401);
+  assert.strictEqual((await call('stranger@x.com', 'POST', { action: 'seen', id: v.id })).s, 403);
+  assert.strictEqual((await call('oth@x.com', 'POST', { action: 'seen', id: v.id })).s, 403);            // member of another program
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'seen', id: w.id })).s, 404);        // not out yet
+  assert.strictEqual((await call('bill@foth.com', 'POST', { action: 'seen', id: 'nope12345' })).s, 404);
+  r = await call(ADMIN, 'POST', { action: 'seen', id: v.id }); assert.strictEqual(r.b.counted, false);
+  assert.strictEqual(r.s, 200);
+  r = await call('bill@foth.com', 'POST', { action: 'seen', id: v.id }); assert.deepStrictEqual([r.s, r.b.counted], [200, true]);
+  clock += 3600000;
+  r = await call('bill@foth.com', 'POST', { action: 'seen', id: v.id }); assert.strictEqual(r.s, 200);
+  const rec = val('momseen:' + C + ':' + v.id + ':' + bill);
+  assert.deepStrictEqual([rec.count, rec.name, rec.email, rec.at - rec.first], [2, 'Bill', 'bill@foth.com', 3600000]);
+  assert.strictEqual((await call('bill@foth.com', 'GET')).b.messages[0].seen, undefined);                // members never see who else opened it
+  r = await call(ADMIN, 'GET');
+  const a2 = r.b.messages.find(m => m.id === v.id);
+  assert.deepStrictEqual([a2.seen.length, a2.seen[0].name, a2.seen[0].count, a2.notSeen], [1, 'Bill', 2, ['Bad', 'Jen']]);
+  assert.strictEqual(r.b.messages.find(m => m.id === w.id).seen.length, 0);
+
   /* the written one: email shows the opening lines and Read */
   mails.length = 0; clock = AT + 7 * 86400000 + 60000;
   s = await sender._test.run(clock);

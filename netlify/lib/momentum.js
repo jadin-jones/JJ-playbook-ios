@@ -30,6 +30,7 @@ async function prefix(p) {
   return (await db().collection(COLL).where(FP, '>=', p).where(FP, '<', p + '').get()).docs;
 }
 const ref = (code, id) => db().collection(COLL).doc('mom:' + code + ':' + id);
+const seenRef = (code, id, idkey) => db().collection(COLL).doc('momseen:' + code + ':' + id + ':' + idkey);
 const validId = id => /^[a-z0-9]{6,24}$/.test(String(id || ''));
 
 async function list(code) {
@@ -202,4 +203,4 @@ async function mailTo(code, org, m, people, opts) {
 }
 
 module.exports = { COLL, PUSH_TITLE, parseVal, prefix, list, one, save, remove, validId, audience, render, teaser,
-  isVideo, linkFor, thumbUrl, siteUrl, pushTo, pushEach, mailTo, env };
+  isVideo, linkFor, thumbUrl, siteUrl, pushTo, pushEach, mailTo, env, seenRef };
