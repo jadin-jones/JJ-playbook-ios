@@ -19,6 +19,20 @@ workflows:
         script: npm install @capacitor-firebase/messaging @capacitor/push-notifications
       - name: Add iOS platform
         script: npx cap add ios
+      - name: Add camera and photo usage descriptions
+        script: |
+          # iOS closes the app the moment it opens the camera without these.
+          # The chat photo button (capture="environment") opens the camera.
+          PLIST="ios/App/App/Info.plist"
+          set_key() {
+            /usr/libexec/PlistBuddy -c "Delete :$1" "$PLIST" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST"
+          }
+          set_key NSCameraUsageDescription "The Playbook uses your camera so you can take a photo to share in your team chat or add as your profile picture."
+          set_key NSPhotoLibraryUsageDescription "The Playbook uses your photos so you can share a picture in your team chat or add one as your profile picture."
+          set_key NSMicrophoneUsageDescription "The Playbook uses your microphone only if you record a video to share."
+          echo "--- Info.plist usage descriptions ---"
+          /usr/libexec/PlistBuddy -c "Print" "$PLIST" | grep UsageDescription
       - name: Generate app icons
         script: |
           npm install @capacitor/assets --save-dev
