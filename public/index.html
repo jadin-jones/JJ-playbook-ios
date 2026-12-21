@@ -5861,7 +5861,7 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 </div>
 <sc-if value="{{ cm.whoOpen }}" hint-placeholder-val="{{ false }}">
-<div style="position:absolute;top:100%;right:0;z-index:6;width:230px;margin-top:6px;background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)">
+<div style="{{ cm.whoStyle }}">background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)">
 <sc-for list="{{ cm.whoList }}" as="wr" hint-placeholder-count="0">
 <div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:13px;line-height:1.4;color:#0C1B2E">
 <span style="flex:none;font-size:16px;line-height:1.2">{{ wr.ch }}</span>
@@ -13675,8 +13675,17 @@ class Component extends DCLogic {
     authFetch('/api/release-email-log?code='+encodeURIComponent(code),{method:'GET'},15000)
       .then(r=>r.ok?r.json():{logs:{}}).then(j=>done((j&&j.logs)||{})).catch(()=>done({}));
   }
+  /* A tap that names a group this person cannot be taken to. Said out loud,
+     so they are never left looking at the wrong group's screen. */
+  groupMissing(){ this.toast('That notice is from a group you are not in on this account. Open the group from the menu.',true); }
   handleDeepLink(go){
-    if(!go||this.state.role!=='leader') return;
+    if(!go) return;
+    /* A tap can land before sign-in has finished (a cold start from a push on
+       the phone, a warm tap while the app is still loading). Keep it: the load
+       finishes by running it, so it is never lost. */
+    if(this.state.role!=='leader'){ this._pendingGo=go; return; }
+    /* Someone in several groups: the list loads a moment after sign-in. */
+    if(!(this.state.myGroups||[]).length&&this.state.email&&/^[a-z]+:[A-Za-z0-9_-]+/.test(go)) this.loadMyGroups(this.state.email).catch(()=>{});
     if(go==='peer'){
       this.setState({view:'score',tab:'hub'},()=>{
         setTimeout(()=>{ try{ const el=document.getElementById('jj-peer-card');
@@ -13725,6 +13734,7 @@ class Component extends DCLogic {
         const g=(this.state.myGroups||[]).find(x=>x.code===c2);
         if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'mom',momOpen:id}; this.switchGroup(g); }
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
+        else this.groupMissing();
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.momOn()) this.openMom(id);
       return;
@@ -13735,6 +13745,7 @@ class Component extends DCLogic {
         const g=(this.state.myGroups||[]).find(x=>x.code===c2);
         if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'sb',sbLive:true}; this.switchGroup(g); }
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
+        else this.groupMissing();
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()){ this.openSb(); this.setState({sbLive:true}); }
       return;
@@ -13745,6 +13756,7 @@ class Component extends DCLogic {
         const g=(this.state.myGroups||[]).find(x=>x.code===c2);
         if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'sb',sb2Tab:'wins',sbFilter:'mine'}; this.switchGroup(g); }
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
+        else this.groupMissing();
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()){ this.openSb(); this.setState({sb2Tab:'wins',sbFilter:'mine'}); }
       return;
@@ -13756,6 +13768,7 @@ class Component extends DCLogic {
         const g=(this.state.myGroups||[]).find(x=>x.code===c2);
         if(g){ this._afterSwitch={view:'hub',tab:'hub',hubTab:'sb'}; this.switchGroup(g); }
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
+        else this.groupMissing();
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.sbOn()) this.openSb();
       return;
@@ -13767,6 +13780,7 @@ class Component extends DCLogic {
         const g=(this.state.myGroups||[]).find(x=>x.code===c2);
         if(g){ this._afterSwitch={view:'hub',tab:'chat',hubTab:'chat',chatMode:'dm',dmWith:who}; this.switchGroup(g); }
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
+        else this.groupMissing();
       };
       if(c2&&c2!==this.state.code) tryIt(12); else if(this.dmOn()) this.openDm(who);
       return;
@@ -13779,7 +13793,7 @@ class Component extends DCLogic {
         const g=(this.state.myGroups||[]).find(x=>x.code===c2);
         if(g){ this._afterSwitch={view:'hub',tab:'chat',hubTab:'chat'}; this.switchGroup(g); }
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
-        else this.handleDeepLink('chat');
+        else this.groupMissing();
       };
       if(c2&&c2!==this.state.code) tryIt(12); else this.handleDeepLink('chat');
       return;
@@ -13793,7 +13807,7 @@ class Component extends DCLogic {
         const g=(this.state.myGroups||[]).find(x=>x.code===c2);
         if(g){ this._pendingGo='fund:'+fid; this.switchGroup(g); }
         else if(n>0) setTimeout(()=>tryIt(n-1),500);
-        else this.handleDeepLink('fund:'+fid);
+        else this.groupMissing();
       };
       if(c2&&c2!==this.state.code) tryIt(12); else this.handleDeepLink('fund:'+fid);
       return;
@@ -23036,7 +23050,10 @@ class Component extends DCLogic {
             +(mine?'#A6D9EE':'#DCE6F0')+';background:'+(mine?'rgba(255,255,255,.6)':'#F7FAFD'),
           linkTitleStyle:'display:block;font-weight:800;font-size:12.5px;line-height:1.35;color:#0C1B2E',
           linkHostStyle:'display:block;font-size:10.5px;margin-top:2px;color:'+(mine?'#4D6274':'#7E8D9C'),
-          reacts, hasReacts:reacts.length>0, whoOpen:reacts.length>0&&s.chatWho===m.id, whoList:reacts.map(r=>({ch:r.ch,names:r.names,meIn:r.meIn,onRemove:r.onRemove})),
+          reacts, hasReacts:reacts.length>0,
+          /* Opens toward the middle of the screen: your own messages keep their reactions on the left edge, others' on the right, so one fixed side ran off the screen. */
+          whoStyle:'position:absolute;top:100%;'+(mine?'left:0':'right:0')+';z-index:6;width:min(230px,calc(100vw - 110px));box-sizing:border-box;margin-top:6px;background:#FFFFFF;border:1px solid #DCE6F0;border-radius:12px;padding:8px 10px;box-shadow:0 8px 22px rgba(12,27,46,.16)',
+          whoOpen:reacts.length>0&&s.chatWho===m.id, whoList:reacts.map(r=>({ch:r.ch,names:r.names,meIn:r.meIn,onRemove:r.onRemove})),
           quick:QUICK.map(ch=>({ch,onTap:()=>this.toggleChatReaction(m.id,ch)})),
           /* A colour per person, picked from their name so it is stable and
              nobody has to choose one. */
