@@ -491,6 +491,14 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#00A3E0;box-sh
    tab settles up in place. The small overshoot at 72% is what reads as a
    spring even though the inline timing function is a plain ease. */
 @keyframes jjSpin{to{transform:rotate(360deg)}}
+@keyframes jjDot{
+  0%,60%,100%{opacity:.35;transform:translate3d(0,0,0)}
+  30%{opacity:1;transform:translate3d(0,-3px,0)}
+}
+.jjDot{display:block;width:7px;height:7px;border-radius:50%;background:#8696A0;animation:jjDot 1.2s infinite ease-in-out}
+.jjDot:nth-child(2){animation-delay:.15s}
+.jjDot:nth-child(3){animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){.jjDot{animation:none;opacity:.7}}
 @keyframes jjMsgIn{
   from{opacity:0;transform:translate3d(0,7px,0) scale(.985)}
   to{opacity:1;transform:none}
@@ -5876,6 +5884,12 @@ sc-if,sc-for{display:none!important}
 </div>
 </div>
 </sc-for>
+<sc-if value="{{ hasTypers }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;align-items:flex-start;margin:7px 0 3px;animation:jjMsgIn .22s cubic-bezier(.2,.8,.3,1) both">
+<span style="font-size:11px;font-weight:700;color:#667781;margin:0 0 3px 6px">{{ typersLabel }}</span>
+<span style="display:inline-flex;align-items:center;gap:4px;background:#FFFFFF;border-radius:2px 14px 14px 14px;padding:12px 15px;box-shadow:0 1px .5px rgba(0,0,0,.1)"><i class="jjDot"></i><i class="jjDot"></i><i class="jjDot"></i></span>
+</div>
+</sc-if>
 </div>
 <div data-chat-dock="1" style="{{ chatDockStyle }}">
 <sc-if value="{{ isEditingChat }}" hint-placeholder-val="{{ false }}">
@@ -12254,7 +12268,7 @@ class Component extends DCLogic {
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'this', sbRosterFull:false, sbDotPeek:'',
-      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatReply:null, chatWho:"",
+      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatTypers:[], chatReply:null, chatWho:"",
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
       schEvTitle:'', schEvGroup:'all', schEvDate:'', schEvTime:'08:00', schEvZoom:'', schEvDesc:'', schBusy:false,
@@ -15618,6 +15632,7 @@ class Component extends DCLogic {
         const data=d.data()||{};
         onMsgs(data.messages||[]);
       },err=>console.error('chat',err));
+      this.startTyping(code);
       return;
     }
     let stopped=false;
@@ -15627,7 +15642,53 @@ class Component extends DCLogic {
     poll();
     this._chatUnsub=()=>{ stopped=true; clearTimeout(this._chatPoll); };
   }
-  stopChat(){ if(this._chatUnsub){ this._chatUnsub(); this._chatUnsub=null; } }
+  stopChat(){ if(this._chatUnsub){ this._chatUnsub(); this._chatUnsub=null; }
+    this.stopTyping(); }
+  /* ---- "Name is typing" ----
+     Kept in its own small document (chat:CODE:typing) so a keystroke never
+     touches the messages. The writer stamps its clock; readers do not trust it
+     (phone clocks drift) and time each person from when THEY saw it change.
+     Someone counts as typing for 6 seconds after their last update, and the
+     sender clears it on send or blur. */
+  startTyping(code){
+    this.stopTyping();
+    const db=fb(); if(!db) return;
+    this._typSeen={}; this._typSent=0; let first=true;
+    this._typUnsub=db.collection(COLL).doc('chat:'+code+':typing').onSnapshot(d=>{
+      const m=(d.data()||{}).typing||{}, now=Date.now(), seen=this._typSeen;
+      Object.keys(m).forEach(k=>{ const e=m[k]||{}, p=seen[k];
+        // What was already there when the chat opened is old news.
+        if(!p||p.t!==e.t) seen[k]={t:e.t,n:String(e.n||''),seenAt:first?0:now}; });
+      first=false; this.refreshTypers();
+    },err=>console.error('typing',err));
+  }
+  stopTyping(){
+    if(this._typUnsub){ this._typUnsub(); this._typUnsub=null; }
+    clearTimeout(this._typTimer); this._typSeen={}; this._typSig='';
+    if((this.state.chatTypers||[]).length) this.setState({chatTypers:[]});
+  }
+  refreshTypers(){
+    const now=Date.now(), me=this.state.idkey, seen=this._typSeen||{}, names=[]; let wait=0;
+    Object.keys(seen).forEach(k=>{ const e=seen[k];
+      if(k===me||!e.t||!e.seenAt||this.isBlocked(k)) return;
+      const left=e.seenAt+6000-now;
+      if(left>0){ names.push(e.n||'Someone'); wait=Math.max(wait,left); } });
+    clearTimeout(this._typTimer);
+    if(wait) this._typTimer=setTimeout(()=>this.refreshTypers(),wait+150);
+    const sig=names.join('|'); if(sig===this._typSig) return; this._typSig=sig;
+    this.setState({chatTypers:names},()=>this.scrollChat(false));
+  }
+  /* on=true: still typing (at most one write every 3 seconds). on=false: stopped. */
+  pingTyping(on){
+    const s=this.state, db=fb();
+    if(!db||!s.code||!s.idkey||s.previewMode||this.dmLooking()||!this.chatOn()) return;
+    const now=Date.now();
+    if(on){ if(now-(this._typSent||0)<3000) return; this._typSent=now; }
+    else { if(!this._typSent) return; this._typSent=0; }
+    const first=String(s.name||'').trim().split(/\s+/)[0]||'Someone';
+    db.collection(COLL).doc('chat:'+s.code+':typing')
+      .set({typing:{[s.idkey]:{n:first,t:on?now:0}}},{merge:true}).catch(()=>{});
+  }
   /* ---- Direct messages ----
      One person to one person inside a group. The server (/api/members,
      dm-send) writes every message after checking both people are in the
@@ -15908,6 +15969,7 @@ class Component extends DCLogic {
     if(s.chatEditing){ return this.saveChatEdit(s.chatEditing.id,text); }
     const pic=s.chatImage||null, vid=s.chatVideo||null;
     if((!text&&!pic&&!vid)||s.chatSending) return;
+    this.pingTyping(false);
     /* A video is too big to live inside the message, so it goes to Storage
        first and the message carries only its link. A failed send keeps the
        file and its link, so Send again does not upload it twice. */
@@ -23130,9 +23192,10 @@ class Component extends DCLogic {
     }
     v.chatDraft=s.chatDraft;
     v.onChatFocus=()=>this.setState({chatTyping:true},()=>this.scrollChat(true));
-    v.onChatBlur=()=>this.setState({chatTyping:false});
+    v.onChatBlur=()=>{ this.setState({chatTyping:false}); this.pingTyping(false); };
     v.onChatDraft=e=>{ this.growChatBox(e.target);
-      this.setState({chatDraft:e.target.value}); };
+      this.setState({chatDraft:e.target.value});
+      if(!s.chatEditing) this.pingTyping(!!String(e.target.value||'').trim()); };
     v.chatBoxRef=this.chatBoxRef();
     v.onSendChat=()=>this.sendChat();
     v.onChatPick=e=>{ const f=e.target.files&&e.target.files[0];
@@ -23155,6 +23218,14 @@ class Component extends DCLogic {
     v.hasChatImage=!!s.chatImage;
     v.chatImagePreview=s.chatImage||BLANK_IMG;
     v.onChatImageClear=()=>this.setState({chatImage:null});
+    {
+      const t=this.dmLooking()?[]:(s.chatTypers||[]);
+      v.hasTypers=t.length>0;
+      v.typersLabel=t.length===1?t[0]+' is typing'
+        :t.length===2?t[0]+' and '+t[1]+' are typing'
+        :t.length===3?t[0]+', '+t[1]+' and '+t[2]+' are typing'
+        :'Several people are typing';
+    }
     {
       const cv=s.chatVideo, busy=!!(cv&&s.chatSending), pct=Math.max(0,Math.min(100,s.chatUpPct||0));
       v.hasChatVideo=!!cv;
