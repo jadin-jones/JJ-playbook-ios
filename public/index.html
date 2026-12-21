@@ -5755,7 +5755,7 @@ sc-if,sc-for{display:none!important}
 </div>
 </sc-if>
 <sc-if value="{{ chatGroupMode }}" hint-placeholder-val="{{ true }}">
-<p style="color:#37475C;font-size:13px;line-height:1.6;margin:0 0 10px">Team chat for everyone in {{ hubOrgName }}. Be kind — everyone here sees this.</p>
+<p style="color:#37475C;font-size:13px;line-height:1.6;margin:0 0 10px">Team chat for everyone in {{ hubOrgName }}. Be kind — everyone here sees this, and everyone can see who has read the latest message.</p>
 <p style="color:#9DAAB8;font-size:11.5px;line-height:1.5;margin:0 0 12px">Hold a message to react or reply &middot; swipe it sideways to quote it.</p>
 </sc-if>
 <sc-if value="{{ hasPinned }}" hint-placeholder-val="{{ false }}">
@@ -5884,6 +5884,9 @@ sc-if,sc-for{display:none!important}
 </div>
 </div>
 </sc-for>
+<sc-if value="{{ hasSeenLine }}" hint-placeholder-val="{{ false }}">
+<div style="text-align:right;font-size:11px;font-weight:700;color:#667781;margin:3px 6px 0">{{ seenLine }}</div>
+</sc-if>
 <sc-if value="{{ hasTypers }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;align-items:flex-start;margin:7px 0 3px;animation:jjMsgIn .22s cubic-bezier(.2,.8,.3,1) both">
 <span style="font-size:11px;font-weight:700;color:#667781;margin:0 0 3px 6px">{{ typersLabel }}</span>
@@ -12268,7 +12271,7 @@ class Component extends DCLogic {
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'this', sbRosterFull:false, sbDotPeek:'',
-      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatTypers:[], dmTypers:{}, chatReply:null, chatWho:"",
+      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatTypers:[], chatSeenBy:{}, dmTypers:{}, chatReply:null, chatWho:"",
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
       schEvTitle:'', schEvGroup:'all', schEvDate:'', schEvTime:'08:00', schEvZoom:'', schEvDesc:'', schBusy:false,
@@ -15625,7 +15628,7 @@ class Component extends DCLogic {
       const msgs=list.slice().sort((a,b)=>a.createdAt-b.createdAt);
       const last=msgs[msgs.length-1];
       const mine=!!(last&&last.authorIdkey===this.state.idkey);
-      this.setState({chatMsgs:msgs},()=>this.scrollChat(mine||seenChat===null));
+      this.setState({chatMsgs:msgs},()=>{ this.scrollChat(mine||seenChat===null); this.postChatSeen(); });
       const ids=msgs.map(m=>m.id);
       if(seenChat===null){ seenChat=new Set(ids); return; }
       const fresh=msgs.filter(m=>!seenChat.has(m.id)&&m.authorIdkey!==this.state.idkey);
@@ -15647,6 +15650,7 @@ class Component extends DCLogic {
         onMsgs(data.messages||[]);
       },err=>console.error('chat',err));
       this.startTyping(code);
+      this.startSeenWatch(code);
       return;
     }
     let stopped=false;
@@ -15657,7 +15661,41 @@ class Component extends DCLogic {
     this._chatUnsub=()=>{ stopped=true; clearTimeout(this._chatPoll); };
   }
   stopChat(){ if(this._chatUnsub){ this._chatUnsub(); this._chatUnsub=null; }
-    this.stopTyping(); }
+    this.stopTyping(); this.stopSeenWatch(); }
+  /* ---- Who has read the team chat ----
+     Each person writes how far they have read (the time of the newest message
+     they have on screen) into chat:CODE:seen, beside the typing note, only
+     while the chat is open and the app is in front. Everyone listens. The
+     number written is a message's own time, so no two phone clocks are ever
+     compared. */
+  startSeenWatch(code){
+    this.stopSeenWatch();
+    const db=fb(); if(!db) return;
+    this._seenPosted=0;
+    this._seenUnsub=db.collection(COLL).doc('chat:'+code+':seen').onSnapshot(d=>{
+      const m=(d.data()||{}).seen||{};
+      this.setState({chatSeenBy:m});
+    },err=>console.error('seen',err));
+    this._seenVis=()=>{ if(document.visibilityState==='visible') this.postChatSeen(); };
+    try{ document.addEventListener('visibilitychange',this._seenVis); }catch(e){}
+  }
+  stopSeenWatch(){
+    if(this._seenUnsub){ this._seenUnsub(); this._seenUnsub=null; }
+    if(this._seenVis){ try{ document.removeEventListener('visibilitychange',this._seenVis); }catch(e){} this._seenVis=null; }
+    if(Object.keys(this.state.chatSeenBy||{}).length) this.setState({chatSeenBy:{}});
+  }
+  postChatSeen(){
+    const s=this.state, db=fb();
+    if(!db||!s.code||!s.idkey||s.previewMode||!this.chatOn()||this.dmLooking()) return;
+    if(!(s.view==='hub'&&s.hubTab==='chat'&&s.chatMode!=='dm')||document.visibilityState!=='visible') return;
+    const msgs=(s.chatMsgs||[]).filter(m=>m&&!this.isBlocked(m.authorIdkey));
+    const last=msgs[msgs.length-1]; if(!last||!last.createdAt) return;
+    if((this._seenPosted||0)>=last.createdAt) return;
+    this._seenPosted=last.createdAt;
+    const first=String(s.name||'').trim().split(/\s+/)[0]||'Someone';
+    db.collection(COLL).doc('chat:'+s.code+':seen')
+      .set({seen:{[s.idkey]:{n:first,up:last.createdAt,t:Date.now()}}},{merge:true}).catch(()=>{});
+  }
   /* ---- "Name is typing" ----
      Kept in its own small document (chat:CODE:typing) so a keystroke never
      touches the messages. The writer stamps its clock; readers do not trust it
@@ -15812,9 +15850,21 @@ class Component extends DCLogic {
       ()=>{ if(mode==='group'){ this.markSeen('chat'); this.scrollChat(true); } });
     if(mode==='dm') this.loadMembers(this.state.code);
   }
+  /* Tell the other person we have read up to their last message (the blue
+     ticks on their side). Once per new message, only while the screen is up. */
+  postDmSeen(c){
+    const s=this.state; if(!c||!s.dmWith||s.previewMode||s.dmOff||document.visibilityState!=='visible') return;
+    const last=(c.messages||[]).filter(Boolean).slice(-1)[0];
+    if(!last||last.from===s.idkey) return;
+    const sent=this._dmSeenSent||(this._dmSeenSent={});
+    if((sent[c.id]||0)>=(last.createdAt||0)) return;
+    sent[c.id]=last.createdAt||Date.now();
+    this.membersPost({action:'dm-seen',code:s.code,to:s.dmWith});
+  }
   markDmSeen(){
     const s=this.state, r=s.resp; if(!s.dmWith||!r) return;
     const c=this.dmConv(s.dmWith); if(!c) return;
+    this.postDmSeen(c);
     const seen=Object.assign({},r.dmSeen||{});
     if((seen[c.id]||0)>=(c.lastAt||0)) return;
     seen[c.id]=Math.max(Date.now(),c.lastAt||0);
@@ -16161,6 +16211,7 @@ class Component extends DCLogic {
     const s=this.state, r=s.resp; if(!r||!s.code||!s.idkey) return;
     r[kind==='updates'?'lastSeenUpdatesAt':kind==='events'?'lastSeenEventsAt':'lastSeenChatAt']=Date.now();
     this.setState({resp:r}); this.saveResp();
+    if(kind==='chat') this.postChatSeen();
   }
   unreadUpdates(){ const s=this.state, since=(s.resp&&s.resp.lastSeenUpdatesAt)||0; return (s.updates||[]).filter(u=>u.createdAt>since).length; }
   unreadEvents(){ const s=this.state, now=Date.now(), since=(s.resp&&s.resp.lastSeenEventsAt)||0;
@@ -22957,6 +23008,7 @@ class Component extends DCLogic {
          and (your own) Delete: no reactions, replies, pins or edits. */
       const dmView=this.dmOn()&&s.chatMode==='dm'&&!!s.dmWith;
       const dmC=dmView?this.dmConv(s.dmWith):null;
+      const dmSeenAt=dmC?(((dmC.seen||{})[s.dmWith])||0):0;
       const dmMsgs=dmC&&!this.isBlocked(s.dmWith)?(dmC.messages||[]).filter(Boolean).map(m=>({id:m.id,authorIdkey:m.from,
         authorName:(dmC.names||{})[m.from]||'',body:m.body||'',imageUrl:m.imageUrl||null,createdAt:m.createdAt||0})):[];
       const all=(dmView?dmMsgs:(s.chatMsgs||[])).filter(x=>x&&!this.isBlocked(x.authorIdkey)).sort((x,y)=>(x.createdAt||0)-(y.createdAt||0));
@@ -22980,7 +23032,10 @@ class Component extends DCLogic {
         return d.toLocaleDateString(undefined,{month:'short',day:'numeric',
           year:d.getFullYear()===n.getFullYear()?undefined:'numeric'});
       };
-      v.chatSeenAt=(s.chatSeen||[]).reduce((a,x)=>Math.max(a,x||0),0);
+      /* Others' read marks for team chat: who, and how far. */
+      const seenBy=Object.keys(s.chatSeenBy||{}).filter(k=>k!==s.idkey&&!this.isBlocked(k))
+        .map(k=>({k,n:String(s.chatSeenBy[k].n||'Someone'),up:s.chatSeenBy[k].up||0}));
+      v.chatSeenAt=seenBy.reduce((a,x)=>Math.max(a,x.up),0);
       /* Everyone's own profile photo beside their messages: the same photos the
          Members list shows, read once for the group (and again if it changes). */
       if(s.code&&this._membersCode!==s.code&&!this._membersInFlight) setTimeout(()=>this.loadMembers(s.code),0);
@@ -23088,8 +23143,8 @@ class Component extends DCLogic {
               /* Sent, delivered, read — grey, grey-grey, then blue. Read means
                  somebody else's last-seen stamp is past this message. */
               ...(()=>{
-                if(!mine||isPrompt||dmView) return {showTick:false,tick:'',tickStyle:'display:none'};
-                const read=(v.chatSeenAt||0)>=(m.createdAt||0);
+                if(!mine||isPrompt) return {showTick:false,tick:'',tickStyle:'display:none'};
+                const read=dmView?(dmSeenAt>=(m.createdAt||0)&&dmSeenAt>0):(v.chatSeenAt||0)>=(m.createdAt||0);
                 const delivered=!!m.id;
                 return {showTick:true,
                   tick:(read||delivered)?'\u2713\u2713':'\u2713',
@@ -23165,6 +23220,20 @@ class Component extends DCLogic {
       v.unreadJumpLabel='Jump to '+unreadCount+' new';
       v.onJumpUnread=()=>{ const el=document.querySelector('[data-unread-mark]');
         if(el&&el.parentElement) el.parentElement.scrollTop=el.offsetTop-60; };
+      /* The 'Seen' line under your last direct message. */
+      {
+        const lastM=all[all.length-1];
+        if(dmView){
+          v.hasSeenLine=!!(lastM&&lastM.authorIdkey===s.idkey&&dmSeenAt>=(lastM.createdAt||0)&&dmSeenAt>0);
+          v.seenLine=v.hasSeenLine?'Seen '+new Date(dmSeenAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
+        } else {
+          /* Team chat: who has read the newest message (not its author, not you). */
+          const who=lastM?seenBy.filter(x=>x.k!==lastM.authorIdkey&&x.up>=(lastM.createdAt||0)).map(x=>x.n.split(/\s+/)[0]):[];
+          v.hasSeenLine=who.length>0;
+          v.seenLine=!who.length?'':'Seen by '+(who.length<=3?(who.length===1?who[0]:who.slice(0,-1).join(', ')+' and '+who[who.length-1])
+            :who.slice(0,3).join(', ')+' and '+(who.length-3)+(who.length-3===1?' other':' others'));
+        }
+      }
     }
     v.chatEmpty=!v.chatBubbles.length;
     /* ---- Direct messages: the switch at the top of Chat, the inbox, the
@@ -23186,7 +23255,7 @@ class Component extends DCLogic {
       v.chatSegDmBadge=nDm>9?'9+':String(nDm); v.chatSegDmBadgeStyle=badge(dmMode&&!s.dmWith?0:nDm);
       v.onChatSegGroup=()=>{ if(dmMode) this.setChatMode('group'); };
       v.onChatSegDm=()=>{ if(!dmMode||s.dmWith||s.dmPick) this.setChatMode('dm'); };
-      v.dmNotice='Messages here are between you and one other person in '+(v.hubOrgName||'your group')+'. The Jadin | Jones team can review direct messages to keep the community safe.';
+      v.dmNotice='Messages here are between you and one other person in '+(v.hubOrgName||'your group')+'. The Jadin | Jones team can review direct messages to keep the community safe. The other person can see when you have read their message.';
       v.dmMeOff=dmMode&&!!s.dmOff;
       v.onDmTurnOn=()=>this.setDmOff(false);
       const byKey={}; (s.members||[]).forEach(m=>{ if(m&&m.idkey) byKey[m.idkey]=m; });

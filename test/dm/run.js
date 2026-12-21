@@ -201,6 +201,30 @@ const conv = () => docs['dms/T1__ann-a-com__bob-a-com'];
   r = await dm.typing({ email: 'x@a.com', idkey: 'x-a-com', org, own: null }, 'T1', { to: 'bob-a-com', on: true }, ctx);
   ok('typing: a stranger writes nothing', r.statusCode === 200 && !docs[TY]);
 
+  // ---- read receipts ----
+  const CV = 'dms/T1__ann-a-com__bob-a-com';
+  r = await dm.seen(bob, 'T1', { to: 'ann-a-com' }, ctx);
+  ok('seen: accepted', r.statusCode === 200 && r.body.ok === true);
+  ok('seen: the reader\'s stamp is stored', docs[CV] && docs[CV].seenAt['bob-a-com'] > 0);
+  r = await dm.list(ann, 'T1', ctx);
+  ok('seen: the sender sees it in the inbox', r.body.convs[0].seen['bob-a-com'] > 0);
+  const stamp = docs[CV].seenAt['bob-a-com'];
+  await send(ann, { to: 'bob-a-com', body: 'one more' });
+  ok('seen: a new message keeps the other person\'s stamp', docs[CV].seenAt['bob-a-com'] === stamp);
+  ok('seen: sending counts as the sender having read', docs[CV].seenAt['ann-a-com'] > 0);
+  docs['jj_playbook/resp:T1:ann-a-com'] = Object.assign(V({ name: 'Ann Lee', email: 'ann@a.com', blocked: [{ id: 'bob-a-com' }] }), { ownerEmail: 'ann@a.com' });
+  const before = docs[CV].seenAt['bob-a-com'];
+  docs[CV].seenAt['bob-a-com'] = 1;
+  await dm.seen(bob, 'T1', { to: 'ann-a-com' }, ctx);
+  ok('seen: no receipt across a block', docs[CV].seenAt['bob-a-com'] === 1);
+  docs['jj_playbook/resp:T1:ann-a-com'] = Object.assign(V({ name: 'Ann Lee', email: 'ann@a.com' }), { ownerEmail: 'ann@a.com' });
+  r = await dm.seen({ email: 'gone@a.com', idkey: 'zed-a-com', org, own: { name: 'Zed' } }, 'T1', { to: 'ann-a-com' }, ctx);
+  ok('seen: no conversation, nothing written', r.statusCode === 200 && !docs['dms/T1__ann-a-com__zed-a-com']);
+  r = await dm.seen(bob, 'T1', { to: 'bob-a-com' }, ctx);
+  ok('seen: to yourself refused', r.statusCode === 400);
+  r = await dm.seen(Object.assign({}, bob, { org: {} }), 'T1', { to: 'ann-a-com' }, ctx);
+  ok('seen: group switched off writes nothing', r.statusCode === 200);
+
   docs['dmprefs/bob@a.com'] = { off: true };
   const off = await dm.offMap(['ann@a.com', 'BOB@a.com']);
   ok('Members list: who has direct messages off', off['bob@a.com'] === true && !off['ann@a.com']);
