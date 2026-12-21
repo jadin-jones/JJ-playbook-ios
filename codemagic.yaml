@@ -18,7 +18,7 @@ workflows:
       - name: Install push notifications plugin
         script: npm install @capacitor-firebase/messaging@^8.7.0 @capacitor/push-notifications@^8.1.3
       - name: Add iOS platform
-        script: npx cap add ios
+        script: npx cap add ios --packagemanager CocoaPods
       - name: Add camera and photo usage descriptions
         script: |
           # iOS closes the app the moment it opens the camera without these.
