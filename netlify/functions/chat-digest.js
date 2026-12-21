@@ -1,26 +1,33 @@
-/* One email a day to a group's members when its chat had new messages: who
- * posted and how many, with a button back into the chat. No messages, no
- * email.
+/* Email to a group's members when its chat has new messages, the same way
+ * direct messages are mailed: soon after a message, then no more than one
+ * email every 30 minutes per person, so nobody is bombarded and nobody is
+ * far behind. Messages that arrive inside the 30 minutes are not lost: they
+ * go in that person's next email.
  *
- * Scheduled (netlify.toml: every 10 minutes through the UTC hours that can
- * hold 2:30pm Central). It mails only in the hour from 2:30pm Central.
+ * Scheduled every 5 minutes (netlify.toml). Each run, for each group:
+ *   - the messages newer than what this person was last mailed about, not
+ *     written by them, are "new" for them;
+ *   - someone who has already read them in the app (chat:CODE:seen) is not
+ *     mailed; the email would only repeat what they saw;
+ *   - someone mailed less than 30 minutes ago waits for the next run after
+ *     the 30 minutes are up.
+ * The email says who posted and how many messages, with a button back into
+ * the chat. It never carries the text of a message.
  *
- * It covers the 24 hours up to 2:30pm Central, so a message sent later in
- * the day is in tomorrow's email and none is missed.
- *
- * Who gets it: every member of the group with a usable email address, except
- *  - someone whose access was removed (rev:CODE:IDKEY),
- *  - someone who wrote every one of those messages themselves.
- * The email never carries the text of a message, only names and a count.
+ * Who is mailed: every member of the group with a usable email address,
+ * except someone whose access was removed (rev:CODE:IDKEY) or an emergency
+ * login (noNotify).
  *
  * Groups: those whose chat is on, by the same test as the app's chatOn():
  * chatEnabled, a Champion's Circle, or the Community. Twin Thieves programs
  * and SAMPLE organizations are skipped.
  *
- * Each person gets at most one a day: chatdig:CODE holds the day and the
- * people already mailed, and is rewritten after every send, so a run that
- * runs out of time is finished by the next one without repeats. It is one
- * record per group, replaced daily.
+ * chatmail:CODE keeps, per group, when mailing began (start: nothing older
+ * is ever mailed, so turning this on does not replay history), and per
+ * person the newest message covered (upTo) and when they were last mailed
+ * (mailedAt, a failed send counts too, so a bad address is retried only every
+ * 30 minutes). It is rewritten after every send, so a run that runs out of
+ * time is finished by the next one without repeats.
  *
  * Runs on the live project only, unless CHAT_DIGEST_ON=1 (so the Dev site
  * stays quiet). CHAT_DIGEST_OFF=1 switches it off.
@@ -31,15 +38,12 @@
  */
 const { admin, db, missingEnv } = require('../lib/firebase-admin');
 const { sendMail, missingMailEnv } = require('../lib/mailer');
-const { centralAt } = require('./release-email')._test;
 
 const COLL = 'jj_playbook';
 const LIVE_PROJECT = 'test-6b2ab';
-const DAY = 86400000;
-const WINDOW = 60 * 60 * 1000;           // mail only in the hour from 2:30pm Central
+const MAIL_GAP = 30 * 60000;           // at most one email per person per 30 min
+const START_BACK = 10 * 60000;         // a group's first run also covers the last 10 min
 const BUDGET_MS = 20000;                 // stop before Netlify's 30s limit
-const TZ = 'America/Chicago';
-const SEND_HOUR = 14, SEND_MIN = 30;
 const FROM_NAME = 'Jadin | Jones Team';
 const TT_PROGRAMS = ['TT36', 'TT10'];
 
@@ -53,19 +57,6 @@ function parseVal(snap) {
   const raw = snap.get('value');
   if (typeof raw !== 'string') return null;
   try { const v = JSON.parse(raw); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
-}
-
-/* Today's date in Central, YYYY-MM-DD, at instant t. */
-const centralDate = t => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
-
-/* The day's send, when `now` is inside its hour: { date, from, to }, else null. */
-function period(now) {
-  const date = centralDate(now);
-  const at = d => { const t = centralAt(d, SEND_HOUR); return t == null ? null : t + SEND_MIN * 60000; };
-  const to = at(date);
-  if (to == null || now < to || now - to >= WINDOW) return null;
-  const from = at(centralDate(to - DAY + 3600000));   // 2:30pm the day before, DST-safe
-  return { date, from, to };
 }
 
 /* The app's chatOn(), for an organization record. */
@@ -104,7 +95,7 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
   const home = String(site || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
   const n = count + (count === 1 ? ' new message' : ' new messages');
   const subject = n + ' in the ' + orgName + ' chat';
-  const who = nameList(names) + ' posted in the last day.';
+  const who = nameList(names) + ' posted in the chat.';
   const at = (mentioned && mentioned.length) ? nameList(mentioned) + ' mentioned you.' : '';
   const text = [n + ' in the ' + orgName + ' chat.', '', who].concat(at ? [at] : [])
     .concat(['', 'Open the chat:', link, '', 'Viewing on your phone? The link may open in your browser. If you added the Playbook to your home screen, open that icon and tap Chat.', '', 'Questions? Contact ' + mail, 'Jadin | Jones Team']).join('\n');
@@ -132,7 +123,7 @@ function render({ orgName, count, names, mentioned, link, site, contact }) {
     + '<td bgcolor="' + LIME + '" style="background:' + LIME + '">'
     + '<a href="' + esc(link) + '" style="display:inline-block;padding:15px 34px;border:1px solid ' + LIME + ';font-family:' + FONT + ';font-size:14px;font-weight:800;color:' + NAVY + ';text-decoration:none">Open the chat</a>'
     + '</td></tr></table>'
-    + '<p style="margin:26px 0 0;font-family:' + FONT + ';font-size:12px;line-height:1.5;color:' + MUTE + '">Sent on days your group\'s chat has new messages.</p>'
+    + '<p style="margin:26px 0 0;font-family:' + FONT + ';font-size:12px;line-height:1.5;color:' + MUTE + '">You get at most one of these every 30 minutes, and none for messages you have already read.</p>'
     + '</td></tr>'
     + '<tr><td align="center" style="padding:18px 24px 0">'
     + '<p style="margin:0 0 10px;font-family:' + FONT + ';font-size:12px;line-height:1.6;color:' + MUTE + '"><b style="color:' + INK + '">Viewing on your phone?</b> This button may open in your browser. If you added the Playbook to your home screen, open that icon and tap Chat.</p>'
@@ -152,9 +143,7 @@ async function prefix(p) {
 
 async function run(now) {
   const started = Date.now();
-  const stats = { groups: 0, sent: 0, failed: 0, already: 0, quiet: 0, outOfTime: false };
-  const per = period(now);
-  if (!per) return Object.assign(stats, { idle: true });
+  const stats = { groups: 0, sent: 0, failed: 0, waiting: 0, read: 0, quiet: 0, outOfTime: false };
   const site = (env('RELEASE_EMAIL_SITE') || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
   const replyTo = env('RELEASE_EMAIL_REPLY_TO') || 'charlie@jadin-jones.com';
 
@@ -165,18 +154,22 @@ async function run(now) {
     if (Date.now() - started > BUDGET_MS) { stats.outOfTime = true; break; }
     const chat = await db().collection(COLL).doc('chat:' + code).get();
     const all = (chat.exists && (chat.data() || {}).messages) || [];
-    const msgs = (Array.isArray(all) ? all : []).filter(m => m && m.createdAt > per.from && m.createdAt <= per.to);
-    if (!msgs.length) { stats.quiet++; continue; }
+    const markRef = db().collection(COLL).doc('chatmail:' + code);
+    const old = parseVal(await markRef.get());
+    const mark = (old && old.start) ? old : { start: now - START_BACK, upTo: {}, mailedAt: {}, failed: {} };
+    mark.upTo = mark.upTo || {}; mark.mailedAt = mark.mailedAt || {}; mark.failed = mark.failed || {};
+    const save = () => markRef.set({ value: JSON.stringify(mark) });
+    const msgs = (Array.isArray(all) ? all : []).filter(m => m && m.createdAt > mark.start && m.createdAt <= now);
+    if (!msgs.length) { if (!old) await save().catch(() => {}); stats.quiet++; continue; }
+    const newest = msgs.reduce((x, m) => Math.max(x, m.createdAt), 0);
     stats.groups++;
 
-    const markRef = db().collection(COLL).doc('chatdig:' + code);
-    const old = parseVal(await markRef.get());
-    const mark = (old && old.date === per.date) ? old : { date: per.date, messages: msgs.length, done: {}, failed: {} };
-    const save = () => markRef.set({ value: JSON.stringify(mark) });
-
-    const [people, revoked] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':')]);
+    const [people, revoked, seenSnap] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':'),
+      db().collection(COLL).doc('chat:' + code + ':seen').get()]);
     const gone = new Set(revoked.map(d => d.id.split(':').slice(2).join(':')));
+    const seenBy = (seenSnap.exists && seenSnap.get('seen')) || {};
     const seen = new Set();
+    let dirty = !old;
     for (const doc of people) {
       if (Date.now() - started > BUDGET_MS) { stats.outOfTime = true; break; }
       const p = parseVal(doc);
@@ -185,21 +178,29 @@ async function run(now) {
       if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) continue;   // noNotify: emergency logins get no mail
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || seen.has(to)) continue;
       seen.add(to);
-      if (mark.done[idkey]) { stats.already++; continue; }
-      const tell = forMember(msgs, idkey);
+      const since = Math.max(mark.start, mark.upTo[idkey] || 0);
+      const tell = forMember(msgs.filter(m => m.createdAt > since), idkey);
       if (!tell) continue;
+      /* Already read in the app: nothing to tell them. */
+      const sb = seenBy[idkey];
+      if (sb && sb.up >= newest) { mark.upTo[idkey] = newest; dirty = true; stats.read++; continue; }
+      /* Mailed less than 30 minutes ago: wait; these go in the next one. */
+      if (mark.mailedAt[idkey] && now - mark.mailedAt[idkey] < MAIL_GAP) { stats.waiting++; continue; }
       const mail = render(Object.assign({ orgName: org.name || code, site,
         link: site + '/?go=' + encodeURIComponent('chat:' + code) }, tell));
+      mark.mailedAt[idkey] = now; dirty = true;
       try {
         await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html, replyTo, fromName: FROM_NAME });
-        stats.sent++; mark.done[idkey] = to; delete mark.failed[idkey];
+        stats.sent++; mark.upTo[idkey] = newest; delete mark.failed[idkey];
       } catch (e) {
         stats.failed++;
         mark.failed[idkey] = String((e && (e.response || e.message)) || 'Send failed').replace(/[\r\n]+/g, ' ').slice(0, 200);
-        console.error('chat-digest send failed', code, e.message);
+        console.error('chat-mail send failed', code, e.message);
       }
-      await save().catch(e => console.error('chat-digest mark failed', code, e.message));
+      await save().catch(e => console.error('chat-mail mark failed', code, e.message));
+      dirty = false;
     }
+    if (dirty) await save().catch(e => console.error('chat-mail mark failed', code, e.message));
     if (stats.outOfTime) break;
   }
   return stats;
@@ -213,7 +214,7 @@ exports.handler = async function () {
   if (missing.length) { console.error('chat-digest: missing env ' + missing.join(', ')); return { statusCode: 500, body: 'not configured' }; }
   try {
     const stats = await run(Date.now());
-    if (!stats.idle) console.log('chat-digest', JSON.stringify(stats));
+    if (stats.sent || stats.failed) console.log('chat-mail', JSON.stringify(stats));
     return { statusCode: 200, body: JSON.stringify(stats) };
   } catch (e) {
     console.error('chat-digest failed', e && e.message);
@@ -222,4 +223,4 @@ exports.handler = async function () {
 };
 
 // For the tests in test/chat-digest.
-exports._test = { period, chatOn, forMember, nameList, render, WINDOW };
+exports._test = { chatOn, forMember, nameList, render, MAIL_GAP };
