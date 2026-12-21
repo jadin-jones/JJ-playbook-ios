@@ -36,6 +36,7 @@
  *   'dm-send'     { to, body, imageUrl }: a direct message to another member
  *   'dm-typing'   { to, on }: tell that person you are (or stopped) typing
  *   'dm-seen'     { to }: stamp that you have opened the conversation (read receipt)
+ *   'avatar-sync' { avatar? }: your profile photo to all your groups (netlify/lib/avatar.js)
  *                 of the program (netlify/lib/dm.js). Refused when the group
  *                 has direct messages off, or either person has switched
  *                 theirs off (dmprefs/{email}).
@@ -58,6 +59,7 @@ const { isMicrosoft, isConfirmed } = require('../lib/ms-verify');
 const { withCors } = require('../lib/http');
 const { ADMINS } = require('../lib/admins');
 const dm = require('../lib/dm');
+const avatar = require('../lib/avatar');
 const safety = require('../lib/safety');
 
 const COLL = 'jj_playbook';
@@ -347,6 +349,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
     if (body.action === 'dm-delete') return await dm.remove(c, code, body, dmCtx);
     if (body.action === 'dm-typing') return await dm.typing(c, code, body, dmCtx);
     if (body.action === 'dm-seen') return await dm.seen(c, code, body, dmCtx);
+    if (body.action === 'avatar-sync') return await avatar.sync(c, code, body, dmCtx);
     return reply(400, { error: 'Unknown action' });
   } catch (e) {
     console.error('members', code, e);
