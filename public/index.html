@@ -5720,7 +5720,7 @@ sc-if,sc-for{display:none!important}
 <span style="{{ dr.avStyle }}"><sc-if value="{{ dr.hasPhoto }}" hint-placeholder-val="{{ false }}"><img sc-camel-src="{{ dr.photo }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{ dr.noPhoto }}" hint-placeholder-val="{{ true }}">{{ dr.initials }}</sc-if></span>
 <span style="flex:1;min-width:0">
 <span style="display:flex;align-items:baseline;gap:8px"><span style="flex:1;min-width:0"><span style="{{ dr.nameStyle }}">{{ dr.name }}</span></span><span style="flex:none;font-size:11px;color:#9DAAB8">{{ dr.when }}</span></span>
-<span style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0"><span style="{{ dr.snipStyle }}">{{ dr.snippet }}</span></span><sc-if value="{{ dr.hasUnread }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#D5502B;color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 6px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center">{{ dr.unread }}</span></sc-if></span>
+<span style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0"><sc-if value="{{ dr.typing }}" hint-placeholder-val="{{ false }}"><span aria-label="Typing" style="display:inline-flex;align-items:center;gap:4px;background:#E9EDF2;border-radius:14px;padding:8px 12px;margin-top:3px"><i class="jjDot"></i><i class="jjDot"></i><i class="jjDot"></i></span></sc-if><sc-if value="{{ dr.notTyping }}" hint-placeholder-val="{{ true }}"><span style="{{ dr.snipStyle }}">{{ dr.snippet }}</span></sc-if></span><sc-if value="{{ dr.hasUnread }}" hint-placeholder-val="{{ false }}"><span style="flex:none;background:#D5502B;color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 6px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center">{{ dr.unread }}</span></sc-if></span>
 </span>
 </button>
 </sc-for>
@@ -12268,7 +12268,7 @@ class Component extends DCLogic {
       phoneOpen:false, phoneOS:'ios', phoneStep:0, phonePics:false, phoneHid:0,
       mom:null, momErr:'', momOpen:'', momPlaying:'', momAdmin:{}, momDraft:{}, momBusy:'', momNote:{},
       sb:null, sbErr:'', sbView:'commit', sbFilter:'all', sbOpenTeam:'', sbSheet:'', sbText:'', sbTeamPick:'', sbBusy:false, sbSheetErr:'', sbEditId:'', sbChain:false, sbStep:'', sbForce:false, sbLive:false, sbWho:'', sbZoom:{text:'',rows:null,note:''}, sbAdmin:{}, sbRating:'', sbKey:false, sbIntroV:0, sbMonthView:'this', sbRosterFull:false, sbDotPeek:'',
-      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatTypers:[], chatReply:null, chatWho:"",
+      chatImage:null, chatVideo:null, chatUpPct:0, chatEmoji:false, chatTyping:false, chatTypers:[], dmTypers:{}, chatReply:null, chatWho:"",
       calMonth:null, calPick:'', chatMenu:'', plusOpen:false, cvSec:'', photoView:'', evFolder:'', winFolder:null, tourStep:null, tourRect:null,
       schOrg:'', schKind:'followup', schTitle:'', schBody:'', schUpdates:[], schEvents:[], schSeen:[],
       schEvTitle:'', schEvGroup:'all', schEvDate:'', schEvTime:'08:00', schEvZoom:'', schEvDesc:'', schBusy:false,
@@ -15681,7 +15681,15 @@ class Component extends DCLogic {
   /* on=true: still typing (at most one write every 3 seconds). on=false: stopped. */
   pingTyping(on){
     const s=this.state, db=fb();
-    if(!db||!s.code||!s.idkey||s.previewMode||this.dmLooking()||!this.chatOn()) return;
+    if(this.dmLooking()){
+      if(!s.code||!s.idkey||s.previewMode||!s.dmWith||!this.dmOn()||s.dmOff) return;
+      const t=Date.now();
+      if(on){ if(t-(this._dmTypSent||0)<3000) return; this._dmTypSent=t; }
+      else { if(!this._dmTypSent) return; this._dmTypSent=0; }
+      this.membersPost({action:'dm-typing',code:s.code,to:s.dmWith,on:!!on});
+      return;
+    }
+    if(!db||!s.code||!s.idkey||s.previewMode||!this.chatOn()) return;
     const now=Date.now();
     if(on){ if(now-(this._typSent||0)<3000) return; this._typSent=now; }
     else { if(!this._typSent) return; this._typSent=0; }
@@ -15733,16 +15741,45 @@ class Component extends DCLogic {
         }
         const grew=!seen||list.some(c=>(c.messages||[]).some(m=>m&&!seen.has(c.id+'/'+m.id)));
         seen=ids;
+        this.readDmTyping(j.typing);
         this.setState({dmList:list,dmOff:!!j.off},()=>{ if(this.dmLooking()){ this.markDmSeen(); if(grew) this.scrollChat(true); } });
       }
-      const fast=this.dmLooking()&&document.visibilityState==='visible';
-      this._dmPoll=setTimeout(pull,fast?4000:(document.visibilityState==='visible'?10000:30000));
+      const fast=this.dmScreen()&&document.visibilityState==='visible';
+      this._dmPoll=setTimeout(pull,fast?3000:(document.visibilityState==='visible'?10000:30000));
     };
     this._dmPull=()=>{ clearTimeout(this._dmPoll); pull(); };
     pull();
     this._dmUnsub=()=>{ stopped=true; clearTimeout(this._dmPoll); this._dmPull=null; };
   }
-  stopDm(){ if(this._dmUnsub){ this._dmUnsub(); this._dmUnsub=null; } }
+  stopDm(){ if(this._dmUnsub){ this._dmUnsub(); this._dmUnsub=null; }
+    clearTimeout(this._dmTypTimer); this._dmTypSeen={};
+    if(Object.keys(this.state.dmTypers||{}).length) this.setState({dmTypers:{}}); }
+  /* On the Direct messages tab (the list or a conversation). */
+  dmScreen(){ const s=this.state; return s.view==='hub'&&s.hubTab==='chat'&&s.chatMode==='dm'; }
+  /* "Name is typing" in direct messages. The server hands back, with each
+     poll, who is typing to me ({idkey:{t,n}}). As in group chat the clock on
+     the other phone is not trusted: a person counts as typing for 9 seconds
+     from when THIS device saw their stamp change (the sender pings every 3 s
+     and we poll every 3 to 10 s). */
+  readDmTyping(map){
+    const now=Date.now(), seen=this._dmTypSeen||(this._dmTypSeen={}), first=!this._dmTypRead;
+    this._dmTypRead=true; map=map||{};
+    Object.keys(seen).forEach(k=>{ if(!map[k]) delete seen[k]; });
+    Object.keys(map).forEach(k=>{ const e=map[k]||{}, p=seen[k];
+      if(!p||p.t!==e.t) seen[k]={t:e.t,n:String(e.n||''),seenAt:first?0:now}; });
+    this.refreshDmTypers();
+  }
+  refreshDmTypers(){
+    const now=Date.now(), seen=this._dmTypSeen||{}, out={}; let wait=0;
+    Object.keys(seen).forEach(k=>{ const e=seen[k];
+      if(!e.t||!e.seenAt||this.isBlocked(k)) return;
+      const left=e.seenAt+9000-now;
+      if(left>0){ out[k]=e.n||'Someone'; wait=Math.max(wait,left); } });
+    clearTimeout(this._dmTypTimer);
+    if(wait) this._dmTypTimer=setTimeout(()=>this.refreshDmTypers(),wait+150);
+    const sig=JSON.stringify(out); if(sig===this._dmTypSig) return; this._dmTypSig=sig;
+    this.setState({dmTypers:out},()=>{ if(this.dmLooking()) this.scrollChat(false); });
+  }
   /* On the conversation with `who` (or any conversation, without it). */
   dmLooking(who){ const s=this.state;
     return s.view==='hub'&&s.hubTab==='chat'&&s.chatMode==='dm'&&!!s.dmWith&&(!who||s.dmWith===who); }
@@ -15775,6 +15812,7 @@ class Component extends DCLogic {
     const me=this.state.idkey;
     return (this.state.dmList||[]).reduce((n,c)=>n+(this.isBlocked((c.idkeys||[]).find(k=>k!==me))?0:this.dmUnreadIn(c)),0); }
   async sendDm(){
+    this._dmTypSent=0; /* the server ends "typing" when the message lands */
     const s=this.state, text=(s.chatDraft||'').trim(), pic=s.chatImage||null, to=s.dmWith;
     if(!to||(!text&&!pic)||s.chatSending) return;
     if(s.dmOff){ this.toast('Your direct messages are off. Turn them on to send.',true); return; }
@@ -23151,6 +23189,7 @@ class Component extends DCLogic {
         const un=this.dmUnreadIn(c);
         return Object.assign(face(name,m.avatar),{name, when:when(c.lastAt),
           snippet:(c.lastFrom===s.idkey?'You: ':'')+(c.lastBody||''),
+          typing:!!(s.dmTypers||{})[other], notTyping:!(s.dmTypers||{})[other],
           hasUnread:un>0, unread:un>9?'9+':String(un),
           nameStyle:'display:block;font-size:15px;line-height:1.3;color:#0C1B2E;font-weight:'+(un?'900':'700'),
           snipStyle:'display:block;font-size:13px;line-height:1.4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:'+(un?'#0C1B2E':'#7E8D9C')+';font-weight:'+(un?'700':'400'),
@@ -23219,7 +23258,7 @@ class Component extends DCLogic {
     v.chatImagePreview=s.chatImage||BLANK_IMG;
     v.onChatImageClear=()=>this.setState({chatImage:null});
     {
-      const t=this.dmLooking()?[]:(s.chatTypers||[]);
+      const dt=s.dmTypers||{}, t=this.dmLooking()?(dt[s.dmWith]?[dt[s.dmWith]]:[]):(s.chatTypers||[]);
       v.hasTypers=t.length>0;
       v.typersLabel=t.length===1?t[0]+' is typing'
         :t.length===2?t[0]+' and '+t[1]+' are typing'
