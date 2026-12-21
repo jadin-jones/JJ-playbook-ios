@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const { admin, db } = require('./firebase-admin');
 const { allow } = require('./rate-limit');
 const { sendMail, missingMailEnv } = require('./mailer');
+const { holds } = require('./safety');
 
 const COLL = 'jj_playbook';
 const BODY_MAX = 2000;
@@ -178,6 +179,12 @@ async function send(c, code, body, ctx) {
   const tMem = await db().collection('members').doc(tEmail).get();
   const tOrgs = tMem.exists ? tMem.get('orgs') : null;
   if (!Array.isArray(tOrgs) || tOrgs.indexOf(code) < 0) return reply(404, { error: 'That person is not in this group', code: 'no-target' });
+
+  /* Either person may have blocked the other (resp.blocked on their own record). */
+  if (holds(c.own && c.own.blocked, to))
+    return reply(403, { error: 'You blocked this person. Unblock them in My Profile to message them.', code: 'i-blocked' });
+  if (holds(target.blocked, c.idkey))
+    return reply(403, { error: 'You cannot message this person.', code: 'blocked' });
 
   const [meOff, themOff] = await Promise.all([isOff(c.email), isOff(tEmail)]);
   if (meOff) return reply(403, { error: 'Your direct messages are off. Turn them on in My Profile to send.', code: 'me-off' });
