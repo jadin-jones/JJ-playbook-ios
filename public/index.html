@@ -16197,6 +16197,7 @@ class Component extends DCLogic {
       this.setState({resp:r});
       const ok=await this.saveResp();
       this.toast(ok===false?'Could not save your photo':'Photo updated',ok===false);
+      if(ok!==false) this.membersPost({action:'avatar-sync',code:this.state.code,avatar:dataUrl});   // every group you are in
     }catch(e){ console.error('avatar',e); this.toast('That image could not be read',true); }
   }
   async removeAvatar(){
@@ -16205,6 +16206,7 @@ class Component extends DCLogic {
     this.setState({resp:r});
     await this.saveResp();
     this.toast('Photo removed');
+    this.membersPost({action:'avatar-sync',code:this.state.code,avatar:''});
   }
   squareImage(file,size){
     return new Promise((res,rej)=>{
@@ -16360,7 +16362,16 @@ class Component extends DCLogic {
     this.setState({ttHasPlaybook:hasPB},()=>{ if(this.isTT()&&hasPB&&this.pushAskDue()) this.armPushAsk(); });
     // A single membership is not a choice; only offer the switch when it is one.
     if(!out||out.length<2) return this.setState({myGroups:[]});
-    this.setState({myGroups:out},()=>this.watchOtherGroups());
+    this.setState({myGroups:out},()=>{ this.watchOtherGroups(); this.catchUpAvatar(); });
+  }
+  /* One photo for every group: once per group per visit, copy the photo to the groups
+     that have none, or bring one here if this group has none. Nothing already set is replaced. */
+  async catchUpAvatar(){
+    const s=this.state; if(!s.code||!s.resp||s.previewMode||this._avCatch===s.code) return;
+    this._avCatch=s.code;
+    const r=await this.membersPost({action:'avatar-sync',code:s.code});
+    const cur=this.state.resp;
+    if(r&&r.ok&&r.avatar&&cur&&!cur.avatar&&this.state.code===s.code){ cur.avatar=r.avatar; this.setState({resp:cur}); }
   }
   /* Join one more program with the name already on the account: the same
      door checks as the full join (via /api/join, then revoked and the
