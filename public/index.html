@@ -15664,6 +15664,7 @@ class Component extends DCLogic {
           {id:m.id,body:m.body||'Sent a photo',go:'chat'});
       });
     };
+    this.startRespWatch(code);
     if(db){
       this._chatUnsub=db.collection(COLL).doc(key).onSnapshot(d=>{
         const data=d.data()||{};
@@ -15681,7 +15682,30 @@ class Component extends DCLogic {
     this._chatUnsub=()=>{ stopped=true; clearTimeout(this._chatPoll); };
   }
   stopChat(){ if(this._chatUnsub){ this._chatUnsub(); this._chatUnsub=null; }
-    this.stopTyping(); this.stopSeenWatch(); }
+    this.stopTyping(); this.stopSeenWatch(); this.stopRespWatch(); }
+  /* ---- One read position on every device ----
+     What you have read (chat, updates, events, each direct message) is kept on
+     your own record, resp:CODE:IDKEY. A device only read that record when it
+     opened, so a second phone or computer kept showing messages as new that
+     you had read on the first. This listens to the record and takes in any
+     newer read position from another device. It only ever moves a position
+     forward and never saves, so two devices cannot argue. */
+  startRespWatch(code){
+    this.stopRespWatch();
+    const db=fb(), idkey=this.state.idkey; if(!db||!code||!idkey||this.state.previewMode) return;
+    this._respUnsub=db.collection(COLL).doc('resp:'+code+':'+idkey).onSnapshot(d=>{
+      if(d.metadata&&d.metadata.hasPendingWrites) return;      /* our own save, not another device */
+      let rec=null; try{ rec=d.exists?JSON.parse(d.data().value):null; }catch(e){}
+      const r=this.state.resp; if(!rec||!r||this.state.code!==code) return;
+      let ch=false;
+      ['lastSeenChatAt','lastSeenUpdatesAt','lastSeenEventsAt'].forEach(k=>{
+        if((rec[k]||0)>(r[k]||0)){ r[k]=rec[k]; ch=true; } });
+      const ds=Object.assign({},r.dmSeen||{});
+      Object.keys(rec.dmSeen||{}).forEach(k=>{ if((rec.dmSeen[k]||0)>(ds[k]||0)){ ds[k]=rec.dmSeen[k]; ch=true; } });
+      if(ch){ r.dmSeen=ds; this.setState({resp:r}); }
+    },err=>console.error('resp watch',err));
+  }
+  stopRespWatch(){ if(this._respUnsub){ try{ this._respUnsub(); }catch(e){} this._respUnsub=null; } }
   /* ---- Who has read the team chat ----
      Each person writes how far they have read (the time of the newest message
      they have on screen) into chat:CODE:seen, beside the typing note, only
@@ -16249,6 +16273,14 @@ class Component extends DCLogic {
   }
   async markSeen(kind){
     const s=this.state, r=s.resp; if(!r||!s.code||!s.idkey) return;
+    if(kind==='chat'){
+      /* The "N new" line inside the chat marks where you had read up to when you
+         came in, and stays put while you are in it (opening again a minute later
+         starts a new one). */
+      const t=Date.now();
+      if(t-(this._chatMarkAt||0)>60000) this.setState({seen:Object.assign({},s.seen,{chat:r.lastSeenChatAt||0})});
+      this._chatMarkAt=t;
+    }
     r[kind==='updates'?'lastSeenUpdatesAt':kind==='events'?'lastSeenEventsAt':'lastSeenChatAt']=Date.now();
     this.setState({resp:r}); this.saveResp();
     if(kind==='chat') this.postChatSeen();
