@@ -40,6 +40,7 @@
  *                 of the program (netlify/lib/dm.js). Refused when the group
  *                 has direct messages off, or either person has switched
  *                 theirs off (dmprefs/{email}).
+ *   'dm-edit'     { id, msgId, text }: the writer changes the words of their own message.
  *   'dm-delete'   { id, msgId }: the writer's own message, or any for admins.
  *   'dm-pref'     { off }: the caller's own direct-messages switch.
  *   'dm-report'   admins only: every conversation in the program (Studio).
@@ -348,6 +349,7 @@ exports.handler = withCors('GET, POST, OPTIONS', 'Content-Type, Authorization', 
     if (body.action === 'dm-send') return await dm.send(c, code, body, dmCtx);
     if (body.action === 'dm-delete') return await dm.remove(c, code, body, dmCtx);
     if (body.action === 'dm-typing') return await dm.typing(c, code, body, dmCtx);
+    if (body.action === 'dm-edit') return await dm.edit(c, code, body, dmCtx);
     if (body.action === 'dm-seen') return await dm.seen(c, code, body, dmCtx);
     if (body.action === 'avatar-sync') return await avatar.sync(c, code, body, dmCtx);
     return reply(400, { error: 'Unknown action' });
