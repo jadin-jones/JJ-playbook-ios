@@ -15917,6 +15917,24 @@ class Component extends DCLogic {
     this.setState({dmList:list},()=>{ this.markDmSeen(); this.scrollChat(true); });
     setTimeout(()=>{ if(this._dmPull) this._dmPull(); },800);
   }
+  /* Change the words of your own direct message (the server lets only the writer). */
+  async saveDmEdit(msgId,text){
+    const s=this.state; if(!msgId||s.chatSending) return;
+    const c=this.dmConv(s.dmWith), orig=c&&(c.messages||[]).find(x=>x&&x.id===msgId);
+    if(!orig){ this.setState({chatEditing:null,chatDraft:''}); return; }
+    if(!text&&!orig.imageUrl){ this.toast('Type something, or use Delete to remove the message',true); return; }
+    if(text===String(orig.body||'').trim()){ this.cancelChatEdit(); return; }
+    this.setState({chatSending:true,chatDraft:'',chatEditing:null,emojiOpen:false});
+    if(this._chatBox){ this._chatBox.style.height='24px'; this._chatBox.style.overflowY='hidden'; }
+    const r=await this.membersPost({action:'dm-edit',code:s.code,id:c.id,msgId,text});
+    this.setState({chatSending:false});
+    if(!r.ok){ this.setState({chatDraft:text,chatEditing:{id:msgId}}); this.toast(r.error||'Could not save your edit — check your connection',true); return; }
+    /* Show it at once; the listener brings the stored copy a moment later. */
+    const list=(this.state.dmList||[]).map(x=>x.id!==c.id?x:Object.assign({},x,{
+      messages:(x.messages||[]).map(m=>m.id===msgId?Object.assign({},m,{body:text,editedAt:(r.message&&r.message.editedAt)||Date.now()}):m)}));
+    this.setState({dmList:list});
+    setTimeout(()=>{ if(this._dmPull) this._dmPull(); },800);
+  }
   async deleteDm(convId,msgId,code){
     const r=await this.membersPost({action:'dm-delete',code:code||this.state.code,id:convId,msgId});
     if(!r.ok){ this.toast(r.error||'Could not delete that message',true); return false; }
@@ -16086,7 +16104,7 @@ class Component extends DCLogic {
   cancelChatEdit(){ this.setState({chatEditing:null,chatDraft:''});
     if(this._chatBox){ this._chatBox.style.height='24px'; this._chatBox.style.overflowY='hidden'; } }
   async sendChat(){
-    if(this.dmLooking()) return this.sendDm();
+    if(this.dmLooking()){ const e=this.state.chatEditing; return e?this.saveDmEdit(e.id,(this.state.chatDraft||'').trim()):this.sendDm(); }
     const s=this.state, text=(s.chatDraft||'').trim();
     if(s.chatEditing){ return this.saveChatEdit(s.chatEditing.id,text); }
     const pic=s.chatImage||null, vid=s.chatVideo||null;
@@ -23119,7 +23137,7 @@ class Component extends DCLogic {
           reportStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#B3261E',
           blockStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#B3261E',
           /* Only the person who wrote it can change the words. */
-          canEdit:!dmView&&mine&&!isPrompt&&!!String(m.body||'').trim(),
+          canEdit:mine&&!isPrompt&&!!String(m.body||'').trim(),
           onEdit:()=>{ this.setState({chatEditing:{id:m.id},chatDraft:m.body||'',chatReply:null,chatImage:null,chatMenu:''},()=>{
               const b=this._chatBox; if(b){ b.focus(); this.growChatBox(b); try{ b.setSelectionRange(b.value.length,b.value.length); }catch(err){} } }); },
           editStyle:'background:none;border:none;padding:8px 2px;min-height:32px;white-space:nowrap;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:'+(mine?'#37475C':'#7E8D9C'),

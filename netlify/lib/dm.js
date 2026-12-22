@@ -322,6 +322,42 @@ async function remove(c, code, body, ctx) {
   });
 }
 
+/* The writer changes the words of their own message. Only the author, never
+   an admin (an admin can delete, not put words in someone's mouth). The other
+   person sees it marked "edited". A message that is only a photo has no words
+   to change, and a text message cannot be edited down to nothing. */
+async function edit(c, code, body, ctx) {
+  const { reply } = ctx;
+  const id = String(body.id || '');
+  const msgId = String(body.msgId || '');
+  const text = str(body.text).trim();
+  if (id.indexOf(code + '__') !== 0 || !/^[A-Za-z0-9_-]{1,200}$/.test(id) || !/^[a-f0-9]{6,32}$/.test(msgId))
+    return reply(400, { error: 'Bad message', code: 'bad-id' });
+  if (text.length > BODY_MAX) return reply(400, { error: 'Keep it under ' + BODY_MAX + ' characters', code: 'too-long' });
+  const ref = db().collection('dms').doc(id);
+  return db().runTransaction(async tx => {
+    const s = await tx.get(ref);
+    if (!s.exists) return reply(404, { error: 'That conversation is gone', code: 'gone' });
+    const d = s.data();
+    if (!Array.isArray(d.idkeys) || d.idkeys.indexOf(c.idkey) < 0)
+      return reply(403, { error: 'You can only edit your own messages', code: 'not-yours' });
+    const msgs = Array.isArray(d.messages) ? d.messages : [];
+    const k = msgs.findIndex(x => x && x.id === msgId);
+    if (k < 0) return reply(404, { error: 'That message is gone', code: 'gone' });
+    const m = msgs[k];
+    if (m.from !== c.idkey) return reply(403, { error: 'You can only edit your own messages', code: 'not-yours' });
+    if (!text && !m.imageUrl) return reply(400, { error: 'Type something, or delete the message', code: 'empty' });
+    if (text === String(m.body || '').trim()) return reply(200, { ok: true, message: m });
+    const now = Date.now();
+    const next = Object.assign({}, m, { body: text, editedAt: now });
+    const list = msgs.slice(); list[k] = next;
+    const upd = { messages: list };
+    if (k === list.length - 1) upd.lastBody = text ? text.slice(0, 140) : 'Photo';
+    tx.update(ref, upd);
+    return reply(200, { ok: true, message: next });
+  });
+}
+
 /* What the app gets for one conversation: never the other person's email
    or the email throttle. */
 function forApp(id, d) {
@@ -375,4 +411,4 @@ async function report(c, code, body, ctx) {
   return reply(200, { ok: true, convs: q.docs.map(d => forApp(d.id, d.data() || {})) });
 }
 
-module.exports = { send, typing, seen, remove, list, setPref, report, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };
+module.exports = { send, edit, typing, seen, remove, list, setPref, report, offMap, convId, fit, mailFor, BODY_MAX, MAIL_GAP };

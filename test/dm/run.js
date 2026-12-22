@@ -225,6 +225,38 @@ const conv = () => docs['dms/T1__ann-a-com__bob-a-com'];
   r = await dm.seen(Object.assign({}, bob, { org: {} }), 'T1', { to: 'ann-a-com' }, ctx);
   ok('seen: group switched off writes nothing', r.statusCode === 200);
 
+  /* ---- editing your own message ---- */
+  seed();
+  await send(ann, { to: 'bob-a-com', body: 'Original words' });
+  await send(bob, { to: 'ann-a-com', body: 'Bob wrote this' });
+  const am = conv().messages.find(m => m.from === 'ann-a-com'), bm = conv().messages.find(m => m.from === 'bob-a-com');
+  const CID = 'T1__ann-a-com__bob-a-com';
+  r = await dm.edit(ann, 'T1', { id: CID, msgId: am.id, text: '  Better words ' }, ctx);
+  ok('edit: writer changes their own message', r.statusCode === 200 && r.body.message.body === 'Better words' && r.body.message.editedAt > 0, JSON.stringify(r.body));
+  ok('edit: stored, marked edited, other fields kept', conv().messages.find(m => m.id === am.id).body === 'Better words' && conv().messages.find(m => m.id === am.id).editedAt > 0 && conv().messages.find(m => m.id === am.id).createdAt === am.createdAt && conv().messages.find(m => m.id === am.id).from === 'ann-a-com');
+  ok('edit: the other message is untouched', conv().messages.find(m => m.id === bm.id).body === 'Bob wrote this' && !conv().messages.find(m => m.id === bm.id).editedAt);
+  r = await dm.edit(ann, 'T1', { id: CID, msgId: bm.id, text: 'Hacked' }, ctx);
+  ok('edit: not someone else\'s message', r.statusCode === 403 && r.body.code === 'not-yours' && conv().messages.find(m => m.id === bm.id).body === 'Bob wrote this');
+  r = await dm.edit({ email: 'charlie@jadin-jones.com', idkey: 'charlie', isAdmin: true, org }, 'T1', { id: CID, msgId: bm.id, text: 'Admin words' }, ctx);
+  ok('edit: not even an admin', r.statusCode === 403 && conv().messages.find(m => m.id === bm.id).body === 'Bob wrote this');
+  r = await dm.edit(ann, 'T1', { id: CID, msgId: am.id, text: '   ' }, ctx);
+  ok('edit: cannot empty a text message', r.statusCode === 400 && r.body.code === 'empty');
+  r = await dm.edit(ann, 'T1', { id: CID, msgId: am.id, text: 'x'.repeat(dm.BODY_MAX + 1) }, ctx);
+  ok('edit: too long refused', r.statusCode === 400 && r.body.code === 'too-long');
+  r = await dm.edit(ann, 'T1', { id: CID, msgId: 'abcdef12', text: 'x' }, ctx);
+  ok('edit: missing message', r.statusCode === 404);
+  r = await dm.edit(ann, 'T1', { id: 'T2__ann-a-com__bob-a-com', msgId: am.id, text: 'x' }, ctx);
+  ok('edit: conversation from another group refused', r.statusCode === 400);
+  r = await dm.edit({ email: 'eve@a.com', idkey: 'eve-a-com', isAdmin: false, org }, 'T1', { id: CID, msgId: am.id, text: 'Eve' }, ctx);
+  ok('edit: a stranger to the conversation refused', r.statusCode === 403);
+  r = await dm.edit(ann, 'T1', { id: CID, msgId: am.id, text: 'Better words' }, ctx);
+  ok('edit: same words is a no-op', r.statusCode === 200);
+  await send(ann, { to: 'bob-a-com', body: 'Latest one' });
+  const lm = conv().messages[conv().messages.length - 1];
+  await dm.edit(ann, 'T1', { id: CID, msgId: lm.id, text: 'Latest, fixed' }, ctx);
+  ok('edit: the conversation list shows the new last words', conv().lastBody === 'Latest, fixed');
+  ok('edit: the stored message carries the edit mark the app shows', conv().messages.some(m => m.id === lm.id && m.editedAt > 0));
+
   docs['dmprefs/bob@a.com'] = { off: true };
   const off = await dm.offMap(['ann@a.com', 'BOB@a.com']);
   ok('Members list: who has direct messages off', off['bob@a.com'] === true && !off['ann@a.com']);
