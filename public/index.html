@@ -16198,11 +16198,19 @@ class Component extends DCLogic {
         fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(file); });
       const img=await new Promise((res,rej)=>{ const im=new Image();
         im.onload=()=>res(im); im.onerror=rej; im.src=url; });
-      const max=900, sc=Math.min(1,max/Math.max(img.width,img.height));
-      const c=document.createElement('canvas');
-      c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      this.setState({chatImage:c.toDataURL('image/jpeg',0.72),chatVideo:null});
+      /* Start at 900px / 0.72. A detailed photo can still come out over what a
+         direct message accepts (about 220,000 characters), so step the size and
+         quality down until it fits, rather than refusing it at send time. */
+      let out='';
+      for(const [max,q] of [[900,0.72],[900,0.55],[720,0.5],[600,0.45],[480,0.4]]){
+        const sc=Math.min(1,max/Math.max(img.width,img.height));
+        const c=document.createElement('canvas');
+        c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        out=c.toDataURL('image/jpeg',q);
+        if(out.length<=200000) break;
+      }
+      this.setState({chatImage:out,chatVideo:null});
     }catch(e){ this.toast('Could not read that image',true); }
   }
   /* A video from the phone or the computer. It is held here until Send, then
