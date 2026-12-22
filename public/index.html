@@ -16067,6 +16067,10 @@ class Component extends DCLogic {
       const r=Object.assign({},m.reactions||{});
       const who=(r[emoji]||[]).slice();
       const at=who.indexOf(me);
+      /* One reaction each: picking a different emoji moves yours over, and
+         picking the same one again takes it off. */
+      if(at<0) Object.keys(r).forEach(k=>{ if(k===emoji) return;
+        const o=(r[k]||[]).filter(x=>x!==me); if(o.length) r[k]=o; else delete r[k]; });
       if(at<0) who.push(me); else who.splice(at,1);
       if(who.length) r[emoji]=who; else delete r[emoji];
       m.reactions=r;
