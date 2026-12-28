@@ -7730,6 +7730,13 @@ Or upload an image
 
 <sc-if value="{{ admin.isSettings }}" hint-placeholder-val="{{ false }}">
 <div>
+<div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:17px;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+<div style="flex:1;min-width:200px">
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin-bottom:5px">Early access &middot; all organizations</div>
+<div style="font-size:13px;line-height:1.5;color:#37475C">While this is on, {{ admin.early.who }} can open every lesson and module in any group they belong to, before its release date. Off, they see the locks like everyone else.</div>
+</div>
+<button sc-camel-on-click="{{ admin.early.onToggle }}" style="{{ admin.early.btn }}">{{ admin.early.label }}</button>
+</div>
 <div style="background:#fff;border:1px solid #DCE6F0;border-radius:16px;padding:17px;margin-bottom:12px">
 <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap">
 <div style="flex:1;min-width:170px">
@@ -11080,6 +11087,11 @@ const isAdminEmail=e=>ADMIN_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=
    groups lists them all), and a circle beside each locked fundamental that
    opens it anyway. One address for now. */
 const ADMIN_VIEW_EMAILS=['charlie@jadin-jones.com'];
+/* Early-access reviewers: while the switch in Studio (Settings) is on, these
+   two see every lesson and module of any group they belong to, before its
+   release date, exactly as a member would. Off, and they see the locks. */
+const EARLY_EMAILS=['charliejacobson1415@gmail.com','pat@jadin-jones.com'];
+const isEarlyEmail=e=>EARLY_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
 const isAdminViewEmail=e=>ADMIN_VIEW_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
 /* The ID token for a server call. The functions read email_verified from the
    token itself, and a token issued before the link was clicked still says
@@ -16608,7 +16620,7 @@ class Component extends DCLogic {
   }
   afterLeaderIn(code){
     this.resumePush().catch(()=>{});
-    this.loadFeeds(code); this.startChat(code); this.startDm(code); this.watchFeeds(code); this.startReleaseWatch();
+    this.loadFeeds(code); this.loadEarly(); this.startChat(code); this.startDm(code); this.watchFeeds(code); this.startReleaseWatch();
     this.loadCoachDoc(code,this.state.idkey).catch(()=>{});
     this.loadMyGroups(this.state.email).catch(()=>{});
     if(this.isClientCoach()) this.loadCoachClients(code).catch(()=>{});
@@ -17534,8 +17546,20 @@ class Component extends DCLogic {
      access has to count for the history, the streak and the stats too —
      otherwise an org logs the 5 S's for a month and has nothing to show. */
   trackable(m){ return !!m&&(this.fundUnlocked(m)||this.toolLive(m.id)); }
+  /* True for an early-access reviewer while the Studio switch is on. */
+  earlyViewer(){ return !!(this.state.earlyOn&&isEarlyEmail(currentUserEmail())); }
+  async loadEarly(){
+    try{ const d=await sget('knowledge:earlyaccess'); this.setState({earlyOn:!!(d&&d.on)}); }catch(e){}
+  }
+  async setEarly(on){
+    this.setState({earlyOn:on});
+    try{ await sset('knowledge:earlyaccess',{on:!!on,by:currentUserEmail()||'',at:Date.now()});
+      this.toast(on?'Early access is on':'Early access is off'); }
+    catch(e){ this.setState({earlyOn:!on}); this.toast('Could not save that',true); }
+  }
   released(id){ const s=this.state;
     if(s.previewMode) return true;
+    if(this.earlyViewer()) return true;
     const rel=(s.org&&s.org.release)||{};
     /* The check-in belongs to no fundamental and gates nothing, so it ships on
        and an admin turns it off — the opposite of the drip-fed material. */
@@ -17550,6 +17574,7 @@ class Component extends DCLogic {
   fundUnlocked(m){ const s=this.state;    if(m&&(m.id==='deepwork'||m.id==='routine'||m.id==='stoplight')) return this.released(m.id);
     if(m&&m.id==='bamboo') return true;
     if(s.previewMode) return true;
+    if(this.earlyViewer()) return true;
     if(this.adminPeeking(m)) return true;
     if(s.org&&s.org.forceUnlocked&&s.org.forceUnlocked[m.id]) return true;
     const exact=this.fundReleaseAt(m);
@@ -17576,6 +17601,7 @@ class Component extends DCLogic {
     }
     return slot(drip.findIndex(x=>x.id===(it&&it.id))); }
   itemUnlocked(m,it){ const s=this.state; if(!it||it.enabled===false) return false; if(s.previewMode) return true;
+    if(this.earlyViewer()) return true;
     if(this.adminPeeking(m)) return true;
     if(!this.fundUnlocked(m)) return false;
     // The Introduction is not part of the pyramid and is not on the weekly
@@ -26982,7 +27008,7 @@ class Component extends DCLogic {
     const goTab=k=>{ this.setState({adminTab:k,selectedLeader:null});
       const cur=this.state.activeOrg||'';
       if(k==='scores') this.loadScores(this.state.scoreOrg||cur);
-      if(k==='settings') this.loadActivity(cur);
+      if(k==='settings'){ this.loadActivity(cur); this.loadEarly(); }
       if(k==='content'&&cur) this.setContentOrg(cur);
       if(k==='challenges'){ const c=this.chOrgCode(); if(c) this.loadOrgChallenges(c).catch(()=>{});
         this.loadChallengeResponses().catch(()=>{}); }
@@ -27120,6 +27146,11 @@ class Component extends DCLogic {
       const peak=Math.max(1,...buckets);
       const peakHour=buckets.indexOf(Math.max(...buckets));
       const hr=n=>((n%12)||12)+(n<12?'am':'pm');
+      A.early={on:!!s.earlyOn, label:s.earlyOn?'On':'Off',
+        who:EARLY_EMAILS.join(' and '),
+        btn:'flex:none;border-radius:999px;padding:11px 20px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:1.5px solid '
+          +(s.earlyOn?'#00A3E0;background:#00A3E0;color:#fff':'#C6D4E2;background:#fff;color:#37475C'),
+        onToggle:()=>this.setEarly(!s.earlyOn)};
       A.signins={
         orgVal:s.actOrg||((s.orgList[0]||{}).code||''),
         onOrg:e=>this.loadActivity(e.target.value),
