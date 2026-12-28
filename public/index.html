@@ -7695,12 +7695,20 @@ Or upload an image
 </sc-for>
 <sc-if value="{{ o.hasEarlyRows }}" hint-placeholder-val="{{ false }}">
 <div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:22px 0 8px">Early access by organization</div>
-<p style="font-size:12px;color:#9DAAB8;line-height:1.5;margin:0 0 10px">Give one of the organizations represented here its fundamentals ahead of everyone else. From 7:00am on the date you set, its members see every fundamental and module open. Everyone else keeps the dates above. Their members get one email when it opens, and none of the regular release emails after it. Members are matched by their email address, like the Scoreboard.</p>
+<p style="font-size:12px;color:#9DAAB8;line-height:1.5;margin:0 0 10px">Give one of the organizations represented here its fundamentals ahead of everyone else. From 7:00am on the date you set, its members see every fundamental and module open, or only the fundamentals you pick. Everyone else keeps the dates above. Their members get one email when it opens, and none of the regular release emails after it. Members are matched by their email address, like the Scoreboard.</p>
 <sc-for list="{{ o.earlyRows }}" as="er" hint-placeholder-count="3">
-<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #EAF1F8">
+<div style="display:flex;align-items:center;gap:10px;padding:8px 0 0">
 <span style="flex:1;min-width:0;font-weight:700;font-size:13.5px;color:#0C1B2E">{{ er.name }}</span>
 <input type="date" value="{{ er.dateVal }}" sc-camel-on-change="{{ er.onDate }}" style="flex:none;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit;color:#0C1B2E">
 <span style="flex:none;min-width:62px;font-size:11px;color:#9DAAB8;text-align:right">{{ er.note }}</span>
+</div>
+<div style="padding:8px 0 12px;border-bottom:1px solid #EAF1F8">
+<div style="font-size:11px;color:#9DAAB8;line-height:1.5;margin:0 0 7px">{{ er.pickNote }}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{ er.picks }}" as="pk" hint-placeholder-count="4">
+<button sc-camel-on-click="{{ pk.onTap }}" style="{{ pk.style }}">{{ pk.label }}</button>
+</sc-for>
+</div>
 </div>
 </sc-for>
 </sc-if>
@@ -17606,10 +17614,14 @@ class Component extends DCLogic {
   /* An organization inside a community can be given its fundamentals ahead of
      everyone else: org:CODE.earlyByOrg {name: 'YYYY-MM-DD'}, set in Studio. From
      that morning (7:00am) its members see the fundamentals and modules open. */
-  orgEarly(){
+  orgEarly(m){
     const s=this.state, o=s.org, by=o&&o.earlyByOrg; if(!by||s.previewMode) return false;
     const names=((o.orgsList)||[]).map(x=>this.orgEntry(x).name).filter(Boolean);
     const mine=orgFromEmail(currentUserEmail(),names); if(!mine||!by[mine]) return false;
+    /* earlyOnly {name:[fundamental ids]} narrows it to those fundamentals;
+       no list (or an empty one) means all of them. */
+    const only=o.earlyOnly&&o.earlyOnly[mine];
+    if(Array.isArray(only)&&only.length&&!(m&&only.indexOf(m.id)>=0)) return false;
     const t=Date.parse(by[mine]+'T07:00'); return !isNaN(t)&&Date.now()>=t;
   }
   /* True for an early-access reviewer while the Studio switch is on. */
@@ -17640,7 +17652,7 @@ class Component extends DCLogic {
   fundUnlocked(m){ const s=this.state;    if(m&&(m.id==='deepwork'||m.id==='routine'||m.id==='stoplight')) return this.released(m.id);
     if(m&&m.id==='bamboo') return true;
     if(s.previewMode) return true;
-    if(this.earlyViewer()||this.orgEarly()) return true;
+    if(this.earlyViewer()||this.orgEarly(m)) return true;
     if(this.adminPeeking(m)) return true;
     if(s.org&&s.org.forceUnlocked&&s.org.forceUnlocked[m.id]) return true;
     const exact=this.fundReleaseAt(m);
@@ -17667,7 +17679,7 @@ class Component extends DCLogic {
     }
     return slot(drip.findIndex(x=>x.id===(it&&it.id))); }
   itemUnlocked(m,it){ const s=this.state; if(!it||it.enabled===false) return false; if(s.previewMode) return true;
-    if(this.earlyViewer()||this.orgEarly()) return true;
+    if(this.earlyViewer()||this.orgEarly(m)) return true;
     if(this.adminPeeking(m)) return true;
     if(!this.fundUnlocked(m)) return false;
     // The Introduction is not part of the pyramid and is not on the weekly
@@ -27422,7 +27434,17 @@ class Component extends DCLogic {
       hasEarlyRows:(this.orgVal(o,'orgsList',[])||[]).length>0,
       earlyRows:(this.orgVal(o,'orgsList',[])||[]).map(x=>this.orgEntry(x).name).filter(Boolean).map(nm=>{
         const by=this.orgVal(o,'earlyByOrg',{})||{}, dv=by[nm]||'';
+        const only0=this.orgVal(o,'earlyOnly',{})||{}, picked=Array.isArray(only0[nm])?only0[nm]:[];
         return {name:nm,dateVal:dv,note:dv?'7:00am':'No date',
+          pickNote:picked.length?('Opens only the '+picked.length+' selected below'):'Opens every fundamental. Tap to open only some.',
+          picks:this.modules().map(m=>{ const on=picked.indexOf(m.id)>=0;
+            return {label:m.name,
+              style:'font-family:inherit;border-radius:999px;padding:6px 11px;font-weight:800;font-size:10.5px;letter-spacing:.04em;cursor:pointer;border:1.5px solid '+(on?'#0C2647':'#C6D4E2')+';background:'+(on?'#0C2647':'transparent')+';color:'+(on?'#FADA01':'#7E8D9C'),
+              onTap:()=>{ const cur=Array.isArray(only0[nm])?only0[nm].slice():[], i=cur.indexOf(m.id);
+                if(i>=0) cur.splice(i,1); else cur.push(m.id);
+                const next=Object.assign({},only0);
+                if(cur.length) next[nm]=cur; else delete next[nm];
+                this.stageOrg(o.code,{earlyOnly:next}); }}; }),
           onDate:e=>{ const v=e.target.value, next=Object.assign({},by);
             if(v) next[nm]=v; else delete next[nm];
             this.stageOrg(o.code,{earlyByOrg:next}); }};

@@ -88,6 +88,12 @@ assert.deepStrictEqual(l3.failed, {});
   assert.strictEqual(T.toldEarly(org, 'jane@foth.com', at + 86400000), true, 'Foth was told early');
   assert.strictEqual(T.toldEarly(org, 'jane@foth.com', at - 86400000), false, 'a release before the early date still mails');
   assert.strictEqual(T.toldEarly(org, 'bob@evanstransport.com', at + 86400000), false, 'others follow the normal dates');
+  /* an early date limited to some fundamentals only covers those */
+  const some = Object.assign({}, org, { earlyOnly: { Foth: ['energy', 'execute'] } });
+  assert.deepStrictEqual(T.earlyOnlyFor(some, 'Foth'), ['energy', 'execute']);
+  assert.strictEqual(T.toldEarly(some, 'jane@foth.com', at + 86400000, 'energy'), true, 'a picked fundamental was covered');
+  assert.strictEqual(T.toldEarly(some, 'jane@foth.com', at + 86400000, 'ero'), false, 'an unpicked one still mails');
+  assert.strictEqual(T.toldEarly(org, 'jane@foth.com', at + 86400000, 'ero'), true, 'no list covers everything');
   const m = T.render({ orgName: 'X', fundName: 'Early access is open', link: 'https://x/', subject: 'Early access for Foth', eyebrow: 'Early access', lede: 'Open for Foth.', button: 'Open the Playbook' });
   assert.ok(/Early access for Foth/.test(m.subject) && /Open the Playbook/.test(m.html) && !/Open the fundamental/.test(m.html));
 }
