@@ -175,11 +175,21 @@ function earlyPlan(orgs, now) {
   return due;
 }
 /* True when this person's organization was opened early before this release. */
-function toldEarly(org, email, at) {
+function toldEarly(org, email, at, fundId) {
   const mine = orgFromEmail(email, orgNames(org));
   if (!mine) return false;
   const e = earlyAtFor(org, mine);
-  return e != null && e <= at;
+  if (e == null || e > at) return false;
+  /* An early date that opened only some fundamentals told them about those
+     alone; the rest still get their regular release email. */
+  const only = earlyOnlyFor(org, mine);
+  return !only.length || only.indexOf(fundId) >= 0;
+}
+/* org:CODE.earlyOnly = { "Foth": ["energy", ...] } narrows early access to those
+   fundamentals; none listed means every fundamental. */
+function earlyOnlyFor(org, name) {
+  const l = org && org.earlyOnly && org.earlyOnly[name];
+  return Array.isArray(l) ? l.filter(Boolean) : [];
 }
 
 /* Works out what is due at `now`: [{ org, m, at }]. */
@@ -301,7 +311,7 @@ async function run(now) {
       const to = lower(p && p.email);
       if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) continue;   // noNotify: emergency logins get no mail
       const name = String(p.name || '').slice(0, 80);
-      if (to && toldEarly(r.org, to, r.at)) continue;   // mailed when their early access opened
+      if (to && toldEarly(r.org, to, r.at, r.m.id)) continue;   // mailed when their early access opened
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
         log.skipped.push({ name: name || idkey, why: to ? 'Email address is not valid: ' + to.slice(0, 80) : 'No email address on record' });
         continue;
@@ -358,7 +368,7 @@ async function runEarly(orgs, now, started, site, replyTo, stats) {
       const mail = render({
         orgName: r.org.name || code, fundName: 'Early access is open', link: site + '/', site,
         subject: 'Early access to the Playbook is open for ' + r.name,
-        eyebrow: 'Early access', lede: 'Every fundamental is now open for ' + r.name + ' in ' + (r.org.name || code) + '.',
+        eyebrow: 'Early access', lede: (earlyOnlyFor(r.org, r.name).length ? 'New fundamentals are now open for ' : 'Every fundamental is now open for ') + r.name + ' in ' + (r.org.name || code) + '.',
         button: 'Open the Playbook'
       });
       const name = String(p.name || '').slice(0, 80);
@@ -416,4 +426,4 @@ exports.handler = async function () {
 };
 
 // For the tests in test/release-email.
-exports._test = { orgFromEmail, earlyPlan, toldEarly, centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };
+exports._test = { orgFromEmail, earlyPlan, toldEarly, earlyOnlyFor, centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };
