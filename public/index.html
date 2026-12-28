@@ -2109,12 +2109,14 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 
 <sc-if value="{{ item.hasInstructions }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ item.instructionBoxes }}" as="ib" hint-placeholder-count="1">
 <div style="background:#EAF1F8;border:1px solid #C6D4E2;border-left:4px solid #0C2647;border-radius:12px;padding:14px 15px;margin:14px 0 0">
-<div style="font-weight:800;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#0C2647">{{ item.instructionsTitle }}</div>
-<sc-for list="{{ item.instructionParas }}" as="ip" hint-placeholder-count="1">
+<div style="font-weight:900;font-size:13.5px;line-height:1.35;letter-spacing:.1em;text-transform:uppercase;color:#0C2647">{{ ib.title }}</div>
+<sc-for list="{{ ib.paras }}" as="ip" hint-placeholder-count="1">
 <p style="font-size:13px;line-height:1.65;color:#37475C;margin:7px 0 0;text-wrap:pretty">{{ ip.t }}</p>
 </sc-for>
 </div>
+</sc-for>
 </sc-if>
 
 <sc-if value="{{ item.hasResource }}" hint-placeholder-val="{{ false }}">
@@ -7691,6 +7693,17 @@ Or upload an image
 </sc-if>
 </div>
 </sc-for>
+<sc-if value="{{ o.hasEarlyRows }}" hint-placeholder-val="{{ false }}">
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:22px 0 8px">Early access by organization</div>
+<p style="font-size:12px;color:#9DAAB8;line-height:1.5;margin:0 0 10px">Give one of the organizations represented here its fundamentals ahead of everyone else. From 7:00am on the date you set, its members see every fundamental and module open. Everyone else keeps the dates above. Their members get one email when it opens, and none of the regular release emails after it. Members are matched by their email address, like the Scoreboard.</p>
+<sc-for list="{{ o.earlyRows }}" as="er" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #EAF1F8">
+<span style="flex:1;min-width:0;font-weight:700;font-size:13.5px;color:#0C1B2E">{{ er.name }}</span>
+<input type="date" value="{{ er.dateVal }}" sc-camel-on-change="{{ er.onDate }}" style="flex:none;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit;color:#0C1B2E">
+<span style="flex:none;min-width:62px;font-size:11px;color:#9DAAB8;text-align:right">{{ er.note }}</span>
+</div>
+</sc-for>
+</sc-if>
 <sc-if value="{{ o.settingsDirty }}" hint-placeholder-val="{{ false }}">
 <div style="background:#FFF8D6;border:1px solid #8a7420;border-radius:10px;padding:11px 13px;margin:14px 0 0">
 <div style="font-weight:900;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#6b5410">Unsaved changes</div>
@@ -8888,6 +8901,18 @@ Or upload an image
 <div style="font-weight:900;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#6b5410">Organization-only edits</div>
 <p style="font-size:12.5px;color:#6b5410;line-height:1.55;margin:5px 0 0">Changes below apply to <b>{{ admin.contentOrgName }}</b> and nobody else. Anything you leave alone keeps following the master playbook — including future updates to it.</p>
 </div>
+<div style="background:#F6F9FC;border:1px solid #DCE6F0;border-radius:10px;padding:12px;margin:0 0 14px">
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin-bottom:6px">Copy content from another organization</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-raw-select value="{{ admin.ovCopyVal }}" sc-camel-on-change="{{ admin.onOvCopyFrom }}" style="flex:1;min-width:160px;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:10px 11px;font-size:13px;font-family:inherit;font-weight:700;color:#0C1B2E;min-height:42px">
+<sc-for list="{{ admin.ovCopyOptions }}" as="cc" hint-placeholder-count="2">
+<option value="{{ cc.value }}">{{ cc.label }}</option>
+</sc-for>
+</sc-raw-select>
+<button sc-camel-on-click="{{ admin.onOvCopyRun }}" style="flex:none;background:#0C2647;color:#FFFFFF;border:none;border-radius:8px;padding:0 15px;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;min-height:42px">Copy content</button>
+</div>
+<p style="font-size:11.5px;line-height:1.5;color:#9DAAB8;margin:7px 0 0">Lessons and modules only. Nothing else about either organization changes. It replaces this organization&rsquo;s own content edits below and is <b>not saved</b> until you tap Save.</p>
+</div>
 </sc-if>
 </sc-if>
 <sc-if value="{{ admin.contentIsMasterTab }}" hint-placeholder-val="{{ true }}">
@@ -9138,6 +9163,12 @@ Or upload an image
 <p style="font-size:11.5px;line-height:1.5;color:#9DAAB8;margin:0 0 7px">The yellow box at the top of the module. Leave it empty and nothing appears.</p>
 <input type="text" value="{{ mi.insTitleVal }}" sc-camel-on-change="{{ mi.onInsTitle }}" placeholder="Heading (defaults to “How this works”)" style="width:100%;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 11px;font-size:13.5px;margin-bottom:7px">
 <textarea value="{{ mi.insVal }}" sc-camel-on-change="{{ mi.onIns }}" placeholder="What to do before, during and after. Blank line starts a new paragraph." style="width:100%;min-height:78px;resize:vertical;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;font-family:inherit;margin-bottom:11px"></textarea>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:12px 0 5px">Section 2 &middot; optional</div>
+<input type="text" value="{{ mi.ins2H }}" sc-camel-on-change="{{ mi.onIns2H }}" placeholder="Heading, for example Discussion Questions" style="width:100%;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 11px;font-size:13.5px;margin-bottom:7px">
+<textarea value="{{ mi.ins2B }}" sc-camel-on-change="{{ mi.onIns2B }}" placeholder="Text for this section. Blank line starts a new paragraph." style="width:100%;min-height:78px;resize:vertical;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;font-family:inherit"></textarea>
+<div style="font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E8D9C;margin:12px 0 5px">Section 3 &middot; optional</div>
+<input type="text" value="{{ mi.ins3H }}" sc-camel-on-change="{{ mi.onIns3H }}" placeholder="Heading, for example Monthly Challenges" style="width:100%;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 11px;font-size:13.5px;margin-bottom:7px">
+<textarea value="{{ mi.ins3B }}" sc-camel-on-change="{{ mi.onIns3B }}" placeholder="Text for this section. Blank line starts a new paragraph." style="width:100%;min-height:78px;resize:vertical;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;font-family:inherit"></textarea>
 
 <div style="display:flex;align-items:center;gap:9px;margin:18px 0 9px;background:#EAF1F8;border-left:5px solid #0C2647;border-radius:0 8px 8px 0;padding:9px 11px">
 <span style="flex:1;min-width:0;font-weight:900;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0C2647">Folder</span>
@@ -11091,6 +11122,32 @@ const ADMIN_VIEW_EMAILS=['charlie@jadin-jones.com'];
    two see every lesson and module of any group they belong to, before its
    release date, exactly as a member would. Off, and they see the locks. */
 const EARLY_EMAILS=['charliejacobson1415@gmail.com','pat@jadin-jones.com'];
+/* The instructions box can hold several sections. A line that starts with "## "
+   begins one, and the rest of that line is its heading. Text before the first
+   one belongs to the box's own heading, as it always has. */
+function splitIns(str){
+  const lines=String(str||'').split('\n'), head=[], secs=[];
+  lines.forEach(l=>{ const m=/^##\s+(.*)$/.exec(l);
+    if(m) secs.push({h:m[1].trim(),body:[]});
+    else (secs.length?secs[secs.length-1].body:head).push(l); });
+  return {head:head.join('\n').trim(), secs:secs.map(x=>({h:x.h,body:x.body.join('\n').trim()}))};
+}
+function joinIns(head,secs){
+  return [String(head||'').trim()].concat((secs||[]).filter(x=>x&&(String(x.h||'').trim()||String(x.body||'').trim()))
+    .map(x=>'## '+String(x.h||'').trim()+'\n'+String(x.body||'').trim())).filter(Boolean).join('\n\n');
+}
+/* Which of a community's represented organizations an email belongs to: the
+   address's domain starts with the organization's first word (foth.com ->
+   "Foth Infrastructure"). Same rule as the Scoreboard. Two matches or none: ''. */
+function orgFromEmail(email,names){
+  const dom=String(email||'').trim().toLowerCase().split('@')[1]||'';
+  const label=dom.split('.')[0].replace(/[^a-z0-9]/g,'');
+  if(!label) return '';
+  const hits=(names||[]).filter(n=>{
+    const first=String(n).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0]||'';
+    return first.length>=2&&label.indexOf(first)===0; });
+  return hits.length===1?hits[0]:'';
+}
 const isEarlyEmail=e=>EARLY_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
 const isAdminViewEmail=e=>ADMIN_VIEW_EMAILS.indexOf(String(e||'').trim().toLowerCase())>=0;
 /* The ID token for a server call. The functions read email_verified from the
@@ -17546,6 +17603,15 @@ class Component extends DCLogic {
      access has to count for the history, the streak and the stats too —
      otherwise an org logs the 5 S's for a month and has nothing to show. */
   trackable(m){ return !!m&&(this.fundUnlocked(m)||this.toolLive(m.id)); }
+  /* An organization inside a community can be given its fundamentals ahead of
+     everyone else: org:CODE.earlyByOrg {name: 'YYYY-MM-DD'}, set in Studio. From
+     that morning (7:00am) its members see the fundamentals and modules open. */
+  orgEarly(){
+    const s=this.state, o=s.org, by=o&&o.earlyByOrg; if(!by||s.previewMode) return false;
+    const names=((o.orgsList)||[]).map(x=>this.orgEntry(x).name).filter(Boolean);
+    const mine=orgFromEmail(currentUserEmail(),names); if(!mine||!by[mine]) return false;
+    const t=Date.parse(by[mine]+'T07:00'); return !isNaN(t)&&Date.now()>=t;
+  }
   /* True for an early-access reviewer while the Studio switch is on. */
   earlyViewer(){ return !!(this.state.earlyOn&&isEarlyEmail(currentUserEmail())); }
   async loadEarly(){
@@ -17574,7 +17640,7 @@ class Component extends DCLogic {
   fundUnlocked(m){ const s=this.state;    if(m&&(m.id==='deepwork'||m.id==='routine'||m.id==='stoplight')) return this.released(m.id);
     if(m&&m.id==='bamboo') return true;
     if(s.previewMode) return true;
-    if(this.earlyViewer()) return true;
+    if(this.earlyViewer()||this.orgEarly()) return true;
     if(this.adminPeeking(m)) return true;
     if(s.org&&s.org.forceUnlocked&&s.org.forceUnlocked[m.id]) return true;
     const exact=this.fundReleaseAt(m);
@@ -17601,7 +17667,7 @@ class Component extends DCLogic {
     }
     return slot(drip.findIndex(x=>x.id===(it&&it.id))); }
   itemUnlocked(m,it){ const s=this.state; if(!it||it.enabled===false) return false; if(s.previewMode) return true;
-    if(this.earlyViewer()) return true;
+    if(this.earlyViewer()||this.orgEarly()) return true;
     if(this.adminPeeking(m)) return true;
     if(!this.fundUnlocked(m)) return false;
     // The Introduction is not part of the pyramid and is not on the weekly
@@ -20412,6 +20478,20 @@ class Component extends DCLogic {
     if(!code) return this.setState({contentOrg:'',ovDraft:null});
     const ov=await sget(ovKey(this.state.edition||'y1',code));
     this.setState({contentOrg:code,ovDraft:(ov&&typeof ov==='object')?ov:{}});
+  }
+  /* Content only: take another organization's own content edits (its lessons and
+     modules) into this one's draft. Settings, people, release dates and brand are
+     not touched, and nothing is saved until the usual Save for this organization. */
+  async copyOverrideFrom(src){
+    const s=this.state, code=s.contentOrg;
+    if(!code) return; if(!src) return this.toast('Pick an organization to copy from',true);
+    const from=s.orgList.find(o=>o.code===src), to=s.orgList.find(o=>o.code===code);
+    if(!window.confirm('Replace '+((to&&to.name)||code)+'\u2019s content with '+((from&&from.name)||src)+'\u2019s? Nothing is saved until you tap Save.')) return;
+    const ov=await sget(ovKey(s.edition||'y1',src));
+    if(!ov||typeof ov!=='object'||!Object.keys(ov).length)
+      return this.toast(((from&&from.name)||src)+' has no content edits of its own to copy',true);
+    this.setState({ovDraft:JSON.parse(JSON.stringify(ov))});
+    this.toast('Copied from '+((from&&from.name)||src)+' \u2014 review, then Save');
   }
   async editOv(mid,fn){
     if(!await this.adminOk('edit this organization\u2019s content')) return;
@@ -24909,9 +24989,13 @@ class Component extends DCLogic {
           reflectTitle:(String(it.reflectTitle||'').trim()||'Reflect'),
           reflectNote:(it.reflectNote!==undefined?String(it.reflectNote):'No wrong answers here — just be honest.'),
           hasReflectNote:!!String(it.reflectNote!==undefined?it.reflectNote:'No wrong answers here — just be honest.').trim(),
-          instructionsTitle:(it.instructionsTitle||'How this works'),
-          instructionParas:String(it.instructions||'').split(/\n{2,}/)
-            .map(t=>t.trim()).filter(Boolean).map(t=>({t})),
+          instructionBoxes:(()=>{
+            const P=splitIns(it.instructions);
+            const paras=t=>String(t||'').split(/\n{2,}/).map(x=>x.trim()).filter(Boolean).map(x=>({t:x}));
+            const out=[];
+            if(P.head||!P.secs.length) out.push({title:(it.instructionsTitle||'How this works'),paras:paras(P.head)});
+            P.secs.forEach(x=>out.push({title:x.h,paras:paras(x.body)}));
+            return out; })(),
           hasResource:!!(rsc.url&&String(rsc.url).trim()&&rsc.enabled!==false),
           resourceUrl:String(rsc.url||'').trim(),
           resourceTitle:String(rsc.title||'').trim()||'Open the resource',
@@ -27335,6 +27419,14 @@ class Component extends DCLogic {
         : 'Everyone here reads the Y1 content.',
       startY2Val:(()=>{const ov=this.orgVal(o,'edition','y1'); const ed=EDITIONS.some(x=>x.id===ov)?ov:'y1'; const t=this.orgVal(o,'startDate'+ed.toUpperCase(),0); return t?new Date(t).toISOString().slice(0,10):'';})(),
       onStartY2:e=>{ const t=new Date(e.target.value+'T00:00').getTime(); const ov=this.orgVal(o,'edition','y1'); const ed=EDITIONS.some(x=>x.id===ov)?ov:'y1'; const k='startDate'+ed.toUpperCase(); if(t) this.stageOrg(o.code,Object.assign({},{[k]:t})); },
+      hasEarlyRows:(this.orgVal(o,'orgsList',[])||[]).length>0,
+      earlyRows:(this.orgVal(o,'orgsList',[])||[]).map(x=>this.orgEntry(x).name).filter(Boolean).map(nm=>{
+        const by=this.orgVal(o,'earlyByOrg',{})||{}, dv=by[nm]||'';
+        return {name:nm,dateVal:dv,note:dv?'7:00am':'No date',
+          onDate:e=>{ const v=e.target.value, next=Object.assign({},by);
+            if(v) next[nm]=v; else delete next[nm];
+            this.stageOrg(o.code,{earlyByOrg:next}); }};
+      }),
       copyFromVal:s.copyFrom||'',
       onCopyFrom:e=>this.setState({copyFrom:e.target.value}),
       copyOptions:[{label:'Copy setup from…',value:''}].concat(
@@ -28598,6 +28690,11 @@ class Component extends DCLogic {
     A.contentOrgOptions=[{label:'Master — every organization',value:''}]
       .concat(s.orgList.map(o=>({label:'Only '+o.name+' ('+o.code+')',value:o.code})));
     A.onContentOrg=e=>this.loadOverride(e.target.value);
+    A.ovCopyVal=s.ovCopyFrom||'';
+    A.ovCopyOptions=[{label:'Copy content from…',value:''}]
+      .concat(s.orgList.filter(o=>o.code!==s.contentOrg).map(o=>({label:o.name+' · '+o.code,value:o.code})));
+    A.onOvCopyFrom=e=>this.setState({ovCopyFrom:e.target.value});
+    A.onOvCopyRun=()=>this.copyOverrideFrom(s.ovCopyFrom);
     /* Which organizations read this playbook — the assignment that makes an
        edition a template rather than a second copy of the program. */
     A.assignRows=s.orgList.map(o=>{
@@ -28966,11 +29063,20 @@ class Component extends DCLogic {
                 ?(oi.instructionsEnabled!==undefined?oi.instructionsEnabled:it.instructionsEnabled)
                 :it.instructionsEnabled)!==false;
               const set=patch=>{ if(orgMode) setItem(patch); else editItem(ii=>Object.assign(ii,patch)); };
+              /* Sections 2 and 3 of the box; any further ones typed by hand with ## are kept. */
+              const setSec=(i,patch)=>{ const P=splitIns(cur), secs=P.secs.slice();
+                while(secs.length<=i) secs.push({h:'',body:''});
+                secs[i]=Object.assign({},secs[i],patch);
+                set({instructions:joinIns(P.head,secs)}); };
               return {
-                insVal:cur, insTitleVal:curT, insOn:on,
+                insVal:splitIns(cur).head, insTitleVal:curT, insOn:on,
+                ins2H:(splitIns(cur).secs[0]||{}).h||'', ins2B:(splitIns(cur).secs[0]||{}).body||'',
+                ins3H:(splitIns(cur).secs[1]||{}).h||'', ins3B:(splitIns(cur).secs[1]||{}).body||'',
+                onIns2H:e=>setSec(0,{h:e.target.value}), onIns2B:e=>setSec(0,{body:e.target.value}),
+                onIns3H:e=>setSec(1,{h:e.target.value}), onIns3B:e=>setSec(1,{body:e.target.value}),
                 insToggleLabel:on?'On':'Off', insToggleStyle:TOG(on),
                 onInsToggle:()=>set({instructionsEnabled:!on}),
-                onIns:e=>set({instructions:e.target.value}),
+                onIns:e=>{ const P=splitIns(cur); set({instructions:joinIns(e.target.value,P.secs)}); },
                 onInsTitle:e=>set({instructionsTitle:e.target.value}),
                 folderUrlVal:(orgMode?(oi.folderUrl!==undefined?oi.folderUrl:(it.folderUrl||'')):(it.folderUrl||'')),
                 folderTitleVal:(orgMode?(oi.folderTitle!==undefined?oi.folderTitle:(it.folderTitle||'')):(it.folderTitle||'')),
