@@ -136,6 +136,52 @@ function mailAt(org, m) {
   return nextCentralHour(st + order * MONTH, RELEASE_HOUR);
 }
 
+/* ---------- early access for one organization inside a community ----------
+   org:CODE.earlyByOrg = { "Foth": "2027-01-04" } (Studio, Settings). From 7:00am
+   Central on that date the members from that represented organization have every
+   fundamental open (the app does this itself) and are mailed ONCE, here. Their
+   own regular release emails are then skipped, because they have long since been
+   told. Everyone else follows the dates above, unchanged. A member belongs to
+   the organization whose first word their email domain starts with (the same
+   rule as the Scoreboard and the app); two matches or none: no early access. */
+function orgFromEmail(email, names) {
+  const dom = lower(email).split('@')[1] || '';
+  const label = dom.split('.')[0].replace(/[^a-z0-9]/g, '');
+  if (!label) return '';
+  const hits = (names || []).filter(n => {
+    const first = String(n).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0] || '';
+    return first.length >= 2 && label.indexOf(first) === 0;
+  });
+  return hits.length === 1 ? hits[0] : '';
+}
+const orgNames = org => (Array.isArray(org && org.orgsList) ? org.orgsList : [])
+  .map(o => String((o && o.name) || o || '').trim()).filter(Boolean);
+/* The instant this represented organization's early access opens, or null. */
+function earlyAtFor(org, name) {
+  const d = org && org.earlyByOrg && org.earlyByOrg[name];
+  return d ? centralAt(d, RELEASE_HOUR) : null;
+}
+/* Early-access mailings due now: [{ org, name, at }]. */
+function earlyPlan(orgs, now) {
+  const due = [];
+  orgs.forEach(org => {
+    const code = String(org.code || '');
+    if (!code || TT_PROGRAMS.indexOf(code) >= 0 || /^SAMPLE/i.test(code) || !org.earlyByOrg) return;
+    orgNames(org).forEach(name => {
+      const at = earlyAtFor(org, name);
+      if (at != null && now >= at && now - at < WINDOW) due.push({ org, name, at });
+    });
+  });
+  return due;
+}
+/* True when this person's organization was opened early before this release. */
+function toldEarly(org, email, at) {
+  const mine = orgFromEmail(email, orgNames(org));
+  if (!mine) return false;
+  const e = earlyAtFor(org, mine);
+  return e != null && e <= at;
+}
+
 /* Works out what is due at `now`: [{ org, m, at }]. */
 function plan(orgs, programs, now) {
   const due = [];
@@ -153,16 +199,17 @@ function plan(orgs, programs, now) {
   return due;
 }
 
-function render({ orgName, fundName, link, site, contact }) {
+function render({ orgName, fundName, link, site, contact, subject: subjectIn, eyebrow, lede, button }) {
   const mail = String(contact || 'charlie@jadin-jones.com');
   const NAVY = '#033266', LIME = '#D9E244', INK = '#1D2B3A', MUTE = '#6B7A8C', PAGE = '#F4F6F9';
   const FONT = 'Montserrat,Arial,Helvetica,sans-serif';
   const home = String(site || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
-  const subject = fundName + ' is now open in ' + orgName;
+  const subject = subjectIn || (fundName + ' is now open in ' + orgName);
+  const eyebrowT = eyebrow || 'New fundamental', ledeT = lede || ('Now open in ' + orgName + '.'), buttonT = button || 'Open the fundamental';
   const text = [
-    fundName + ' is now open.',
+    subjectIn ? fundName : (fundName + ' is now open.'),
     '',
-    'Now open in ' + orgName + ':',
+    lede ? lede : ('Now open in ' + orgName + ':'),
     link,
     '',
     'Viewing on your phone? The link may open in your browser. If you added the Playbook to your home screen, open that icon and go to the Playbook tab.',
@@ -177,7 +224,7 @@ function render({ orgName, fundName, link, site, contact }) {
     + '<!--[if mso]><style>*{font-family:Arial,Helvetica,sans-serif!important}</style><![endif]-->'
     + '<style>@media (max-width:480px){.jj-pad{padding-left:24px!important;padding-right:24px!important}.jj-h1{font-size:24px!important}}</style>'
     + '</head><body style="margin:0;padding:0;background:' + PAGE + '">'
-    + '<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">' + esc(fundName) + ' is now open in ' + esc(orgName) + '.</div>'
+    + '<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">' + esc(subjectIn ? ledeT : (fundName + ' is now open in ' + orgName + '.')) + '</div>'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + PAGE + '" style="background:' + PAGE + '">'
     + '<tr><td align="center" style="padding:28px 12px">'
     + '<table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:520px">'
@@ -188,12 +235,12 @@ function render({ orgName, fundName, link, site, contact }) {
     + '</td></tr>'
     // One message, one button.
     + '<tr><td align="center" class="jj-pad" bgcolor="#FFFFFF" style="background:#FFFFFF;padding:44px 40px 46px">'
-    + '<div style="font-family:' + FONT + ';font-size:11px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:' + MUTE + '">New fundamental</div>'
+    + '<div style="font-family:' + FONT + ';font-size:11px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:' + MUTE + '">' + esc(eyebrowT) + '</div>'
     + '<h1 class="jj-h1" style="margin:12px 0 0;font-family:' + FONT + ';font-size:30px;line-height:1.2;font-weight:800;color:' + NAVY + '">' + esc(fundName) + '</h1>'
-    + '<p style="margin:12px 0 30px;font-family:' + FONT + ';font-size:15px;line-height:1.5;color:' + INK + '">Now open in ' + esc(orgName) + '.</p>'
+    + '<p style="margin:12px 0 30px;font-family:' + FONT + ';font-size:15px;line-height:1.5;color:' + INK + '">' + esc(ledeT) + '</p>'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>'
     + '<td bgcolor="' + LIME + '" style="background:' + LIME + '">'
-    + '<a href="' + esc(link) + '" style="display:inline-block;padding:15px 34px;border:1px solid ' + LIME + ';font-family:' + FONT + ';font-size:14px;font-weight:800;color:' + NAVY + ';text-decoration:none">Open the fundamental</a>'
+    + '<a href="' + esc(link) + '" style="display:inline-block;padding:15px 34px;border:1px solid ' + LIME + ';font-family:' + FONT + ';font-size:14px;font-weight:800;color:' + NAVY + ';text-decoration:none">' + esc(buttonT) + '</a>'
     + '</td></tr></table>'
     + '</td></tr>'
     // Quiet sign-off.
@@ -254,6 +301,7 @@ async function run(now) {
       const to = lower(p && p.email);
       if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) continue;   // noNotify: emergency logins get no mail
       const name = String(p.name || '').slice(0, 80);
+      if (to && toldEarly(r.org, to, r.at)) continue;   // mailed when their early access opened
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
         log.skipped.push({ name: name || idkey, why: to ? 'Email address is not valid: ' + to.slice(0, 80) : 'No email address on record' });
         continue;
@@ -282,7 +330,52 @@ async function run(now) {
     await saveLog(code, r, log, !stats.outOfTime).catch(e => console.error('release-email log failed', code, r.m.id, e.message));
     if (stats.outOfTime) break;
   }
+  await runEarly(orgs, now, started, site, replyTo, stats);
   return stats;
+}
+
+/* One email per person when their organization's early access opens. */
+async function runEarly(orgs, now, started, site, replyTo, stats) {
+  stats.early = { due: 0, sent: 0, failed: 0 };
+  for (const r of earlyPlan(orgs, now)) {
+    stats.early.due++;
+    const code = String(r.org.code), names = orgNames(r.org);
+    const [people, revoked] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':')]);
+    const gone = new Set(revoked.map(d => d.id.split(':').slice(2).join(':')));
+    const seen = new Set();
+    const slug = String(r.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    const log = { sent: {}, failed: {}, skipped: [] };
+    for (const doc of people) {
+      if (Date.now() - started > BUDGET_MS) { stats.outOfTime = true; break; }
+      const p = parseVal(doc);
+      const idkey = doc.id.split(':').slice(2).join(':');
+      const to = lower(p && p.email);
+      if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) continue;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || orgFromEmail(to, names) !== r.name || seen.has(to)) continue;
+      seen.add(to);
+      const mark = 'relmail:' + code + ':early-' + slug + ':' + idkey;
+      if (!await claim(mark, { sentAt: now, to })) continue;
+      const mail = render({
+        orgName: r.org.name || code, fundName: 'Early access is open', link: site + '/', site,
+        subject: 'Early access to the Playbook is open for ' + r.name,
+        eyebrow: 'Early access', lede: 'Every fundamental is now open for ' + r.name + ' in ' + (r.org.name || code) + '.',
+        button: 'Open the Playbook'
+      });
+      const name = String(p.name || '').slice(0, 80);
+      try {
+        await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html, replyTo, fromName: FROM_NAME });
+        stats.early.sent++; log.sent[to] = { name, t: Date.now() };
+      } catch (e) {
+        stats.early.failed++;
+        log.failed[to] = { name, t: Date.now(), why: String((e && (e.response || e.message)) || 'Send failed').replace(/[\r\n]+/g, ' ').slice(0, 200) };
+        console.error('release-email early send failed', code, r.name, e.message);
+        await db().collection(COLL).doc(mark).delete().catch(() => {});
+      }
+    }
+    await saveLog(code, { org: r.org, at: r.at, m: { id: 'early-' + slug, name: 'Early access: ' + r.name } }, log, !stats.outOfTime)
+      .catch(e => console.error('release-email early log failed', code, r.name, e.message));
+    if (stats.outOfTime) break;
+  }
 }
 
 /* Folds one run's results into rellog:CODE:FUND. A person who failed earlier
@@ -323,4 +416,4 @@ exports.handler = async function () {
 };
 
 // For the tests in test/release-email.
-exports._test = { centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };
+exports._test = { orgFromEmail, earlyPlan, toldEarly, centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };

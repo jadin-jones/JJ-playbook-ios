@@ -71,6 +71,26 @@ assert.strictEqual(l2.skipped.length, 1);
 const l3 = T.mergeLog(l2, R, { sent: {}, failed: { 'a@x.com': { name: 'A', t: 3, why: 'x' } }, skipped: [] }, true, 30);
 assert.deepStrictEqual(l3.failed, {});
 
+
+/* ---- early access for one organization in a community ---- */
+{
+  const org = { code: 'COMMUNITY26', name: 'Championship Teams Community', startDate: Date.parse('2026-12-15T07:00:00Z'),
+    orgsList: [{ name: 'Foth' }, { name: 'Evans Transportation' }, { name: 'Grande Cheese Company' }],
+    earlyByOrg: { Foth: '2027-01-04' } };
+  assert.strictEqual(T.orgFromEmail('jane@foth.com', ['Foth', 'Evans Transportation']), 'Foth');
+  assert.strictEqual(T.orgFromEmail('bob@evanstransport.com', ['Foth', 'Evans Transportation']), 'Evans Transportation');
+  assert.strictEqual(T.orgFromEmail('x@gmail.com', ['Foth']), '');
+  const at = T.centralAt('2027-01-04', 7);
+  assert.strictEqual(T.earlyPlan([org], at + 60000).length, 1, 'due at 7am');
+  assert.strictEqual(T.earlyPlan([org], at - 60000).length, 0, 'not before');
+  assert.strictEqual(T.earlyPlan([org], at + T.WINDOW + 1).length, 0, 'not after the hour');
+  assert.strictEqual(T.earlyPlan([Object.assign({}, org, { earlyByOrg: null })], at + 60000).length, 0);
+  assert.strictEqual(T.toldEarly(org, 'jane@foth.com', at + 86400000), true, 'Foth was told early');
+  assert.strictEqual(T.toldEarly(org, 'jane@foth.com', at - 86400000), false, 'a release before the early date still mails');
+  assert.strictEqual(T.toldEarly(org, 'bob@evanstransport.com', at + 86400000), false, 'others follow the normal dates');
+  const m = T.render({ orgName: 'X', fundName: 'Early access is open', link: 'https://x/', subject: 'Early access for Foth', eyebrow: 'Early access', lede: 'Open for Foth.', button: 'Open the Playbook' });
+  assert.ok(/Early access for Foth/.test(m.subject) && /Open the Playbook/.test(m.html) && !/Open the fundamental/.test(m.html));
+}
 require('fs').writeFileSync('/tmp/release-email-preview.html',
   T.render({ orgName: 'Championship Teams Community', fundName: 'The Twin Thieves', link: 'https://playbook.jadin-jones.com/?go=fund%3Atwin' }).html);
 console.log('release-email: all checks passed');
