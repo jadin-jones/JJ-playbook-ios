@@ -131,6 +131,12 @@
   to = "/.netlify/functions/release-email-log"
   status = 200
 
+# Admins only: send one fundamental's release email to an organization now.
+[[redirects]]
+  from = "/api/release-email-send"
+  to = "/.netlify/functions/release-email-send"
+  status = 200
+
 # Emails a program's members when one of its fundamentals is released
 # (netlify/functions/release-email.js). Scheduled, not called over HTTP.
 [functions."release-email"]

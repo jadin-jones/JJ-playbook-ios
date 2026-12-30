@@ -288,6 +288,52 @@ async function claim(id, data) {
   catch (e) { return false; }
 }
 
+/* Mails one release to the people who have not had it yet. Used by the
+   schedule and by the admin's Send now button (sendNow below). Returns the
+   log of this pass. */
+async function mailRelease(r, now, started, site, replyTo, stats) {
+  const code = String(r.org.code);
+  const [people, revoked] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':')]);
+  const gone = new Set(revoked.map(d => d.id.split(':').slice(2).join(':')));
+  const seen = new Set();
+  const log = { sent: {}, failed: {}, skipped: [] };
+  for (const doc of people) {
+    if (Date.now() - started > BUDGET_MS) { stats.outOfTime = true; break; }
+    const p = parseVal(doc);
+    const idkey = doc.id.split(':').slice(2).join(':');
+    const to = lower(p && p.email);
+    if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) continue;   // noNotify: emergency logins get no mail
+    const name = String(p.name || '').slice(0, 80);
+    if (to && toldEarly(r.org, to, r.at, r.m.id)) continue;   // mailed when their early access opened
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+      log.skipped.push({ name: name || idkey, why: to ? 'Email address is not valid: ' + to.slice(0, 80) : 'No email address on record' });
+      continue;
+    }
+    if (seen.has(to)) continue;
+    seen.add(to);
+    const mark = 'relmail:' + code + ':' + r.m.id + ':' + idkey;
+    if (!await claim(mark, { sentAt: now, to })) { stats.already++; continue; }
+    const mail = render({
+      orgName: r.org.name || code,
+      fundName: r.m.name || r.m.id,
+      link: site + '/?go=' + encodeURIComponent('rel:' + code + ':' + r.m.id),
+      site
+    });
+    try {
+      await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html, replyTo, fromName: FROM_NAME });
+      stats.sent++;
+      log.sent[to] = { name, t: Date.now() };
+    } catch (e) {
+      stats.failed++;
+      log.failed[to] = { name, t: Date.now(), why: String((e && (e.response || e.message)) || 'Send failed').replace(/[\r\n]+/g, ' ').slice(0, 200) };
+      console.error('release-email send failed', code, r.m.id, e.message);
+      await db().collection(COLL).doc(mark).delete().catch(() => {});
+    }
+  }
+  await saveLog(code, r, log, !stats.outOfTime).catch(e => console.error('release-email log failed', code, r.m.id, e.message));
+  return log;
+}
+
 async function run(now) {
   const started = Date.now();
   const site = (env('RELEASE_EMAIL_SITE') || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
@@ -299,45 +345,7 @@ async function run(now) {
   const stats = { due: due.length, sent: 0, failed: 0, already: 0, outOfTime: false };
 
   for (const r of due) {
-    const code = String(r.org.code);
-    const [people, revoked] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':')]);
-    const gone = new Set(revoked.map(d => d.id.split(':').slice(2).join(':')));
-    const seen = new Set();
-    const log = { sent: {}, failed: {}, skipped: [] };
-    for (const doc of people) {
-      if (Date.now() - started > BUDGET_MS) { stats.outOfTime = true; break; }
-      const p = parseVal(doc);
-      const idkey = doc.id.split(':').slice(2).join(':');
-      const to = lower(p && p.email);
-      if (!p || !idkey || idkey === '__preview__' || /^sample-/.test(idkey) || gone.has(idkey) || p.noNotify) continue;   // noNotify: emergency logins get no mail
-      const name = String(p.name || '').slice(0, 80);
-      if (to && toldEarly(r.org, to, r.at, r.m.id)) continue;   // mailed when their early access opened
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
-        log.skipped.push({ name: name || idkey, why: to ? 'Email address is not valid: ' + to.slice(0, 80) : 'No email address on record' });
-        continue;
-      }
-      if (seen.has(to)) continue;
-      seen.add(to);
-      const mark = 'relmail:' + code + ':' + r.m.id + ':' + idkey;
-      if (!await claim(mark, { sentAt: now, to })) { stats.already++; continue; }
-      const mail = render({
-        orgName: r.org.name || code,
-        fundName: r.m.name || r.m.id,
-        link: site + '/?go=' + encodeURIComponent('rel:' + code + ':' + r.m.id),
-        site
-      });
-      try {
-        await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html, replyTo, fromName: FROM_NAME });
-        stats.sent++;
-        log.sent[to] = { name, t: Date.now() };
-      } catch (e) {
-        stats.failed++;
-        log.failed[to] = { name, t: Date.now(), why: String((e && (e.response || e.message)) || 'Send failed').replace(/[\r\n]+/g, ' ').slice(0, 200) };
-        console.error('release-email send failed', code, r.m.id, e.message);
-        await db().collection(COLL).doc(mark).delete().catch(() => {});
-      }
-    }
-    await saveLog(code, r, log, !stats.outOfTime).catch(e => console.error('release-email log failed', code, r.m.id, e.message));
+    await mailRelease(r, now, started, site, replyTo, stats);
     if (stats.outOfTime) break;
   }
   await runEarly(orgs, now, started, site, replyTo, stats);
@@ -409,6 +417,32 @@ async function saveLog(code, r, log, whole) {
   await db().collection(COLL).doc(id).set({ value: JSON.stringify(mergeLog(old, r, log, whole, Date.now())) });
 }
 
+/* The admin's Send now button (netlify/functions/release-email-send.js): mails
+   one fundamental's release email to everyone in the organization who has not
+   had it, right away, outside the 7:00am hour. Safe to press twice: the
+   per-person marker means nobody gets it a second time. Refuses a fundamental
+   that has not opened for the organization yet. */
+async function sendNow(code, fundId) {
+  const now = Date.now(), started = Date.now();
+  const site = (env('RELEASE_EMAIL_SITE') || 'https://playbook.jadin-jones.com').replace(/\/+$/, '');
+  const replyTo = env('RELEASE_EMAIL_REPLY_TO') || 'charlie@jadin-jones.com';
+  const org = await getVal('org:' + code);
+  if (!org || !org.code) return { error: 'That organization was not found', status: 404 };
+  if (TT_PROGRAMS.indexOf(code) >= 0 || /^SAMPLE/i.test(code)) return { error: 'This program sends no release emails', status: 400 };
+  const programs = await loadPrograms([org]);
+  const ed = orgEdition(org);
+  const master = programs.master[ed] || (ed === 'y2' ? programs.master.y1 : null);
+  const m = modulesFor(master, programs.override[ed + ':' + code]).find(x => x.id === fundId);
+  if (!m || ALWAYS_ON.indexOf(m.id) >= 0) return { error: 'That fundamental has no release email', status: 400 };
+  const forced = !!(org.forceUnlocked && org.forceUnlocked[m.id]);
+  const at = mailAt(org, m);
+  if (!forced && !(at != null && at <= now)) return { error: m.name + ' has not opened for this organization yet. Set its date to today or earlier, or flip it to Unlocked, and save first.', status: 409 };
+  const stats = { sent: 0, failed: 0, already: 0, outOfTime: false };
+  const log = await mailRelease({ org, m, at: now }, now, started, site, replyTo, stats);
+  return { ok: true, fundName: m.name || m.id, sent: stats.sent, failed: stats.failed, already: stats.already,
+    noEmail: (log.skipped || []).length, outOfTime: stats.outOfTime };
+}
+
 exports.handler = async function () {
   if (env('RELEASE_EMAIL_OFF') === '1') return { statusCode: 200, body: 'off' };
   if (env('FIREBASE_PROJECT_ID').replace(/["']/g, '') !== LIVE_PROJECT && env('RELEASE_EMAIL_ON') !== '1')
@@ -426,4 +460,5 @@ exports.handler = async function () {
 };
 
 // For the tests in test/release-email.
+exports.sendNow = sendNow;
 exports._test = { orgFromEmail, earlyPlan, toldEarly, earlyOnlyFor, centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };
