@@ -7678,6 +7678,9 @@ Or upload an image
 <input type="date" value="{{ u.dateVal }}" sc-camel-on-change="{{ u.onDate }}" style="flex:1;min-width:0;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit;font-weight:700;color:#0C1B2E">
 <span style="flex:none;font-size:11px;color:#9DAAB8;white-space:nowrap">{{ u.dateNote }}</span>
 </div>
+<div style="padding:7px 0 0 34px">
+<button sc-camel-on-click="{{ u.onSendNow }}" style="background:transparent;border:1.5px solid #C6D4E2;border-radius:999px;padding:6px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#0C2647;cursor:pointer">Send release email now</button>
+</div>
 <sc-if value="{{ u.hasMail }}" hint-placeholder-val="{{ false }}">
 <div style="padding:7px 0 0 34px">
 <button sc-camel-on-click="{{ u.onMail }}" style="background:none;border:none;padding:4px 0;font-family:inherit;font-weight:700;font-size:11.5px;color:#0C2647;cursor:pointer;text-align:left;text-decoration:underline">{{ u.mailNote }}</button>
@@ -13765,6 +13768,23 @@ class Component extends DCLogic {
       if(this.state.code===code) st.chatMsgs=next;
       this.setState(st); this.toast(okMsg||'Saved');
     }catch(e){ console.error('adminChatEdit',e); this.toast('Could not change that chat',true); }
+  }
+  /* Admin: email one fundamental's release email to the people in an
+     organization who have not had it, right now. */
+  async sendReleaseNow(code,fundId,fundName){
+    this.toast('Sending…');
+    try{
+      const r=await authFetch('/api/release-email-send',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({code,fundId})},30000);
+      let j={}; try{ j=await r.json(); }catch(e){}
+      if(!r.ok||!j.ok) return this.toast(j.error||'Could not send that',true);
+      const bits=[j.sent+' emailed'];
+      if(j.already) bits.push(j.already+' already had it');
+      if(j.failed) bits.push(j.failed+' failed');
+      if(j.noEmail) bits.push(j.noEmail+' with no email');
+      this.toast((fundName||'Release')+': '+bits.join(' · ')+(j.outOfTime?' — press again to finish':''), !!j.failed);
+    }catch(e){ this.toast('Could not send that',true); }
+    const rl=Object.assign({},this.state.relLog||{}); delete rl[code]; this._relLogBusy={}; this.setState({relLog:rl});
   }
   /* Admin: who each release email went to, for one organization. */
   loadRelLog(code){
@@ -27789,6 +27809,7 @@ class Component extends DCLogic {
           hasMail:!!lg, mailOpen:mOpen, mailRows,
           mailNote:!lg?'':('Email sent to '+nS+((nF+nK)?' · '+(nF+nK)+' not sent':'')+(mOpen?' — hide':' — view')),
           onMail:()=>this.setState({relLogOpen:Object.assign({},s.relLogOpen||{},{[mk2]:!mOpen})}),
+          onSendNow:this.guardHard('email the '+m.name+' release email now to everyone in '+(o.name||o.code)+' who has not had it',()=>this.sendReleaseNow(o.code,m.id,m.name)),
           onDate:e=>{ const v=e.target.value;
             const next=Object.assign({},rd);
             if(v) next[m.id]=v; else delete next[m.id];
