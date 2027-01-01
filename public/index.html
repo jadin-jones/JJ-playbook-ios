@@ -24444,8 +24444,15 @@ class Component extends DCLogic {
          opens next and when, worked out from the dates so it never goes stale. */
       if(this.state.org&&this.state.org.showNextRelease){
         const lk=allMods.filter(m=>m&&m.tier&&!this.fundUnlocked(m)).map(m=>({m,t:this.fundUnlockDate(m)})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
-        if(lk.length) v.fundNotes.unshift({title:'Next release',
-          text:lk[0].m.name+' officially opens on '+new Date(lk[0].t).toLocaleDateString(undefined,{month:'long',day:'numeric'})+'.'});
+        if(lk.length){
+          const CT='America/Chicago', day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:CT});
+          const rel=lk[0].t, dayBefore=day(rel-86400000);
+          /* "the day after our session" only when a live session really is on the
+             day before the release, so it follows the calendar on its own. */
+          const afterSession=(this.state.events||[]).some(e=>e&&e.startsAt&&day(e.startsAt)===dayBefore);
+          v.fundNotes.unshift({title:'Next fundamental',
+            text:lk[0].m.name+' officially opens on '+new Date(rel).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:CT})+(afterSession?', the day after our session.':'.')});
+        }
       }
       v.hasFundNotes=v.fundNotes.length>0; }
     /* The THE TWIN THIEVES band under the pyramid rises with the blocks
