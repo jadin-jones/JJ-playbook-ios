@@ -24450,8 +24450,8 @@ class Component extends DCLogic {
           /* "the day after our session" only when a live session really is on the
              day before the release, so it follows the calendar on its own. */
           const afterSession=(this.state.events||[]).some(e=>e&&e.startsAt&&day(e.startsAt)===dayBefore);
-          v.fundNotes.unshift({title:'Next fundamental',
-            text:lk[0].m.name+' officially opens on '+new Date(rel).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:CT})+(afterSession?', the day after our session.':'.')});
+          v.fundNotes.unshift({title:'The next fundamental',
+            text:lk[0].m.name+' officially unlocks on '+new Date(rel).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:CT})+(afterSession?', the day after our session.':'.')});
         }
       }
       v.hasFundNotes=v.fundNotes.length>0; }
