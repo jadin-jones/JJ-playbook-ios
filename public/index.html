@@ -1171,6 +1171,14 @@ sc-if,sc-for{display:none!important}
 </sc-for>
 </svg>
 <div style="text-align:center;font-size:10.5px;color:#A9BDD6;letter-spacing:.04em;margin-top:6px">Tap an unlocked block to start</div>
+<sc-if value="{{ hasFundNotes }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ fundNotes }}" as="fnote" hint-placeholder-count="1">
+<div style="margin:12px 2px 0;background:#0C2647;border:1px solid #2A5A8C;border-radius:12px;padding:12px 14px">
+<div style="font-weight:900;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#FADA01">{{ fnote.title }}</div>
+<div style="font-size:12.5px;line-height:1.55;color:#E3ECF7;margin-top:5px;white-space:pre-line">{{ fnote.text }}</div>
+</div>
+</sc-for>
+</sc-if>
 </section>
 
 <sc-if value="{{ hasPinned }}" hint-placeholder-val="{{ false }}">
@@ -7680,6 +7688,9 @@ Or upload an image
 </div>
 <div style="padding:7px 0 0 34px">
 <button sc-camel-on-click="{{ u.onSendNow }}" style="background:transparent;border:1.5px solid #C6D4E2;border-radius:999px;padding:6px 12px;font-family:inherit;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#0C2647;cursor:pointer">Send release email now</button>
+</div>
+<div style="padding:8px 0 0 34px">
+<textarea value="{{ u.noteVal }}" rows="2" placeholder="Note for members (optional). Shows under the pyramid on their home screen." sc-camel-on-change="{{ u.onNote }}" style="width:100%;box-sizing:border-box;background:#fff;border:1px solid #C6D4E2;border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.45;font-family:inherit;color:#0C1B2E;resize:vertical"></textarea>
 </div>
 <sc-if value="{{ u.hasMail }}" hint-placeholder-val="{{ false }}">
 <div style="padding:7px 0 0 34px">
@@ -24405,6 +24416,12 @@ class Component extends DCLogic {
     const xAt=(y,side)=>{const t=(y-AY)/(BY-AY);return AX+(side*(BR-AX))*t;};
     const byTier=t=>byRow(allMods.filter(m=>(m.tier||0)===t));
     Object.assign(v,this.pyramidVM(allMods));
+    /* A note an admin wrote for this organization under the pyramid, one per
+       fundamental: org.fundNotes {fundId: text}. Used to say, for example, that
+       a fundamental people were emailed about opens officially after a session. */
+    { const fn=(this.state.org&&this.state.org.fundNotes)||{};
+      v.fundNotes=allMods.map(m=>({title:m.name,text:String(fn[m.id]||'').trim()})).filter(x=>x.text);
+      v.hasFundNotes=v.fundNotes.length>0; }
     /* The THE TWIN THIEVES band under the pyramid rises with the blocks
        (jjCellRise, only while ringsIn), placed last: after the base row. */
     /* The band is the Introduction (The Twin Thieves) and behaves like every
@@ -27814,6 +27831,10 @@ class Component extends DCLogic {
             const next=Object.assign({},rd);
             if(v) next[m.id]=v; else delete next[m.id];
             this.stageOrg(o.code,{releaseDates:next}); },
+          noteVal:(this.orgVal(o,'fundNotes',{})||{})[m.id]||'',
+          onNote:e=>{ const fnv=Object.assign({},this.orgVal(o,'fundNotes',{})||{}), tv=String(e.target.value||'').trim();
+            if(tv) fnv[m.id]=tv; else delete fnv[m.id];
+            this.stageOrg(o.code,{fundNotes:fnv}); },
           pillLabel:on?'Unlocked':'On schedule',
           pillStyle:'flex:none;border-radius:999px;padding:6px 12px;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:1.5px solid '+(on?'#FADA01':'#C6D4E2')+';background:'+(on?'#FADA01':'#EAF1F8')+';color:'+(on?'#0C2647':'#7E8D9C'),
           onToggle:()=>{ const fu=Object.assign({},fu0);
