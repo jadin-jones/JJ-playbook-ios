@@ -47,6 +47,7 @@ const COLL = 'jj_playbook';
 const LIVE_PROJECT = 'test-6b2ab';
 const DAY = 86400000, MONTH = 30 * DAY;
 const WINDOW = 60 * 60 * 1000;           // mail only in the hour from 7:00am Central
+const CATCHUP = 12 * 60 * 60 * 1000;     // ...but a send that already started keeps going until everyone has it
 const BUDGET_MS = 20000;                 // stop sending before Netlify's 30s limit
 const TZ = 'America/Chicago';
 const RELEASE_HOUR = 7;
@@ -162,14 +163,15 @@ function earlyAtFor(org, name) {
   return d ? centralAt(d, RELEASE_HOUR) : null;
 }
 /* Early-access mailings due now: [{ org, name, at }]. */
-function earlyPlan(orgs, now) {
+function earlyPlan(orgs, now, started) {
   const due = [];
   orgs.forEach(org => {
     const code = String(org.code || '');
     if (!code || TT_PROGRAMS.indexOf(code) >= 0 || /^SAMPLE/i.test(code) || !org.earlyByOrg) return;
     orgNames(org).forEach(name => {
       const at = earlyAtFor(org, name);
-      if (at != null && now >= at && now - at < WINDOW) due.push({ org, name, at });
+      const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      if (at != null && now >= at && (now - at < WINDOW || (now - at < CATCHUP && started && started.has(code + ':early-' + slug)))) due.push({ org, name, at });
     });
   });
   return due;
@@ -193,7 +195,7 @@ function earlyOnlyFor(org, name) {
 }
 
 /* Works out what is due at `now`: [{ org, m, at }]. */
-function plan(orgs, programs, now) {
+function plan(orgs, programs, now, started) {
   const due = [];
   orgs.forEach(org => {
     const code = String(org.code || '');
@@ -203,7 +205,7 @@ function plan(orgs, programs, now) {
     if (!master) return;
     modulesFor(master, programs.override[ed + ':' + code]).forEach(m => {
       const at = mailAt(org, m);
-      if (at != null && now >= at && now - at < WINDOW) due.push({ org, m, at });
+      if (at != null && now >= at && (now - at < WINDOW || (now - at < CATCHUP && started && started.has(code + ':' + m.id)))) due.push({ org, m, at });
     });
   });
   return due;
@@ -341,21 +343,24 @@ async function run(now) {
 
   const orgs = (await prefix('org:')).map(parseVal).filter(o => o && o.code);
   const programs = await loadPrograms(orgs);
-  const due = plan(orgs, programs, now);
+  /* Sends that already began (they have a log): a big group can take more than
+     one 10-minute run, so these keep going past the hour until nobody is left. */
+  const started0 = new Set((await prefix('rellog:')).map(d => d.id.slice('rellog:'.length)));
+  const due = plan(orgs, programs, now, started0);
   const stats = { due: due.length, sent: 0, failed: 0, already: 0, outOfTime: false };
 
   for (const r of due) {
     await mailRelease(r, now, started, site, replyTo, stats);
     if (stats.outOfTime) break;
   }
-  await runEarly(orgs, now, started, site, replyTo, stats);
+  await runEarly(orgs, now, started, site, replyTo, stats, started0);
   return stats;
 }
 
 /* One email per person when their organization's early access opens. */
-async function runEarly(orgs, now, started, site, replyTo, stats) {
+async function runEarly(orgs, now, started, site, replyTo, stats, started0) {
   stats.early = { due: 0, sent: 0, failed: 0 };
-  for (const r of earlyPlan(orgs, now)) {
+  for (const r of earlyPlan(orgs, now, started0)) {
     stats.early.due++;
     const code = String(r.org.code), names = orgNames(r.org);
     const [people, revoked] = await Promise.all([prefix('resp:' + code + ':'), prefix('rev:' + code + ':')]);
@@ -461,4 +466,4 @@ exports.handler = async function () {
 
 // For the tests in test/release-email.
 exports.sendNow = sendNow;
-exports._test = { orgFromEmail, earlyPlan, toldEarly, earlyOnlyFor, centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW };
+exports._test = { orgFromEmail, earlyPlan, toldEarly, earlyOnlyFor, centralAt, nextCentralHour, mailAt, plan, modulesFor, render, mergeLog, WINDOW, CATCHUP };

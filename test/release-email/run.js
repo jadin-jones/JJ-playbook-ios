@@ -42,6 +42,12 @@ assert.deepStrictEqual(names('2026-12-18T13:50:00Z'), ['COMMUNITY26:twin']);
 assert.deepStrictEqual(names('2026-12-18T14:00:00Z'), []);
 assert.deepStrictEqual(names('2026-12-18T20:00:00Z'), []);
 assert.deepStrictEqual(names('2026-12-19T13:05:00Z'), []);
+// a send that already began keeps going past the hour (for up to 12 hours), one that never began does not
+const began = new Set(['COMMUNITY26:twin']);
+const withStarted = now => T.plan([community, other, tt], programs, Date.parse(now), began).map(r => r.org.code + ':' + r.m.id).sort();
+assert.deepStrictEqual(withStarted('2026-12-18T20:00:00Z'), ['COMMUNITY26:twin']);
+assert.deepStrictEqual(withStarted('2026-12-19T13:05:00Z'), []);
+assert.deepStrictEqual(withStarted('2027-01-01T20:00:00Z'), []);
 // no exact date: start + order x 30 days, mailed at the next 7am Central
 assert.deepStrictEqual(names('2026-12-10T13:05:00Z'), ['ACME26:energy']);
 // master date for an organization with none of its own
@@ -84,6 +90,8 @@ assert.deepStrictEqual(l3.failed, {});
   assert.strictEqual(T.earlyPlan([org], at + 60000).length, 1, 'due at 7am');
   assert.strictEqual(T.earlyPlan([org], at - 60000).length, 0, 'not before');
   assert.strictEqual(T.earlyPlan([org], at + T.WINDOW + 1).length, 0, 'not after the hour');
+  assert.strictEqual(T.earlyPlan([org], at + T.WINDOW + 1, new Set(['COMMUNITY26:early-foth'])).length, 1, 'a send that began keeps going');
+  assert.strictEqual(T.earlyPlan([org], at + T.CATCHUP + 1, new Set(['COMMUNITY26:early-foth'])).length, 0, 'but not forever');
   assert.strictEqual(T.earlyPlan([Object.assign({}, org, { earlyByOrg: null })], at + 60000).length, 0);
   assert.strictEqual(T.toldEarly(org, 'jane@foth.com', at + 86400000), true, 'Foth was told early');
   assert.strictEqual(T.toldEarly(org, 'jane@foth.com', at - 86400000), false, 'a release before the early date still mails');
