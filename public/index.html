@@ -13785,18 +13785,35 @@ class Component extends DCLogic {
   /* Admin: email one fundamental's release email to the people in an
      organization who have not had it, right now. */
   async sendReleaseNow(code,fundId,fundName){
-    this.toast('Sending…');
+    /* One press keeps going, about 10 emails a round, until everyone who has
+       not had it has been emailed. Each round skips people already marked as
+       sent, so it is safe to stop or press again at any point. */
+    const label=fundName||'Release';
+    let sent=0,failed=0,noEmail=0,already=0,rounds=0,done=false,err='';
+    this.toast('Sending '+label+'…');
     try{
-      const r=await authFetch('/api/release-email-send',{method:'POST',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({code,fundId})},30000);
-      let j={}; try{ j=await r.json(); }catch(e){}
-      if(!r.ok||!j.ok) return this.toast(j.error||'Could not send that',true);
-      const bits=[j.sent+' emailed'];
-      if(j.already) bits.push(j.already+' already had it');
-      if(j.failed) bits.push(j.failed+' failed');
-      if(j.noEmail) bits.push(j.noEmail+' with no email');
-      this.toast((fundName||'Release')+': '+bits.join(' · ')+(j.outOfTime?' — press again to finish':''), !!j.failed);
-    }catch(e){ this.toast('Could not send that',true); }
+      while(rounds<15){
+        rounds++;
+        const r=await authFetch('/api/release-email-send',{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({code,fundId})},30000);
+        let j={}; try{ j=await r.json(); }catch(e){}
+        if(!r.ok||!j.ok){ err=j.error||'Could not send that'; break; }
+        sent+=(j.sent||0); failed=j.failed||0; noEmail=j.noEmail||0; already=j.already||0;
+        if(!j.outOfTime){ done=true; break; }
+        if(!j.sent){ break; }
+        this.toast(label+': '+sent+' emailed so far, still sending…');
+      }
+    }catch(e){ err=err||'Connection dropped while sending'; }
+    const bits=[sent+' emailed'];
+    if(already) bits.push(already+' already had it');
+    if(failed) bits.push(failed+' failed');
+    if(noEmail) bits.push(noEmail+' with no email');
+    let msg;
+    if(err) msg=label+': stopped — '+err+' ('+bits.join(' · ')+'). Press again to finish.';
+    else if(done&&!failed) msg=label+': everyone has it. '+bits.join(' · ');
+    else if(done) msg=label+': done, but '+failed+' could not be emailed. '+bits.join(' · ');
+    else msg=label+': not finished ('+bits.join(' · ')+'). Press again to finish.';
+    this.toast(msg, !!(err||failed||!done));
     const rl=Object.assign({},this.state.relLog||{}); delete rl[code]; this._relLogBusy={}; this.setState({relLog:rl});
   }
   /* Admin: who each release email went to, for one organization. */
